@@ -1352,3 +1352,8 @@ body { overflow-x: clip; }
 .sum-prog .bar { flex: 0 0 90px; height: 6px; border-radius: 99px; background: rgba(127,127,127,.2); overflow: hidden; display: inline-block; }
 .sum-prog .bar > span { display: block; height: 100%; background: var(--grad); }
 .sum-row .bk-eta { font-size: .72rem; color: var(--muted); }
+/* Cursus AWS : question « recaler la suite ? » quand une séance est cochée un autre jour */
+.aw-ask { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .45); }
+.aw-ask-card { width: min(440px, 100%); background: var(--panel-solid); }
+.aw-ask-card h3 { margin: 0 0 8px; }
+.aw-ask-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }

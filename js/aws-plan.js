@@ -32,7 +32,7 @@ const CH = {
   209: ["Ingestion et analyse de données", "Data ingestion and analytics"], 210: ["Architectures résilientes", "Resilient architectures"],
   211: ["Architectures performantes", "High-performing architectures"], 212: ["Architectures sécurisées", "Secure architectures"], 213: ["Architectures optimisées en coûts", "Cost-optimized architectures"],
 };
-const FACTOR = 1.5;   // vidéo × 1,5 = vidéo + refaire les hands-on + fiches
+// Chaque séance de cours = autant de labs que de vidéo (demande de HB, 28/11/2026) : vidéo v min puis labs v min.
 
 // Plan SAA : groupes de sections Udemy, puis le chapitre MyCertif qui consolide ce bloc
 const SAA_PLAN = [
@@ -67,14 +67,15 @@ function buildTasks() {
   const course = (cert, list, plan, srcFr) => {
     for (const g of plan) {
       const secs = g.secs.map(n => list.find(x => x[0] === n));
-      const video = secs.reduce((a, x) => a + x[3], 0), work = Math.round(video * FACTOR);
-      const parts = Math.max(1, Math.round(work / 60)), each = Math.max(15, Math.round(work / parts / 5) * 5);
+      const video = secs.reduce((a, x) => a + x[3], 0);
+      const parts = Math.max(1, Math.round(video / 30)), v = Math.max(10, Math.round(video / parts / 5) * 5), each = 2 * v;
       const label = secs.map(x => `${x[0]}. ${x[1]}`).join(" + ");
       const nSess = secs.reduce((a, x) => a + x[2], 0);
       for (let k = 1; k <= parts; k++) {
         const p = parts > 1 ? ` (${k}/${parts})` : "";
         add({ id: `${cert}-s${g.secs.join("_")}-${k}`, cert, ph: g.ph, type: "cours", min: each,
-          fr: `Vidéos + hands-on${p} : ${label}`, en: `Videos + hands-on${p}: ${label}`,
+          fr: `Vidéos ${v} min puis labs ${v} min${p} : ${label}. Labs : refaire chaque hands-on dans ta console AWS, puis tout supprimer`,
+          en: `Videos ${v} min then labs ${v} min${p}: ${label}. Labs: redo every hands-on in your AWS console, then delete everything`, video: v,
           src: `${srcFr} · ${nSess} sessions · ${fmtMin(video)} de vidéo`, srcEn: `${srcFr} · ${nSess} lectures · ${fmtMin(video)} of video` });
       }
       for (const c of g.ch || []) add(cert === "saa"
@@ -211,7 +212,9 @@ const L = {
     title: "Cursus AWS", tabPlan: "Planning", tabProg: "Progression", tabExams: "Examens", tabBudget: "Budget", tabRes: "Ressources",
     settings: "Réglages du planning", rhythm: "Rythme", custom: "Personnalisé", startDate: "Date de début", perWeek: "par semaine",
     holidays: "Pas de séance le 24, 25, 31 décembre et le 1er janvier", gap: "Pause après l'examen SAA (avant la passerelle sécurité)", gapDays: "jours",
-    replan: "Recaler sur aujourd'hui", replanHelp: "Les séances non faites repartent d'aujourd'hui (en retard ou en avance, le planning se recale).",
+    replan: "Recaler sur aujourd'hui", replanHelp: "Les séances non faites repartent d'aujourd'hui (en retard ou en avance, le planning se recale). Changer la date de début recalcule tout le planning depuis cette date.",
+    askTitle: "Séance faite un autre jour", askBody: "Prévue le {p}, faite aujourd'hui ({d}). Recaler la suite du programme à partir d'aujourd'hui ?",
+    askYes: "Oui, recaler la suite", askNo: "Non, garder les dates", startDone: "Planning recalculé depuis le {d}",
     replanDone: "Planning recalé à partir d'aujourd'hui", unanchor: "Annuler le recalage", reset: "Tout décocher",
     confirmReset: "Décocher toutes les séances du cursus AWS et effacer les notes et scores ?", resetDone: "Cursus remis à zéro",
     search: "Rechercher une séance…", allPhases: "Toutes les phases", allTypes: "Tous les types", hideDone: "Masquer les séances faites", gotoNext: "Aller à la prochaine séance",
@@ -228,7 +231,7 @@ const L = {
     examNote: "Vérifié le 27/11/2026 sur aws.amazon.com. Repassage possible après 14 jours. Résultat sous 5 jours ouvrés. Certification valable 3 ans.",
     budgetIntro: "Prix Udemy relevés le 27/11/2026 (soldes Cyber Week jusqu'au 30/11). Prix des examens : aws.amazon.com. Le taux de change est réglable.",
     rate: "Taux de change (1 $ = x €)", item: "Poste", amount: "Montant", inEur: "En €", total2: "TOTAL (tout réussi du 1er coup, avec le bon -50 %)", retake: "Par repassage éventuel",
-    resNote: "Les durées viennent des sommaires Udemy (SAA 27 h 25 de vidéo, SCS 16 h 57). Chaque séance compte 1,5 × la vidéo : le temps de refaire les hands-on et de prendre des notes.",
+    resNote: "Les durées viennent des sommaires Udemy (SAA 27 h 25 de vidéo, SCS 16 h 57). Chaque séance de cours prévoit autant de labs que de vidéo : tu regardes, puis tu refais les hands-on dans ta console AWS.",
     synced: "Synchronisé", syncing: "Synchronisation…", offline: "Hors ligne : enregistré ici", err: "Erreur de synchronisation", local: "Enregistré sur cet appareil",
     end: "Fin du cursus", hTotal: "h de travail", h: "h", free: "Créneau libre (rattrapage)",
     lsTitle: "Écoute en parallèle", lsHelp: "en plus de la séance, dans les transports, au sport…", lsOpt: "Écoute des livres AWS 40 min par jour (en plus de la séance de travail)",
@@ -238,7 +241,9 @@ const L = {
     title: "AWS path", tabPlan: "Schedule", tabProg: "Progress", tabExams: "Exams", tabBudget: "Budget", tabRes: "Resources",
     settings: "Schedule settings", rhythm: "Pace", custom: "Custom", startDate: "Start date", perWeek: "per week",
     holidays: "No session on Dec 24, 25, 31 and Jan 1", gap: "Break after the SAA exam (before the security bridge)", gapDays: "days",
-    replan: "Re-plan from today", replanHelp: "Sessions not done restart from today (late or ahead, the schedule follows).",
+    replan: "Re-plan from today", replanHelp: "Sessions not done restart from today (late or ahead, the schedule follows). Changing the start date recomputes the whole schedule from that date.",
+    askTitle: "Session done on another day", askBody: "Planned for {p}, done today ({d}). Shift the rest of the programme from today?",
+    askYes: "Yes, shift the rest", askNo: "No, keep the dates", startDone: "Schedule recomputed from {d}",
     replanDone: "Schedule re-planned from today", unanchor: "Undo re-plan", reset: "Uncheck all",
     confirmReset: "Uncheck every AWS session and clear notes and scores?", resetDone: "Path reset",
     search: "Search sessions…", allPhases: "All phases", allTypes: "All types", hideDone: "Hide completed sessions", gotoNext: "Go to next session",
@@ -255,7 +260,7 @@ const L = {
     examNote: "Checked on 27 Nov 2026 on aws.amazon.com. Retake after 14 days. Results within 5 business days. Valid 3 years.",
     budgetIntro: "Udemy prices noted on 27 Nov 2026 (Cyber Week sale until 30 Nov). Exam prices: aws.amazon.com. The exchange rate can be adjusted.",
     rate: "Exchange rate ($1 = x €)", item: "Item", amount: "Amount", inEur: "In €", total2: "TOTAL (all passed first time, with the 50% voucher)", retake: "Per possible retake",
-    resNote: "Durations come from the Udemy outlines (SAA 27 h 25 of video, SCS 16 h 57). Each session counts 1.5 × the video: time to redo the hands-on and take notes.",
+    resNote: "Durations come from the Udemy outlines (SAA 27 h 25 of video, SCS 16 h 57). Each course session plans as much lab time as video: watch, then redo the hands-on in your AWS console.",
     synced: "Synced", syncing: "Syncing…", offline: "Offline: saved here", err: "Sync error", local: "Saved on this device",
     end: "Path ends", hTotal: "h of work", h: "h", free: "Free slot (catch-up)",
     lsTitle: "Listening on the side", lsHelp: "on top of the session: commute, gym…", lsOpt: "Listen to the AWS books 40 min a day (on top of the work session)",
@@ -280,8 +285,8 @@ const todayD = () => { const n = new Date(); return new Date(n.getFullYear(), n.
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function defaultAws() {
-  return { v: 1, start: "2026-11-30", preset: "normal", days: PRESETS.normal.d.slice(), hol: true, gap: 7, rate: 0.86,
-    done: {}, notes: {}, scores: {}, heard: {}, listen: true, anchor: null, exams: { saa: {}, scs: {} } };
+  return { v: 2, start: "2026-11-30", preset: "normal", days: PRESETS.normal.d.slice(), hol: true, gap: 7, rate: 0.86,
+    done: {}, notes: {}, scores: {}, heard: {}, listen: true, anchor: null, pins: {}, exams: { saa: {}, scs: {} } };
 }
 export function normalizeAws(s) {
   const o = defaultAws();
@@ -301,7 +306,11 @@ export function normalizeAws(s) {
   }
   if (s.heard && typeof s.heard === "object") for (const id in s.heard) if (LS_IDS.has(id) && typeof s.heard[id] === "number") o.heard[id] = s.heard[id];
   if (typeof s.listen === "boolean") o.listen = s.listen;
-  if (s.anchor && DATE_RE.test(s.anchor.date || "") && BY_ID.has(s.anchor.id)) o.anchor = { date: s.anchor.date, id: s.anchor.id };
+  // v2 : les anciens recalages (v1) dont la tâche est déjà faite figeaient tout le planning, même après un changement de date de début
+  if (s.anchor && DATE_RE.test(s.anchor.date || "") && BY_ID.has(s.anchor.id) && !((s.v || 1) < 2 && o.done[s.anchor.id])) o.anchor = { date: s.anchor.date, id: s.anchor.id };
+  // pins : tâche faite un autre jour que prévu, recalée sur le jour réel (la suite repart du lendemain)
+  if (s.pins && typeof s.pins === "object") for (const id in s.pins) if (BY_ID.has(id) && o.done[id] && DATE_RE.test(s.pins[id])) o.pins[id] = s.pins[id];
+  o.v = 2;
   if (s.exams) for (const c of ["saa", "scs"]) { const x = s.exams[c] || {}; o.exams[c] = { registered: !!x.registered, passed: !!x.passed, ...(DATE_RE.test(x.date || "") ? { date: x.date } : {}) }; }
   return o;
 }
@@ -319,15 +328,25 @@ export function schedule(S) {
   let d = parseD(S.start), guard = 0, examEnd = null, anchored = anchorIdx < 0, gapDone = false;
   const place = (ses, qi) => { const i = queue[qi]; ses.tasks.push(i); ses.min += TASKS[i].min; at[i] = sessions.length; queue.splice(qi, 1); return TASKS[i]; };
   // tâche « flex » à avancer : seulement avant la prochaine tâche longue (une révision ne passe pas devant l'examen blanc suivant)
-  const flexAt = (cert, room) => { for (let n = 1; n < queue.length; n++) { const x = TASKS[queue[n]]; if (x.cert !== cert || x.long) return -1; if (x.flex && x.min <= room + 10) return n; } return -1; };
+  const pins = S.pins || {}, pinOf = i => pins[TASKS[i].id];
+  const flexAt = (cert, room) => { for (let n = 1; n < queue.length; n++) { const x = TASKS[queue[n]]; if (x.cert !== cert || x.long) return -1; if (x.flex && !pins[x.id] && x.min <= room + 10) return n; } return -1; };
   while (queue.length && guard++ < 5000) {
     if (!anchored && queue[0] >= anchorIdx) { anchored = true; d = parseD(S.anchor.date); }
+    // tâche faite un autre jour et recalée : elle va à son jour réel (même sans créneau), la suite repart du lendemain
+    if (pinOf(queue[0])) {
+      const pd = pinOf(queue[0]), ses = { date: parseD(pd), tasks: [], min: 0 };
+      while (queue.length && pinOf(queue[0]) === pd) { if (place(ses, 0).exam) examEnd = parseD(pd); }
+      const last = sessions[sessions.length - 1];
+      if (last && iso(last.date) === pd && !last.free) { ses.tasks.forEach(i => { at[i] = sessions.length - 1; }); last.tasks.push(...ses.tasks); last.min += ses.min; }
+      else sessions.push(ses);
+      d = addDays(parseD(pd), 1); continue;
+    }
     // après l'examen SAA : pause, puis passerelle sécurité, puis SCS
     if (!gapDone && TASKS[queue[0]].cert !== "saa") { gapDone = true; if (examEnd) { const st = addDays(examEnd, 1 + S.gap); if (st > d) d = st; } }
     const c = cap(d);
     if (c > 0) {
       const ses = { date: new Date(d), tasks: [], min: 0 }, cert = TASKS[queue[0]].cert;
-      while (queue.length && TASKS[queue[0]].cert === cert && ses.min < c) {
+      while (queue.length && TASKS[queue[0]].cert === cert && ses.min < c && !pinOf(queue[0])) {
         const h = TASKS[queue[0]], room = c - ses.min;
         if (!ses.tasks.length) {
           if (h.long && h.min > c + 10 && c < Math.min(maxCap, h.min)) {   // un créneau plus long viendra : on y garde la tâche longue
@@ -663,6 +682,31 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
   }
 
   /* ---------- événements ---------- */
+  // Cocher une ou plusieurs tâches : si elles étaient prévues un autre jour, proposer de recaler la suite sur aujourd'hui
+  function markDone(idx, after) {
+    if (!idx.length) return;
+    const now = Date.now(), td = todayD(), tdIso = iso(td);
+    idx.forEach(i => { S.done[TASKS[i].id] = now; });
+    const planned = dateOf(idx[0]);
+    if (!planned || iso(planned) === tdIso) { save(); after(); return; }
+    save(); after();
+    askShift(planned, td, () => {
+      S.pins = S.pins || {};
+      idx.forEach(i => { S.pins[TASKS[i].id] = tdIso; });
+      // un recalage manuel plus ancien ne doit pas renvoyer la suite avant aujourd'hui
+      if (S.anchor && parseD(S.anchor.date) < td) S.anchor = null;
+      openWeeks = null; save(); after(); toast(t("replanDone"), "ok");
+    });
+  }
+  function askShift(planned, td, onYes) {
+    const old = document.getElementById("aw-ask"); if (old) old.remove();
+    const box = document.createElement("div"); box.id = "aw-ask"; box.className = "aw-ask"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+    box.innerHTML = `<div class="panel aw-ask-card"><h3>${esc(t("askTitle"))}</h3><p>${esc(t("askBody", { p: fmtLong(planned), d: fmtLong(td) }))}</p>
+      <div class="aw-ask-btns"><button class="btn btn-primary" data-a="y">${esc(t("askYes"))}</button><button class="btn btn-ghost" data-a="n">${esc(t("askNo"))}</button></div></div>`;
+    const close = () => box.remove();
+    box.addEventListener("click", e => { const a = e.target.closest("[data-a]"); if (e.target === box || a) { close(); if (a && a.dataset.a === "y") onYes(); } });
+    document.body.appendChild(box);
+  }
   function rerenderKeepScroll() { const y = scrollY; render(); scrollTo(0, y); }
   function bind() {
     const on = (sel, ev, fn) => { const el = root.querySelector(sel); if (el) el.addEventListener(ev, fn); };
@@ -672,12 +716,14 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
     root.querySelectorAll("[data-day]").forEach(sel => sel.addEventListener("change", () => {
       const days = S.days.slice(); days[+sel.dataset.day] = +sel.value; if (!days.some(n => n > 0)) { sel.value = S.days[+sel.dataset.day]; return; }
       S.days = days; S.preset = Object.keys(PRESETS).find(k => PRESETS[k].d.join() === days.join()) || "custom"; openWeeks = null; save(); render(); keepOpen(); }));
-    on("#aw-start", "change", e => { if (DATE_RE.test(e.target.value)) { S.start = e.target.value; openWeeks = null; save(); render(); keepOpen(); } });
+    // nouvelle date de début : tout le planning repart de cette date (les recalages précédents sont oubliés, les cases cochées restent)
+    on("#aw-start", "change", e => { if (DATE_RE.test(e.target.value)) { S.start = e.target.value; S.anchor = null; S.pins = {}; openWeeks = null; save(); render(); keepOpen();
+      toast(t("startDone", { d: fmtShort(parseD(S.start)) }), "ok"); } });
     on("#aw-hol", "change", e => { S.hol = e.target.checked; save(); render(); keepOpen(); });
     on("#aw-gap", "change", e => { S.gap = +e.target.value; save(); render(); keepOpen(); });
     on("#aw-replan", "click", () => { const i = nextIndex(); if (i < 0) return; const td = todayD(), st = parseD(S.start); S.anchor = { date: iso(td > st ? td : st), id: TASKS[i].id }; openWeeks = null; save(); render(); toast(t("replanDone"), "ok"); });
     on("#aw-unanchor", "click", () => { S.anchor = null; openWeeks = null; save(); render(); keepOpen(); });
-    on("#aw-reset", "click", () => { if (!confirm(t("confirmReset"))) return; S.done = {}; S.notes = {}; S.scores = {}; S.anchor = null; save(); render(); toast(t("resetDone"), "ok"); });
+    on("#aw-reset", "click", () => { if (!confirm(t("confirmReset"))) return; S.done = {}; S.notes = {}; S.scores = {}; S.anchor = null; S.pins = {}; save(); render(); toast(t("resetDone"), "ok"); });
     on("#aw-q", "input", e => { filters.q = e.target.value; const pos = e.target.selectionStart; rerenderKeepScroll(); const q = root.querySelector("#aw-q"); q.focus(); q.setSelectionRange(pos, pos); });
     on("#aw-phase", "change", e => { filters.phase = e.target.value; rerenderKeepScroll(); });
     on("#aw-type", "change", e => { filters.type = e.target.value; rerenderKeepScroll(); });
@@ -687,11 +733,13 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
       Object.assign(filters, { q: "", phase: "", type: "", hide: false }); openWeeks.add(weekOf(dateOf(i))); render();
       const el = root.querySelector("#aw-t-" + i); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); }
     });
-    on("#aw-mark-next", "click", e => { const s = P().sessions[+e.target.dataset.sess]; const now = Date.now(); s.tasks.forEach(i => { S.done[TASKS[i].id] = now; }); save(); render(); });
+    on("#aw-mark-next", "click", e => { const s = P().sessions[+e.target.dataset.sess]; markDone(s.tasks.filter(i => !isDone(i)), render); });
     on("#aw-rate", "change", e => { const v = parseFloat(e.target.value); if (isFinite(v) && v > 0) { S.rate = v; save(); render(); } });
     root.querySelectorAll("details.sv-week").forEach(d => d.addEventListener("toggle", () => { const w = +d.dataset.week; d.open ? openWeeks.add(w) : openWeeks.delete(w); }));
     root.querySelectorAll("[data-aw-done]").forEach(cb => cb.addEventListener("change", () => {
-      const id = TASKS[+cb.dataset.awDone].id; if (cb.checked) S.done[id] = Date.now(); else delete S.done[id]; save(); rerenderKeepScroll(); }));
+      const i = +cb.dataset.awDone, id = TASKS[i].id;
+      if (cb.checked) return markDone([i], rerenderKeepScroll);
+      delete S.done[id]; if (S.pins) delete S.pins[id]; save(); rerenderKeepScroll(); }));
     root.querySelectorAll("[data-aw-ch]").forEach(b => (b.onclick = () => startChapter(+b.dataset.awCh)));
     on("#aw-listen-on", "change", e => { S.listen = e.target.checked; save(); rerenderKeepScroll(); });
     root.querySelectorAll("[data-aw-heard]").forEach(cb => cb.addEventListener("change", () => {
