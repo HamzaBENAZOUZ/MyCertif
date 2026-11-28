@@ -1,9 +1,9 @@
 {
-  "versionCode": 66,
-  "versionName": "3.45",
+  "versionCode": 67,
+  "versionName": "3.46",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Suivi AWS : changer la date de début recalcule bien tout le planning. Quand tu coches une séance un autre jour que prévu, l'appli propose de recaler la suite à partir d'aujourd'hui. Chaque séance de cours prévoit maintenant autant de labs que de vidéo.",
-    "en": "AWS tracker: changing the start date now recomputes the whole schedule. When you tick a session on another day than planned, the app offers to shift the rest from today. Each course session now plans as much lab time as video."
+    "fr": "Suivi AWS, onglet Examens : avec une date réservée, l'appli dit clairement si le programme finit à temps (jours de marge), si seules les révisions finales sont serrées, ou s'il manque des jours avant la fin des examens blancs, et propose le rythme qui tient la date. La date réservée apparaît aussi dans le planning.",
+    "en": "AWS tracker, Exams tab: with a booked date, the app says clearly whether the programme ends in time (days of margin), whether only the final review is tight, or how many days are missing before the end of the practice exams, and suggests the pace that meets the date. The booked date also shows in the schedule."
   }
 }

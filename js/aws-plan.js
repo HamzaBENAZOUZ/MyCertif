@@ -224,9 +224,13 @@ const L = {
     nextTitle: "Prochaine séance", markDone: "Tout marquer comme fait", nothingLeft: "Tout est fait. Bravo, double certifié !", byPhase: "Progression par phase",
     phase: "Phase", total: "TOTAL", ptTitle: "Scores des examens blancs", ptHelp: "Objectif : ≥ 80 % sur chaque Practice Test avant l'examen (Maarek garantit la réussite à ≥ 90 %). Saisis le score dans la séance.",
     chTitle: "QCM MyCertif AWS (meilleur score)", chHelp: "Calculé à partir de ton historique MyCertif. Vert : ≥ 80 %.",
-    mile: "Jalon", mBook: "Réserver l'examen {c} pour le {d} (environ 3 semaines avant)", mEsl: "Demander une fois pour toutes l'aménagement ESL (+30 min) dans ton compte AWS Certification",
+    mile: "Jalon", mBooked: "Examen {c} réservé le {d}", mBook: "Réserver l'examen {c} pour le {d} (environ 3 semaines avant)", mEsl: "Demander une fois pour toutes l'aménagement ESL (+30 min) dans ton compte AWS Certification",
     mVoucher: "Récupérer le bon de -50 % (compte AWS Certification > Benefits) pour payer la SCS-C03 150 $ au lieu de 300 $", mCyber: "Soldes Udemy jusqu'au 30/11/2026 : acheter les 4 cours maintenant",
-    plannedDate: "Date prévue par le planning", bookedDate: "Date réservée", margin: "Marge", ahead: "{n} j d'avance", behind: "{n} j de retard sur le planning", registered: "Inscrit", passed: "Réussi",
+    plannedDate: "Date prévue par le planning", bookedDate: "Date réservée", lastPt: "Dernier examen blanc prévu",
+    okMargin: "✓ Programme fini à temps : {n} j de marge avant ton examen.", okSame: "✓ Ton examen tombe le jour prévu par le planning.",
+    tightEnd: "Ton examen tombe {n} j avant la date prévue, mais après le dernier examen blanc : seules les révisions finales sont à resserrer.",
+    shortPt: "Ton examen tombe avant la fin des examens blancs : il manque {n} j pour finir le programme à ce rythme.",
+    suggest: "Rythme {r} ({h} h/sem) : programme fini le {d}.", apply: "Appliquer ce rythme", noFit: "Même en Intensif, le programme finit le {d} : décale l'examen ou ajoute des créneaux dans Réglages du planning.", registered: "Inscrit", passed: "Réussi",
     fmt: "Format", passMark: "Score de réussite", price: "Prix", language: "Langue", domains: "Domaines",
     examNote: "Vérifié le 27/11/2026 sur aws.amazon.com. Repassage possible après 14 jours. Résultat sous 5 jours ouvrés. Certification valable 3 ans.",
     budgetIntro: "Prix Udemy relevés le 27/11/2026 (soldes Cyber Week jusqu'au 30/11). Prix des examens : aws.amazon.com. Le taux de change est réglable.",
@@ -253,9 +257,13 @@ const L = {
     nextTitle: "Next session", markDone: "Mark all done", nothingLeft: "All done. Congratulations, double certified!", byPhase: "Progress by phase",
     phase: "Phase", total: "TOTAL", ptTitle: "Practice exam scores", ptHelp: "Goal: ≥ 80 % on every Practice Test before the exam (Maarek guarantees a pass at ≥ 90 %). Enter the score in the session.",
     chTitle: "MyCertif AWS quizzes (best score)", chHelp: "Computed from your MyCertif history. Green: ≥ 80 %.",
-    mile: "Milestone", mBook: "Book the {c} exam for {d} (about 3 weeks ahead)", mEsl: "Request the ESL accommodation (+30 min) once in your AWS Certification account",
+    mile: "Milestone", mBooked: "{c} exam booked on {d}", mBook: "Book the {c} exam for {d} (about 3 weeks ahead)", mEsl: "Request the ESL accommodation (+30 min) once in your AWS Certification account",
     mVoucher: "Get the 50% voucher (AWS Certification account > Benefits) to pay $150 instead of $300 for SCS-C03", mCyber: "Udemy sale until 30 Nov 2026: buy the 4 courses now",
-    plannedDate: "Date from the schedule", bookedDate: "Booked date", margin: "Margin", ahead: "{n} d ahead", behind: "{n} d behind the schedule", registered: "Registered", passed: "Passed",
+    plannedDate: "Date from the schedule", bookedDate: "Booked date", lastPt: "Last practice exam planned",
+    okMargin: "✓ Programme done in time: {n} d of margin before your exam.", okSame: "✓ Your exam falls on the planned day.",
+    tightEnd: "Your exam is {n} d before the planned date, but after the last practice exam: only the final review needs squeezing.",
+    shortPt: "Your exam falls before the end of the practice exams: {n} d short to finish the programme at this pace.",
+    suggest: "{r} pace ({h} h/week): programme done on {d}.", apply: "Use this pace", noFit: "Even at Intensive pace the programme ends on {d}: move the exam or add slots in the schedule settings.", registered: "Registered", passed: "Passed",
     fmt: "Format", passMark: "Passing score", price: "Price", language: "Language", domains: "Domains",
     examNote: "Checked on 27 Nov 2026 on aws.amazon.com. Retake after 14 days. Results within 5 business days. Valid 3 years.",
     budgetIntro: "Udemy prices noted on 27 Nov 2026 (Cyber Week sale until 30 Nov). Exam prices: aws.amazon.com. The exchange rate can be adjusted.",
@@ -520,6 +528,7 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
     out.push({ d: parseD(S.start), txt: t("mEsl") });
     for (const c of ["saa", "scs"]) { const e = examDate(c); if (e && !(S.exams[c] || {}).registered) out.push({ d: addDays(e, -21), txt: t("mBook", { c: EXAMS[c].code, d: fmtShort(e) }) }); }
     const e1 = examDate("saa"); if (e1) out.push({ d: addDays(e1, 7), txt: t("mVoucher") });
+    for (const c of ["saa", "scs"]) { const x = S.exams[c] || {}; if (x.date && !x.passed) out.push({ d: parseD(x.date), txt: t("mBooked", { c: EXAMS[c].code, d: fmtLong(parseD(x.date)) }) }); }
     return out.filter(m => !m.until || today <= m.until);
   }
 
@@ -652,12 +661,31 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
 
   function examsHtml() {
     return `<div class="sv-exams">${["saa", "scs"].map(c => { const e = EXAMS[c], st = S.exams[c] || {}, pd = examDate(c);
+      const lastPt = dateOf(BY_ID.get(`${c}-${PTS[c][PTS[c].length - 1]}-c2`));
       let margin = "";
-      if (st.date && pd) { const n = Math.round((parseD(st.date) - pd) / 864e5); margin = n >= 0 ? t("ahead", { n }) : t("behind", { n: -n }); }
+      if (st.date && pd && !st.passed) {
+        const b = parseD(st.date), n = Math.round((b - pd) / 864e5);
+        if (n > 0) margin = `<p class="small aw-ok">${esc(t("okMargin", { n }))}</p>`;
+        else if (n === 0) margin = `<p class="small aw-ok">${esc(t("okSame"))}</p>`;
+        else if (lastPt && b > lastPt) margin = `<p class="small aw-warn">${esc(t("tightEnd", { n: -n }))}</p>`;
+        else {
+          // quel rythme tient la date réservée ?
+          let fit = null, last = null;
+          for (const k of Object.keys(PRESETS)) {
+            const T = { ...S, preset: k, days: PRESETS[k].d.slice(), anchor: S.anchor, pins: S.pins }, sc = schedule(T), ei = sc.at[BY_ID.get(c + "-exam")];
+            const ed = ei == null ? null : sc.sessions[ei].date; last = { k, ed };
+            if (ed && ed <= b && PRESETS[k].d.reduce((a, x) => a + x, 0) > S.days.reduce((a, x) => a + x, 0)) { fit = { k, ed }; break; }
+          }
+          margin = `<p class="small aw-warn">${esc(t("shortPt", { n: -n }))}</p>` + (fit
+            ? `<p class="small">${esc(t("suggest", { r: tl(PRESETS[fit.k]), h: num(PRESETS[fit.k].d.reduce((a, x) => a + x, 0) / 60), d: fmtShort(fit.ed) }))} <button class="btn btn-ghost btn-xs" data-aw-preset-fit="${fit.k}">${esc(t("apply"))}</button></p>`
+            : `<p class="small muted">${esc(t("noFit", { d: last && last.ed ? fmtShort(last.ed) : "—" }))}</p>`);
+        }
+      }
       return `<div class="panel sv-exam${st.passed ? " passed" : ""}"><p class="ch-num mono">${esc(e.code)}</p><h3>${esc(e.name)}</h3>
         <p><span class="muted">${esc(t("plannedDate"))} : </span><strong>${pd ? esc(fmtLong(pd)) : "—"}</strong></p>
+        ${lastPt ? `<p class="small"><span class="muted">${esc(t("lastPt"))} : </span>${esc(fmtLong(lastPt))}</p>` : ""}
         <label class="sv-field"><span class="mono">${esc(t("bookedDate"))}</span><input type="date" data-aw-booked="${c}" value="${st.date || ""}"></label>
-        ${margin ? `<p class="small mono ${margin.includes("retard") || margin.includes("behind") ? "aw-warn" : "aw-ok"}">${esc(t("margin"))} : ${esc(margin)}</p>` : ""}
+        ${margin}
         <p class="muted small">${esc(t("fmt"))} : ${e.q} Q · ${e.dur} min<br>${esc(t("passMark"))} : ${e.pass}<br>${esc(t("price"))} : ${money(e.price, "$")}<br>${esc(t("language"))} : ${esc(e.lang[lang()])}${e.domains ? `<br>${esc(t("domains"))} : ${esc(e.domains)}` : ""}</p>
         <a class="btn btn-ghost btn-xs" href="${e.url}" target="_blank" rel="noopener">aws.amazon.com ↗</a>
         <div class="sv-checks"><label class="sv-chk"><input type="checkbox" data-aw-exam="${c}" data-k="registered" ${st.registered ? "checked" : ""}> ${esc(t("registered"))}</label>
@@ -754,6 +782,7 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
       const v = inp.value === "" ? null : Math.max(0, Math.min(100, Math.round(+inp.value))); const id = inp.dataset.awScore;
       if (v == null || !isFinite(v)) delete S.scores[id]; else { S.scores[id] = v; if (!S.done[id]) S.done[id] = Date.now(); }
       save(); rerenderKeepScroll(); }));
+    root.querySelectorAll("[data-aw-preset-fit]").forEach(b => (b.onclick = () => { S.preset = b.dataset.awPresetFit; S.days = PRESETS[S.preset].d.slice(); openWeeks = null; save(); render(); }));
     root.querySelectorAll("[data-aw-booked]").forEach(inp => inp.addEventListener("change", () => {
       const c = inp.dataset.awBooked, x = S.exams[c] || (S.exams[c] = {}); if (DATE_RE.test(inp.value)) { x.date = inp.value; x.registered = true; } else delete x.date; save(); render(); }));
     root.querySelectorAll("[data-aw-exam]").forEach(cb => cb.addEventListener("change", () => {
