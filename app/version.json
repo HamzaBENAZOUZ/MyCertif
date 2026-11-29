@@ -1,9 +1,9 @@
 {
-  "versionCode": 70,
-  "versionName": "3.49",
+  "versionCode": 71,
+  "versionName": "3.50",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Suivi : bouton « Archiver » à côté du choix AWS / Splunk pour masquer un parcours (la progression est gardée) ; les parcours archivés se désarchivent en bas de l'onglet.",
-    "en": "Tracker: “Archive” button next to the AWS / Splunk switch to hide a path (progress is kept); archived paths can be unarchived at the bottom of the tab."
+    "fr": "Archives synchronisées : les certifications, parcours du Suivi, cours de l'onglet Résumé et livres archivés sont gardés dans ton compte et suivent sur tous tes appareils. Chaque bouton Archiver demande maintenant une confirmation.",
+    "en": "Synced archives: archived certifications, Tracker paths, Summary courses and books are kept in your account and follow you on every device. Every Archive button now asks for confirmation."
   }
 }

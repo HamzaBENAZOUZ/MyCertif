@@ -106,6 +106,7 @@ export function normalize(s) {
   if (s.exams && typeof s.exams === "object") for (const e of EXAMS) { const x = s.exams[e.code]; if (x) out.exams[e.code] = { registered: !!x.registered, passed: !!x.passed }; }
   if (typeof s.rate === "number" && isFinite(s.rate) && s.rate >= 0) out.rate = s.rate;
   if (s.aws && typeof s.aws === "object" && !Array.isArray(s.aws)) out.aws = s.aws;   // cursus AWS (js/aws-plan.js), même ligne Supabase
+  if (s.arch && typeof s.arch === "object" && !Array.isArray(s.arch)) out.arch = s.arch;   // archives de toute l'appli (app.js), synchronisées
   return out;
 }
 const rdj = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
