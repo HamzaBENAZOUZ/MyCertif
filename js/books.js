@@ -71,7 +71,7 @@ const L = {
     trOnline: "Traduction automatique en ligne (service de traduction de Google) : le texte peut contenir des erreurs.",
     trDevice: "Traduction automatique sur le téléphone : le texte peut contenir des erreurs.",
     gap: "Pause entre les phrases (téléphone et voiture)", gapNone: "aucune", dec: ",",
-    chain: "Enchaîner automatiquement le chapitre suivant", awake: "Garder l'écran allumé pendant l'écoute", backLib: "Bibliothèque", backSum: "Résumé", resHead: "Reprendre", resHeadSub: "Là où tu t'es arrêté, une ligne par cours.", resListen: "Reprendre l'écoute", resRead: "Lire", resAt: "Chapitre {n} · {p} % · {w}", resListenB: "🎧 Reprendre l'écoute", resReadB: "📖 Reprendre la lecture",
+    chain: "Enchaîner automatiquement le chapitre suivant", awake: "Garder l'écran allumé pendant l'écoute", backLib: "Bibliothèque", archAsk: "Archiver « {t} » ? Le livre est rangé dans le filtre Archivés (rien n'est supprimé, la progression est gardée).", sumArchAsk: "Archiver « {c} » ? Le cours disparaît de l'onglet Résumé (rien n'est supprimé) ; tu peux le désarchiver dans Paramètres > Résumés archivés.", backSum: "Résumé", resHead: "Reprendre", resHeadSub: "Là où tu t'es arrêté, une ligne par cours.", resListen: "Reprendre l'écoute", resRead: "Lire", resAt: "Chapitre {n} · {p} % · {w}", resListenB: "🎧 Reprendre l'écoute", resReadB: "📖 Reprendre la lecture",
     sumTitle: "Résumés", sumSub: "Les résumés des chapitres, à lire ou à écouter, rangés par certification.", sumRead: "Lire", sumListen: "Écouter", sumCont: "Reprendre", sumOther: "Autres livres", sumEmpty: "Aucun résumé pour l'instant.", sumChN: "{n} chapitres", sumArch: "Archiver", sumTot: "Tout le cours", sumDone: "Déjà fait ≈ {d} ({p} %)", sumLeft: "Reste : 📖 {r} à lire · 🎧 {l} à écouter", sumArchOk: "« {c} » archivé. Pour le retrouver : Paramètres > Résumés archivés.", sumAllArch: "Tous les cours sont archivés. Tu peux les désarchiver dans Paramètres > Résumés archivés.",
     bgT: "Écoute écran éteint", bgOk: "Prêt : la lecture continue appli fermée ou téléphone verrouillé, avec la notification de lecture.",
     bgNotif: "Notifications coupées : la commande lecture / pause n'apparaîtra pas en haut de l'écran.", bgNotifB: "Autoriser les notifications",
@@ -152,7 +152,7 @@ const L = {
     trOnline: "Online machine translation (Google's translation service): the text may contain mistakes.",
     trDevice: "Machine translation on the phone: the text may contain mistakes.",
     gap: "Pause between sentences (phone and car)", gapNone: "none", dec: ".",
-    chain: "Automatically continue with the next chapter", awake: "Keep the screen on while listening", backLib: "Library", backSum: "Summary", resHead: "Continue", resHeadSub: "Where you stopped, one line per course.", resListen: "Resume listening", resRead: "Read", resAt: "Chapter {n} · {p} % · {w}", resListenB: "🎧 Resume listening", resReadB: "📖 Resume reading",
+    chain: "Automatically continue with the next chapter", awake: "Keep the screen on while listening", backLib: "Library", archAsk: "Archive “{t}”? The book moves to the Archived filter (nothing is deleted, progress is kept).", sumArchAsk: "Archive “{c}”? The course disappears from the Summaries tab (nothing is deleted); you can unarchive it in Settings > Archived summaries.", backSum: "Summary", resHead: "Continue", resHeadSub: "Where you stopped, one line per course.", resListen: "Resume listening", resRead: "Read", resAt: "Chapter {n} · {p} % · {w}", resListenB: "🎧 Resume listening", resReadB: "📖 Resume reading",
     sumTitle: "Summaries", sumSub: "Chapter summaries to read or listen to, grouped by certification.", sumRead: "Read", sumListen: "Listen", sumCont: "Resume", sumOther: "Other books", sumEmpty: "No summaries yet.", sumChN: "{n} chapters", sumArch: "Archive", sumTot: "Whole course", sumDone: "Done ≈ {d} ({p} %)", sumLeft: "Left: 📖 {r} to read · 🎧 {l} to listen", sumArchOk: "“{c}” archived. To get it back: Settings > Archived summaries.", sumAllArch: "Every course is archived. You can unarchive them in Settings > Archived summaries.",
     bgT: "Screen-off listening", bgOk: "Ready: reading goes on with the app closed or the phone locked, with the playback notification.",
     bgNotif: "Notifications are off: the play / pause control will not show at the top of the screen.", bgNotifB: "Allow notifications",
@@ -187,7 +187,7 @@ const L = {
 const rdj = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const wrj = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* */ } };
 
-export function createBooks({ store, getLang, esc, toast, userId, tts }) {
+export function createBooks({ store, getLang, esc, toast, userId, tts, onArch }) {
   let P = rdj(PKEY) || {};
   P.books ||= {}; P.last ||= {}; P.pos ||= {}; P.dirty ||= {};
   const prefs = { lang: null, rate: 1, font: 1, gap: 0.6, ...(rdj(PREF) || {}) };
@@ -1000,7 +1000,9 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
       const a = e.target.closest("[data-arch]"); if (!a) return;
       const b = book(a.dataset.arch); if (!b) return;
       const on = !r.arch[b.id];
+      if (on && !confirm(t("archAsk", { t: pick(b, "title", ul) }))) return;
       if (on) r.arch[b.id] = 1; else delete r.arch[b.id];
+      if (onArch) onArch();
       rSave(true); toast(t(on ? "archOk" : "unarchOk", { t: pick(b, "title", ul) }), "ok"); renderLib();
     };
     // télé : la carte « Reprendre » a le focus d'emblée (OK = reprendre la lecture)
@@ -1108,7 +1110,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
   // cours archivés de l'onglet Résumé (sur cet appareil) : masqués, rien n'est supprimé ; désarchivage dans Paramètres
   const SUM_ARCH = "mycertif-sum-arch";
   const sumArch = () => { try { const a = JSON.parse(localStorage.getItem(SUM_ARCH) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
-  const setSumArch = (k, on) => { const a = new Set(sumArch()); if (on) a.add(k); else a.delete(k); try { localStorage.setItem(SUM_ARCH, JSON.stringify([...a])); } catch { /* */ } };
+  const setSumArch = (k, on) => { const a = new Set(sumArch()); if (on) a.add(k); else a.delete(k); try { localStorage.setItem(SUM_ARCH, JSON.stringify([...a])); } catch { /* */ } if (onArch) onArch(); };
   const sumName = k => { const c = SUM_CERTS.find(x => x.k === k); return c ? c[uiLang()] : t("sumOther"); };
   async function summaries(el) {
     root = el; leave(); setCastAction(null);
@@ -1197,7 +1199,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
       d.addEventListener("toggle", () => { if (d.open) { SUM_OPEN = d.dataset.sumBook; fillSum(d); } });
     });
     root.querySelectorAll("[data-sum-arch]").forEach(btn => btn.onclick = () => {
-      const k = btn.dataset.sumArch; setSumArch(k, true); toast(t("sumArchOk", { c: sumName(k) }), "ok"); summaries(el);
+      const k = btn.dataset.sumArch; if (!confirm(t("sumArchAsk", { c: sumName(k) }))) return; setSumArch(k, true); toast(t("sumArchOk", { c: sumName(k) }), "ok"); summaries(el);
     });
     root.querySelectorAll("[data-sum-listen]").forEach(btn => btn.onclick = () => {
       const [id, n] = btn.dataset.sumListen.split("|");
@@ -2551,7 +2553,13 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
   }
   const nextOf = (b, n) => { const i = b.chapters.findIndex(c => c.n === n); return b.chapters[i + 1] && b.chapters[i + 1].n; };
 
-  return { offlineAll, offlineBooks, offlineForget, render, summaries, sumArchived: () => sumArch().map(k => ({ k, name: sumName(k) })), sumRestore: k => setSumArch(k, false), sync, forget, stop, leave, carSyncAll,
+  // archives (livres de Books, cours de l'onglet Résumé) : copiées dans le compte par app.js pour suivre sur tous les appareils
+  const archGet = () => ({ books: Object.keys(rd().arch).sort(), sum: sumArch().slice().sort() });
+  function archSet(a) {
+    const r = rd(); r.arch = {}; (a.books || []).forEach(id => { r.arch[id] = 1; }); rSave(true);
+    try { localStorage.setItem(SUM_ARCH, JSON.stringify(a.sum || [])); } catch { /* */ }
+  }
+  return { archGet, archSet, offlineAll, offlineBooks, offlineForget, render, summaries, sumArchived: () => sumArch().map(k => ({ k, name: sumName(k) })), sumRestore: k => setSumArch(k, false), sync, forget, stop, leave, carSyncAll,
     // onglet Paramètres : mêmes préférences de lecture que le lecteur
     prefs: () => prefs, RATES: RATE_PRESETS, GAPS,
     setPref: (k, v) => { prefs[k] = k === "rate" ? clampRate(v) : k === "font" ? clampBf(v) : v; savePrefs(); }, BF_PRE,

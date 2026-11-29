@@ -237,7 +237,44 @@ function setArchived(k, on) {
   const a = new Set(archivedSecs());
   if (on) a.add(k); else a.delete(k);
   try { localStorage.setItem(ARCH_KEY, JSON.stringify([...a])); } catch { /* ignore */ }
+  archPush();
 }
+// ---- Archives de toute l'appli (certifications, parcours du Suivi, cours de Résumé, livres de Books) gardées dans le compte :
+// même ligne Supabase que le Suivi (clé « arch »), donc synchronisées entre le téléphone, la tablette et le site.
+const ARCH_SYNCED = "mycertif-arch-synced";
+const srt = a => [...new Set(Array.isArray(a) ? a : [])].sort();
+function archLocal() {
+  const b = state.books || state.session ? books().archGet() : { books: [], sum: [] };
+  return { certs: srt(archivedSecs()), cursus: srt(cursusArch()), sum: srt(b.sum), books: srt(b.books) };
+}
+let archApplying = false;
+function archPush() {
+  if (archApplying) return;
+  suivi().setExt("arch", { ...archLocal(), at: Date.now() });
+  try { localStorage.setItem(ARCH_SYNCED, "1"); } catch { /* */ }
+}
+/** Archives reçues du compte : appliquées sur cet appareil. Premier passage sur un appareil : on garde aussi ses archives à lui. */
+function archApply() {
+  const r = suivi().getExt("arch"), l = archLocal();
+  let first = false; try { first = localStorage.getItem(ARCH_SYNCED) !== "1"; } catch { /* */ }
+  if (!r) { if (l.certs.length || l.cursus.length || l.sum.length || l.books.length) archPush(); else try { localStorage.setItem(ARCH_SYNCED, "1"); } catch { /* */ } return; }
+  const want = { certs: srt(r.certs), cursus: srt(r.cursus), sum: srt(r.sum), books: srt(r.books) };
+  if (first) for (const k in want) want[k] = srt([...want[k], ...l[k]]);
+  if (JSON.stringify(want) === JSON.stringify(l)) { if (first) try { localStorage.setItem(ARCH_SYNCED, "1"); } catch { /* */ } return; }
+  archApplying = true;
+  try {
+    localStorage.setItem(ARCH_KEY, JSON.stringify(want.certs.filter(k => SECTIONS.includes(k))));
+    localStorage.setItem(CURSUS_ARCH, JSON.stringify(want.cursus));
+  } catch { /* */ }
+  books().archSet({ books: want.books, sum: want.sum });
+  archApplying = false;
+  if (first) archPush();
+  // écran affiché mis à jour s'il montre des archives (jamais pendant un quiz ou dans le lecteur)
+  const h = location.hash.replace(/^#\/?/, "");
+  if (["home", "history"].includes(state.view) || (state.view === "suivi" && JSON.stringify(want.cursus) !== JSON.stringify(l.cursus))
+    || (state.view === "resumes" && h === "resumes") || (state.view === "books" && h === "books") || state.view === "exams") rerenderArch();
+}
+function rerenderArch() { if (state.view === "suivi") renderSuiviView(); else if (state.view === "exams") renderExamsView(); else rerender(); }
 /** Étiquette courte : MOD_07 (module Packt), PLUS_T3 (questions originales SPLK-1001, thème 3), T03 (SPLK-1002, thème 3). */
 function chLabel(id) {
   if (id === 300) return "CEH_TEST";
@@ -305,7 +342,7 @@ function rerender() {
 // ------------------------------------------------------------------ onglet Suivi (planning de formation)
 function suivi() {
   if (!state.suivi) state.suivi = createSuivi({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id,
-    onPulled: () => { if (state.aws) { state.aws.reload(); } } });
+    onPulled: () => { if (state.aws) { state.aws.reload(); } archApply(); } });
   return state.suivi;
 }
 // Cursus AWS (SAA-C03 puis SCS-C03) : planning calculé, données dans la même ligne Supabase que le suivi Splunk
@@ -325,7 +362,7 @@ const CURSUS_KEY = "mycertif-cursus", CURSUS_ARCH = "mycertif-cursus-arch";
 const CURSUS = { aws: "AWS · SAA → SCS", splunk: "Splunk · 1001 → 1003" };
 // parcours archivés (sur cet appareil) : masqués du Suivi, rien n'est supprimé ; désarchivage en bas de l'onglet
 const cursusArch = () => { try { const a = JSON.parse(localStorage.getItem(CURSUS_ARCH) || "[]"); return Array.isArray(a) ? a.filter(k => k in CURSUS) : []; } catch { return []; } };
-const setCursusArch = (k, on) => { const a = new Set(cursusArch()); if (on) a.add(k); else a.delete(k); try { localStorage.setItem(CURSUS_ARCH, JSON.stringify([...a])); } catch { /* */ } };
+const setCursusArch = (k, on) => { const a = new Set(cursusArch()); if (on) a.add(k); else a.delete(k); try { localStorage.setItem(CURSUS_ARCH, JSON.stringify([...a])); } catch { /* */ } archPush(); };
 const curCursus = () => {
   let c = "aws"; try { c = localStorage.getItem(CURSUS_KEY) === "splunk" ? "splunk" : "aws"; } catch { /* */ }
   const vis = Object.keys(CURSUS).filter(k => !cursusArch().includes(k));
@@ -361,7 +398,7 @@ function renderSuiviView() {
 }
 // ------------------------------------------------------------------ onglet Books (livres : lecture, audio, quiz)
 function books() {
-  if (!state.books) state.books = createBooks({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id, tts: TTS });
+  if (!state.books) state.books = createBooks({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id, tts: TTS, onArch: archPush });
   return state.books;
 }
 // ------------------------------------------------------------------ Android Auto : les certifications en quiz audio
@@ -634,7 +671,7 @@ async function start() {
       if (n) toast(t("off.synced", { n }), "ok");
     }
     await refreshProgress();
-    suivi().sync(true);
+    suivi().sync(true).then(archApply).catch(e => console.warn("archives", e));
     books().sync();
     if (window.AndroidCar) setTimeout(() => { carCourses(); books().carSyncAll(); }, 2500);   // Android Auto : cours et livres prêts dans la voiture
     applyStaticTexts();
