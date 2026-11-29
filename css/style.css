@@ -1374,3 +1374,7 @@ html { overflow-x: hidden; }
 .sum-res-bar > span { display: block; height: 100%; background: var(--grad); }
 .sum-res-b { flex: 0 1 auto; gap: 8px; }
 .sum-res a.btn { text-decoration: none; }
+/* 3.49 : archiver un parcours du Suivi */
+.cursus-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
+.cursus-bar .cursus-switch { margin: 0; }
+.cursus-archived { margin-top: 18px; }

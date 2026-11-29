@@ -321,20 +321,43 @@ function awsPlan() {
     } });
   return state.aws;
 }
-const CURSUS_KEY = "mycertif-cursus";
-const curCursus = () => { try { return localStorage.getItem(CURSUS_KEY) === "splunk" ? "splunk" : "aws"; } catch { return "aws"; } };
+const CURSUS_KEY = "mycertif-cursus", CURSUS_ARCH = "mycertif-cursus-arch";
+const CURSUS = { aws: "AWS · SAA → SCS", splunk: "Splunk · 1001 → 1003" };
+// parcours archivés (sur cet appareil) : masqués du Suivi, rien n'est supprimé ; désarchivage en bas de l'onglet
+const cursusArch = () => { try { const a = JSON.parse(localStorage.getItem(CURSUS_ARCH) || "[]"); return Array.isArray(a) ? a.filter(k => k in CURSUS) : []; } catch { return []; } };
+const setCursusArch = (k, on) => { const a = new Set(cursusArch()); if (on) a.add(k); else a.delete(k); try { localStorage.setItem(CURSUS_ARCH, JSON.stringify([...a])); } catch { /* */ } };
+const curCursus = () => {
+  let c = "aws"; try { c = localStorage.getItem(CURSUS_KEY) === "splunk" ? "splunk" : "aws"; } catch { /* */ }
+  const vis = Object.keys(CURSUS).filter(k => !cursusArch().includes(k));
+  return vis.includes(c) ? c : vis[0] || null;
+};
 function renderSuiviView() {
   stopTimer();
   state.view = "suivi";
-  const cur = curCursus(), fr = getLang() === "fr";
-  app.innerHTML = `<div class="seg cursus-switch" role="tablist" aria-label="${fr ? "Cursus" : "Path"}">
-      <button class="seg-btn" data-cursus="aws" aria-pressed="${cur === "aws"}">AWS · SAA → SCS</button>
-      <button class="seg-btn" data-cursus="splunk" aria-pressed="${cur === "splunk"}">Splunk · 1001 → 1003</button>
-    </div><div id="cursus-body"></div>`;
+  const cur = curCursus(), fr = getLang() === "fr", arch = cursusArch();
+  const vis = Object.keys(CURSUS).filter(k => !arch.includes(k));
+  app.innerHTML = `${vis.length ? `<div class="cursus-bar"><div class="seg cursus-switch" role="tablist" aria-label="${fr ? "Cursus" : "Path"}">
+      ${vis.map(k => `<button class="seg-btn" data-cursus="${k}" aria-pressed="${cur === k}">${CURSUS[k]}</button>`).join("")}
+    </div><button class="btn btn-ghost btn-xs" id="cursus-arch" title="${fr ? "Masquer ce parcours du Suivi (rien n'est supprimé)" : "Hide this path from the Tracker (nothing is deleted)"}">🗄️ ${fr ? "Archiver" : "Archive"} ${esc(CURSUS[cur].split(" · ")[0])}</button></div>`
+      : `<section class="panel"><p class="muted">${fr ? "Tous les parcours sont archivés." : "Every path is archived."}</p></section>`}
+    <div id="cursus-body"></div>
+    ${arch.length ? `<section class="panel cursus-archived"><h3 class="mono">🗄️ ${fr ? "Parcours archivés" : "Archived paths"}</h3>
+      <ul class="arch-list">${arch.map(k => `<li><span class="mono">${CURSUS[k]}</span>
+        <button class="btn btn-ghost btn-sm" data-cursus-restore="${k}">↩️ ${fr ? "Désarchiver" : "Unarchive"}</button></li>`).join("")}</ul></section>` : ""}`;
   app.querySelectorAll("[data-cursus]").forEach(b => (b.onclick = () => { try { localStorage.setItem(CURSUS_KEY, b.dataset.cursus); } catch {} renderSuiviView(); }));
+  const ab = app.querySelector("#cursus-arch");
+  if (ab) ab.onclick = () => {
+    if (!confirm(fr ? `Archiver le parcours « ${CURSUS[cur]} » ? Il disparaît du Suivi ; ta progression est gardée et tu peux le désarchiver en bas de l'onglet.` : `Archive the “${CURSUS[cur]}” path? It disappears from the Tracker; your progress is kept and you can unarchive it at the bottom of the tab.`)) return;
+    setCursusArch(cur, true); toast(fr ? `« ${CURSUS[cur]} » archivé.` : `“${CURSUS[cur]}” archived.`, "ok"); renderSuiviView();
+  };
+  app.querySelectorAll("[data-cursus-restore]").forEach(b => (b.onclick = () => {
+    const k = b.dataset.cursusRestore; setCursusArch(k, false); try { localStorage.setItem(CURSUS_KEY, k); } catch {}
+    toast(fr ? `« ${CURSUS[k]} » est de retour dans le Suivi.` : `“${CURSUS[k]}” is back in the Tracker.`, "ok"); renderSuiviView();
+  }));
   const body = app.querySelector("#cursus-body");
   if (cur === "aws") { suivi().detach(); awsPlan().render(body); }
-  else { if (state.aws) state.aws.detach(); suivi().render(body); }
+  else if (cur === "splunk") { if (state.aws) state.aws.detach(); suivi().render(body); }
+  else { suivi().detach(); if (state.aws) state.aws.detach(); }
 }
 // ------------------------------------------------------------------ onglet Books (livres : lecture, audio, quiz)
 function books() {
