@@ -1,9 +1,9 @@
 {
-  "versionCode": 68,
-  "versionName": "3.47",
+  "versionCode": 69,
+  "versionName": "3.48",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Onglet Résumé : section « Reprendre » en haut (une ligne par cours, la dernière position) ; « Reprendre l'écoute » relance la voix tout de suite ; les résumés s'ouvrent et restent dans l'onglet Résumé. Le lecteur ne déborde plus de l'écran (plus de défilement gauche/droite) et le bouton du haut devient Pause pendant l'écoute. Suivi : Écouter / Lire ouvrent le bon morceau du jour dans Résumé. Fiche examen et Historique : les certifications archivées sont masquées. Voix : les flèches se lisent « correspond à », « M. » n'est plus lu « monsieur ». Hors ligne : tout est téléchargé (questions, résumés, livres, progression), aussi depuis Paramètres.",
-    "en": "Summary tab: “Continue” section at the top (one line per course, latest position); “Resume listening” starts the voice right away; summaries open and stay in the Summary tab. The reader no longer overflows the screen (no more left/right scrolling) and the top button turns into Pause while listening. Tracker: Listen / Read open the day's exact part in Summary. Exam sheet and History: archived certifications are hidden. Voice: arrows are read “corresponds to”, “M.” is no longer read “monsieur”. Offline: everything is downloaded (questions, summaries, books, progress), also from Settings."
+    "fr": "Barre de lecture : à côté du numéro de phrase, le temps déjà écouté et le temps restant du chapitre (estimation selon la vitesse de la voix et la pause entre les phrases).",
+    "en": "Player bar: next to the sentence number, the time already listened and the time left in the chapter (estimated from the voice speed and the pause between sentences)."
   }
 }
