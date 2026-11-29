@@ -1283,6 +1283,11 @@ html.tv .bk-selmenu { display: none; }
 
 /* 3.37 : rien ne doit dépasser la largeur de l'écran (téléphone, tablette, grande police Android) */
 body { overflow-x: clip; }
+/* 3.47 : sur le body, « clip » ne suffit pas (la page restait déplaçable à gauche et à droite dans le lecteur) : on bloque au niveau de la page */
+html { overflow-x: hidden; }
+.bk-content, .bk-notes, .bk-ch-head { overflow-wrap: anywhere; }
+.bk-content code { word-break: break-word; overflow-wrap: anywhere; }
+.bk-content > * { max-width: 100%; }
 #app, .container { min-width: 0; }
 .btn { max-width: 100%; }
 @media (max-width: 600px) {
@@ -1357,3 +1362,14 @@ body { overflow-x: clip; }
 .aw-ask-card { width: min(440px, 100%); background: var(--panel-solid); }
 .aw-ask-card h3 { margin: 0 0 8px; }
 .aw-ask-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+/* 3.47 : onglet Résumé, section « Reprendre » (une ligne par cours) */
+.sum-res { margin: 18px 0 8px; }
+.sum-res > p { margin: -4px 0 10px; }
+.sum-res-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; padding: 14px 16px; }
+.sum-res-t { display: flex; flex-direction: column; gap: 3px; flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.sum-res-t .kicker { margin: 0; }
+.sum-res-bar { display: block; height: 4px; border-radius: 2px; background: var(--bg-2); overflow: hidden; margin-top: 4px; max-width: 320px; }
+.sum-res-bar > span { display: block; height: 100%; background: var(--grad); }
+.sum-res-b { flex: 0 1 auto; gap: 8px; }
+.sum-res a.btn { text-decoration: none; }

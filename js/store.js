@@ -223,7 +223,7 @@ export class SupabaseStore {
   }
   _answers() {
     return fetchAll(() => this.sb.from(T.answers)
-      .select("question_id,is_correct,created_at").order("created_at", { ascending: false }));
+      .select("question_id,is_correct,created_at,attempt_id").order("created_at", { ascending: false }));
   }
   async saveAttempt(attempt, answers) {
     if (!this.offline) {

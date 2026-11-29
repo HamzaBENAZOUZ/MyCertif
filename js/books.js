@@ -71,7 +71,7 @@ const L = {
     trOnline: "Traduction automatique en ligne (service de traduction de Google) : le texte peut contenir des erreurs.",
     trDevice: "Traduction automatique sur le téléphone : le texte peut contenir des erreurs.",
     gap: "Pause entre les phrases (téléphone et voiture)", gapNone: "aucune", dec: ",",
-    chain: "Enchaîner automatiquement le chapitre suivant", awake: "Garder l'écran allumé pendant l'écoute", backLib: "Bibliothèque",
+    chain: "Enchaîner automatiquement le chapitre suivant", awake: "Garder l'écran allumé pendant l'écoute", backLib: "Bibliothèque", backSum: "Résumé", resHead: "Reprendre", resHeadSub: "Là où tu t'es arrêté, une ligne par cours.", resListen: "Reprendre l'écoute", resRead: "Lire", resAt: "Chapitre {n} · {p} % · {w}", resListenB: "🎧 Reprendre l'écoute", resReadB: "📖 Reprendre la lecture",
     sumTitle: "Résumés", sumSub: "Les résumés des chapitres, à lire ou à écouter, rangés par certification.", sumRead: "Lire", sumListen: "Écouter", sumCont: "Reprendre", sumOther: "Autres livres", sumEmpty: "Aucun résumé pour l'instant.", sumChN: "{n} chapitres", sumArch: "Archiver", sumTot: "Tout le cours", sumDone: "Déjà fait ≈ {d} ({p} %)", sumLeft: "Reste : 📖 {r} à lire · 🎧 {l} à écouter", sumArchOk: "« {c} » archivé. Pour le retrouver : Paramètres > Résumés archivés.", sumAllArch: "Tous les cours sont archivés. Tu peux les désarchiver dans Paramètres > Résumés archivés.",
     bgT: "Écoute écran éteint", bgOk: "Prêt : la lecture continue appli fermée ou téléphone verrouillé, avec la notification de lecture.",
     bgNotif: "Notifications coupées : la commande lecture / pause n'apparaîtra pas en haut de l'écran.", bgNotifB: "Autoriser les notifications",
@@ -152,7 +152,7 @@ const L = {
     trOnline: "Online machine translation (Google's translation service): the text may contain mistakes.",
     trDevice: "Machine translation on the phone: the text may contain mistakes.",
     gap: "Pause between sentences (phone and car)", gapNone: "none", dec: ".",
-    chain: "Automatically continue with the next chapter", awake: "Keep the screen on while listening", backLib: "Library",
+    chain: "Automatically continue with the next chapter", awake: "Keep the screen on while listening", backLib: "Library", backSum: "Summary", resHead: "Continue", resHeadSub: "Where you stopped, one line per course.", resListen: "Resume listening", resRead: "Read", resAt: "Chapter {n} · {p} % · {w}", resListenB: "🎧 Resume listening", resReadB: "📖 Resume reading",
     sumTitle: "Summaries", sumSub: "Chapter summaries to read or listen to, grouped by certification.", sumRead: "Read", sumListen: "Listen", sumCont: "Resume", sumOther: "Other books", sumEmpty: "No summaries yet.", sumChN: "{n} chapters", sumArch: "Archive", sumTot: "Whole course", sumDone: "Done ≈ {d} ({p} %)", sumLeft: "Left: 📖 {r} to read · 🎧 {l} to listen", sumArchOk: "“{c}” archived. To get it back: Settings > Archived summaries.", sumAllArch: "Every course is archived. You can unarchive them in Settings > Archived summaries.",
     bgT: "Screen-off listening", bgOk: "Ready: reading goes on with the app closed or the phone locked, with the playback notification.",
     bgNotif: "Notifications are off: the play / pause control will not show at the top of the screen.", bgNotifB: "Allow notifications",
@@ -239,6 +239,11 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
   let adoptAt = null;             // phrase où reprendre l'écoute d'arrière-plan en revenant sur son chapitre
   // « Lire sur ma voiture » : le lecteur du téléphone garde la main, chaque phrase est dite par le lecteur de la voiture
   let carVoice = false;
+  let pre = "#/books";            // onglet d'où vient le lecteur : #/books (Books) ou #/resumes (Résumé, il reste dans son onglet)
+  const bhref = id => `${pre}/${encodeURIComponent(id)}`;
+  const backBtn = () => pre === "#/resumes"
+    ? `<a class="btn btn-ghost btn-sm bk-back" href="#/resumes">📝 ${esc(t("backSum"))}</a>`
+    : `<a class="btn btn-ghost btn-sm bk-back" href="#/books">📚 ${esc(t("backLib"))}</a>`;
   const canCarSay = () => !!(window.AndroidCar && typeof window.AndroidCar.say === "function");
   let quizState = null;
   let bgWarned = false;           // avertissement « notifications coupées » déjà montré
@@ -371,6 +376,29 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
     wrj(DL + b.id, b.version);
   }
   const downloaded = b => full.has(b.id) || rdj(DL + b.id) === b.version;
+  /**
+   * Mode hors ligne : tous les livres (résumés de l'appli et livres importés) et tous leurs chapitres gardés sur l'appareil.
+   * auto = mise à jour discrète au démarrage : résumés de l'appli + livres déjà téléchargés dont le contenu a changé.
+   */
+  const OFFB = "mycertif-offline-books";
+  async function offlineAll(onStep, auto = false) {
+    if (!remote() || store.offline) return offlineBooks();
+    await loadLib(true);
+    const list = (lib || []).filter(b => !auto || !upl(b) || rdj(DL + b.id) != null);
+    let i = 0, chs = 0;
+    for (const b of list) {
+      i++;
+      if (onStep) onStep(i, list.length, pick(b, "title", uiLang()));
+      if (!downloaded(b)) { mem.forEach((_, k) => { if (k.startsWith(b.id + "|")) mem.delete(k); }); await downloadBook(b); }
+      chs += b.chapters.length;
+    }
+    const all = (lib || []).every(downloaded);
+    const info = { at: Date.now(), books: (lib || []).filter(downloaded).length, total: (lib || []).length, ch: chs, all };
+    wrj(OFFB, info);
+    return info;
+  }
+  const offlineBooks = () => rdj(OFFB);
+  function offlineForget() { (lib || []).forEach(b => { try { localStorage.removeItem(DL + b.id); } catch { /* */ } }); wrj(OFFB, null); mem.clear(); }
 
   /* ---------------- temps de lecture / d'écoute estimé ---------------- */
   // Texte affiché pour ce chapitre (même choix de langue que le lecteur, hors traduction automatique)
@@ -856,16 +884,17 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
     carProgress();
     const parts = hash.replace(/^#\/?/, "").split("/").slice(1).map(decodeURIComponent);
     const [id, nStr, sub] = parts;
+    pre = /^#\/?resumes/.test(hash) ? "#/resumes" : "#/books";
     if (!(id && nStr)) leave();
     root.innerHTML = `<div class="boot"><p class="mono">&gt; books<span class="cursor">_</span></p></div>`;
     try {
       await loadLib();
-      if (!id) return renderLib();
+      if (!id) return pre === "#/resumes" ? summaries(el) : renderLib();
       const b = book(id);
-      if (!b) { location.hash = "#/books"; return; }
-      if (!nStr) return renderBook(b);
+      if (!b) { location.hash = pre; return; }
+      if (!nStr) { if (pre === "#/resumes") { SUM_OPEN = b.id; location.hash = "#/resumes"; return; } return renderBook(b); }
       const n = +nStr;
-      if (!b.chapters.some(c => c.n === n)) { location.hash = "#/books/" + encodeURIComponent(b.id); return; }
+      if (!b.chapters.some(c => c.n === n)) { location.hash = bhref(b.id); return; }
       const ch = await loadChapter(b, n);
       if (sub === "quiz") return renderQuiz(b, ch);
       return renderChapter(b, ch);
@@ -903,6 +932,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
           <div class="bk-now-prog"><div class="bar"><span style="width:${pctTxt(pb)}%"></span></div><span class="mono">${esc(t("pctBook", { p: pctTxt(pb) }))}</span></div>
           <p class="muted mono bk-now-left">${sp.f ? esc(t("pctCh", { p: pctTxt(sp.f) })) + " · " : ""}${left ? esc(t("leftCh", { m: left })) : ""}</p>
           <div class="row bk-now-acts"><a class="btn btn-primary" id="bk-now-go" href="${href(last)}/${n}">▶ ${esc(t("resumeB"))}</a>
+            ${tts.can ? `<button class="btn btn-ghost btn-sm" id="bk-now-listen" data-k="${esc(last.id)}|${n}">${esc(t("resListenB"))}</button>` : ""}
             <a class="btn btn-ghost btn-sm" href="${href(last)}">☰ ${esc(t("toc"))}</a></div>
         </div></section>`;
     })();
@@ -974,6 +1004,8 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
       rSave(true); toast(t(on ? "archOk" : "unarchOk", { t: pick(b, "title", ul) }), "ok"); renderLib();
     };
     // télé : la carte « Reprendre » a le focus d'emblée (OK = reprendre la lecture)
+    const nl = root.querySelector("#bk-now-listen");
+    if (nl) nl.onclick = () => { const [id, n] = nl.dataset.k.split("|"); try { sessionStorage.setItem("bk-auto", id + "|" + n + "|r"); } catch { /* */ } location.hash = `${href(book(id))}/${n}`; };
     const go = root.querySelector("#bk-now-go");
     if (go && document.documentElement.classList.contains("tv")) setTimeout(() => go.isConnected && go.focus({ preventScroll: true }), 50);
     window.scrollTo(0, 0);
@@ -1094,7 +1126,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
           <span class="muted mono small">${b.author ? esc(b.author) + " · " : ""}${s.read}/${s.total} ${esc(t("read"))}</span></summary>
         <div class="sum-eta mono small" data-sum-eta="${esc(b.id)}">${esc(t("etaWait"))}</div>
         <div class="row sum-acts">
-          <a class="btn btn-primary btn-sm" href="#/books/${enc}/${n}">📖 ${esc(t("sumCont"))} · ${esc(t("chapter"))} ${n}</a>
+          <a class="btn btn-primary btn-sm" href="#/resumes/${enc}/${n}">📖 ${esc(t("sumCont"))} · ${esc(t("chapter"))} ${n}</a>
           <button class="btn btn-ghost btn-sm" data-sum-listen="${esc(b.id)}|${n}">🎧 ${esc(t("sumListen"))} · ${esc(t("chapter"))} ${n}</button>
         </div>
         <ol class="bk-toc sum-toc">${b.chapters.map(c => {
@@ -1104,7 +1136,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
             <span class="bk-toc-t">${esc(pick(c, "title", ul))}${x.r ? ` <span class="bk-check">✓</span>` : f > 0.02 ? ` <span class="bk-toc-pct mono">${pctTxt(f)} %</span>` : ""}
               <br>${etaSpan(b, c.n)}</span>
             <span class="sum-btns">
-              <a class="btn btn-ghost btn-xs" href="#/books/${enc}/${c.n}" aria-label="${esc(t("sumRead"))} ${c.n}">📖 ${esc(t("sumRead"))}</a>
+              <a class="btn btn-ghost btn-xs" href="#/resumes/${enc}/${c.n}" aria-label="${esc(t("sumRead"))} ${c.n}">📖 ${esc(t("sumRead"))}</a>
               <button class="btn btn-ghost btn-xs" data-sum-listen="${esc(b.id)}|${c.n}" aria-label="${esc(t("sumListen"))} ${c.n}">🎧 ${esc(t("sumListen"))}</button>
             </span></li>`;
         }).join("")}</ol>
@@ -1117,9 +1149,26 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
     const rest = all.filter(b => !known.has(b.id) && !upl(b) && !/^u-/.test(b.id));
     if (rest.length) groups.push({ k: "other", name: t("sumOther"), list: rest });
     const arch = sumArch(), shown = groups.filter(g => !arch.includes(g.k));
+    // « Reprendre » : une seule ligne par cours (certification), celle du livre et du chapitre ouverts en dernier
+    const resume = shown.map(g => {
+      const b = g.list.filter(x => r.open[x.id]).sort((x, y) => r.open[y.id] - r.open[x.id])[0];
+      if (!b) return "";
+      const n = nextChapter(b), c = b.chapters.find(x => x.n === n) || {}, key = b.id + "|" + n, enc = encodeURIComponent(b.id);
+      const f = (r.spot[key] || {}).f || 0;
+      return `<div class="panel sum-res-row">
+        <div class="sum-res-t"><p class="kicker mono">${esc(g.name)}</p>
+          <strong>${esc(pick(b, "title", ul))}</strong>
+          <span class="muted">${esc(pick(c, "title", ul))}</span>
+          <span class="mono muted small">${esc(t("resAt", { n, p: pctTxt(f), w: ago(r.open[b.id]) }))}</span>
+          <span class="bar sum-res-bar"><span style="width:${pctTxt(f)}%"></span></span></div>
+        <div class="row sum-res-b"><button class="btn btn-primary btn-sm" data-sum-listen="${esc(b.id)}|${n}">${esc(t("resListenB"))}</button>
+          <a class="btn btn-ghost btn-sm" href="#/resumes/${enc}/${n}">${esc(t("resReadB"))}</a></div></div>`;
+    }).filter(Boolean);
     root.innerHTML = `<div class="bk-sum">
       <section class="hero"><p class="mono kicker">&gt; resumes --lire --ecouter</p><h1>${esc(t("sumTitle"))}</h1>
         <p class="muted">${esc(t("sumSub"))}</p></section>
+      ${resume.length ? `<section class="sum-res" aria-label="${esc(t("resHead"))}"><h2 class="mono sum-ct">▶ ${esc(t("resHead"))}</h2>
+        <p class="muted small">${esc(t("resHeadSub"))}</p>${resume.join("")}</section>` : ""}
       ${shown.length ? shown.map(g => `<section class="sum-cert"><div class="sum-ch"><h2 class="mono sum-ct">${esc(g.name)}</h2>
           <button class="btn btn-ghost btn-xs" data-sum-arch="${g.k}">🗄️ ${esc(t("sumArch"))}</button></div>${g.list.map(bookBlock).join("")}</section>`).join("")
         : `<p class="muted">${esc(t(groups.length ? "sumAllArch" : "sumEmpty"))}</p>`}
@@ -1153,7 +1202,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
     root.querySelectorAll("[data-sum-listen]").forEach(btn => btn.onclick = () => {
       const [id, n] = btn.dataset.sumListen.split("|");
       try { sessionStorage.setItem("bk-auto", id + "|" + n + "|r"); } catch { /* */ }
-      location.hash = `#/books/${encodeURIComponent(id)}/${n}`;
+      location.hash = `#/resumes/${encodeURIComponent(id)}/${n}`;
     });
   }
   let SUM_OPEN = null;
@@ -1345,11 +1394,11 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
     rd().open[b.id] = Date.now(); rSave(true);
     const r = rec(b.id, n), html = (!u && lang === "fr" && ch.html_fr) || ch.html_en || "";
     const notes = ch.notes && (ch.notes[lang] || ch.notes.en);
-    const base = `#/books/${encodeURIComponent(b.id)}`;
+    const base = bhref(b.id);
     const pos = P.pos[b.id + "|" + n] || 0;
     const tvNow = canCast() ? pairedTv() : null;     // télé associée : « Écouter » part sur la télé, le téléphone reste possible
     root.innerHTML = `<div class="bk-reader">
-      <p class="bk-crumbs mono"><a class="btn btn-ghost btn-sm bk-back" href="#/books">📚 ${esc(t("backLib"))}</a> <span><a href="${base}">${esc(pick(b, "title", uiLang()))}</a></span></p>
+      <p class="bk-crumbs mono">${backBtn()} <span><a href="${base}">${esc(pick(b, "title", uiLang()))}</a></span></p>
       <header class="bk-ch-head">
         <p class="kicker mono">${esc(pick(ch, "section", lang))}${pick(ch, "section", lang) ? " · " : ""}${esc(t("chapter"))} ${n}/${b.chapters.length}</p>
         <h1 class="bk-ch-title" lang="${lang}">${esc(pick(ch, "title", trOn ? "en" : lang))}</h1>
@@ -1518,7 +1567,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
 
   /** Tout ce qui fait du lecteur une liseuse. v : variante du texte affiché (langue, ou « tr » pour la traduction). */
   function readerUx(b, ch, v) {
-    const n = ch.n, key = b.id + "|" + n, r = rd(), base = `#/books/${encodeURIComponent(b.id)}`;
+    const n = ch.n, key = b.id + "|" + n, r = rd(), base = bhref(b.id);
     const reader = root.querySelector(".bk-reader"), art = root.querySelector(".bk-content");
     const foot = root.querySelector("#bk-foot"), footT = foot && foot.querySelector("#bk-foot-t"), footBar = foot && foot.querySelector(".bk-foot-bar span");
     if (!reader || !art) return { afterText() {} };
@@ -1609,8 +1658,13 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
     /* reprise à l'endroit exact */
     let jump = null; try { jump = JSON.parse(sessionStorage.getItem("bk-jump") || "null"); sessionStorage.removeItem("bk-jump"); } catch { /* */ }
     let auto = null; try { auto = sessionStorage.getItem("bk-auto"); } catch { /* */ }
+    // morceau d'écoute du Suivi (de x % à y % du chapitre) : on y va, sauf si la lecture en est déjà au milieu
+    let part = null;
+    if (jump && jump.k === key && Array.isArray(jump.rng)) { part = jump.rng; jump = null; }
+    if (auto && auto.startsWith(key + "|p")) part = auto.slice(key.length + 2).split("~").map(Number);
     const restore = (quiet) => {
-      const sp = jump && jump.k === key ? jump : r.spot[key];
+      let sp = jump && jump.k === key ? jump : r.spot[key];
+      if (part) { const f = (r.spot[key] || {}).f || 0; if (!(f >= part[0] - 0.01 && f < part[1])) sp = { f: part[0], v: "~part" }; }
       if (auto === key || !sp || (!sp.i && !sp.o && !(sp.f > 0.01))) { if (!quiet) scrollTo(0, 0); return false; }
       if (sp.v && sp.v !== v) { if (sp.f > 0.01) scrollToFrac(sp.f); else scrollTo(0, 0); }
       else scrollToBlock(sp.i, sp.o);
@@ -2147,6 +2201,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
       posEl.textContent = `${player.i + 1}/${segs.length}`;
       posEl.title = t("sentOf", { i: player.i + 1, n: segs.length });
       main.textContent = player.playing ? "⏸" : "▶";
+      if (btn && !root.querySelector("#bk-tvlisten")) btn.textContent = player.playing ? "⏸ " + t("pause") : "🔊 " + t(P.pos[key] ? "resume" : "listen");
       main.title = main.ariaLabel = t(player.playing ? "pause" : "play");
       bar.querySelector("#bk-pl-rate").textContent = prefs.rate + "×";
       root.querySelectorAll("#bk-carsay, [data-pl=car]").forEach(x => x.setAttribute("aria-pressed", carVoice));
@@ -2205,7 +2260,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
           const nx = prefs.chain && nextOf(b, ch.n);
           if (!nx || !bar.isConnected) return paint();      // en arrière-plan : pas de saut de page vers le chapitre suivant
           try { sessionStorage.setItem("bk-auto", b.id + "|" + nx); } catch { /* */ }
-          location.hash = `#/books/${encodeURIComponent(b.id)}/${nx}`;        // la lecture reprend au début du chapitre suivant
+          location.hash = `${bhref(b.id)}/${nx}`;        // la lecture reprend au début du chapitre suivant
         }
       });
     };
@@ -2370,8 +2425,24 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
     };
     let auto = null; try { auto = sessionStorage.getItem("bk-auto"); } catch { /* */ }
     // « bk-auto » = id|n : enchaînement, depuis le début ; id|n|r : bouton Écouter de l'onglet Résumé, reprise où l'écoute s'était arrêtée
+    // fraction du chapitre (en mots) atteinte au début de chaque phrase : sert aux morceaux d'écoute du Suivi
+    const segFrac = (() => { let tot = 0; const acc = segs.map(s => { const a = tot; tot += (s.txt.match(/\S+/g) || []).length; return a; }); return j => (tot ? acc[j] / tot : 0); })();
+    const isPart = auto && auto.startsWith(key + "|p");
     if (adoptAt != null) { player.i = Math.min(adoptAt, segs.length - 1); adoptAt = null; open(); }
-    else if (auto === key || auto === key + "|r") { try { sessionStorage.removeItem("bk-auto"); } catch { /* */ } if (auto === key) player.i = 0; open(); }
+    else if (auto === key || auto === key + "|r" || isPart) {
+      try { sessionStorage.removeItem("bk-auto"); } catch { /* */ }
+      if (auto === key) player.i = 0;
+      else if (isPart) {
+        // Suivi : morceau « de a à z min » ; on reprend là où l'écoute s'était arrêtée si c'est dans ce morceau
+        const [a, z] = auto.slice(key.length + 2).split("~").map(Number), f = segFrac(player.i);
+        if (!(P.pos[key] && f >= a - 0.01 && f < z)) { let j = segs.findIndex((_, k) => segFrac(k) >= a - 0.001); player.i = j < 0 ? 0 : j; }
+      } else {
+        // « Reprendre » : la voix repart tout de suite, au plus loin entre l'écoute et la lecture (passage affiché)
+        const el = readerTop && scrollY >= 40 ? readerTop() : null, j = el ? segAt(el) : -1;
+        if (j > player.i) player.i = j;
+      }
+      open();
+    }
   }
   function stop() {
     mediaCtl = null;
@@ -2400,7 +2471,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
   /* ---------------- quiz de fin de chapitre ---------------- */
   function renderQuiz(b, ch) {
     stop();
-    const lang = cLang(), qs = ch.quiz || [], base = `#/books/${encodeURIComponent(b.id)}/${ch.n}`;
+    const lang = cLang(), qs = ch.quiz || [], base = `${bhref(b.id)}/${ch.n}`;
     if (!quizState || quizState.key !== b.id + "|" + ch.n) quizState = { key: b.id + "|" + ch.n, ans: {}, sel: {} };
     // q.a : index de la bonne réponse, ou tableau d'index pour les questions à plusieurs réponses (« Choose two »)
     const A = quizState.ans, S = quizState.sel, nAns = Object.keys(A).length;
@@ -2411,7 +2482,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
     const L2 = q => q[lang] || q.en;
     const r = rec(b.id, ch.n);
     root.innerHTML = `<div class="bk-quiz">
-      <p class="bk-crumbs mono"><a class="btn btn-ghost btn-sm bk-back" href="#/books">📚 ${esc(t("backLib"))}</a> <span><a href="#/books/${encodeURIComponent(b.id)}">${esc(pick(b, "title", uiLang()))}</a> › <a href="${base}">${esc(t("chapter"))} ${ch.n}</a></span></p>
+      <p class="bk-crumbs mono">${backBtn()} <span><a href="${bhref(b.id)}">${esc(pick(b, "title", uiLang()))}</a> › <a href="${base}">${esc(t("chapter"))} ${ch.n}</a></span></p>
       <header class="bk-ch-head"><p class="kicker mono">${esc(t("quiz"))} · ${esc(t("chapter"))} ${ch.n}</p>
         <h1 lang="${lang}">${esc(pick(ch, "title", lang))}</h1>
         <div class="bk-tools"><div class="seg" role="group" aria-label="${esc(t("content"))}">
@@ -2438,7 +2509,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
         <div><h2>${esc(t("score"))} : ${good}/${qs.length}</h2><p class="muted">${esc(good === qs.length ? t("perfect") : good / qs.length >= 0.6 ? t("good") : t("again"))}</p>
         <div class="row"><button class="btn btn-ghost btn-sm" id="bk-retry">↻ ${esc(t("quizRetry"))}</button>
           <a class="btn btn-ghost btn-sm" href="${base}">← ${esc(t("backCh"))}</a>
-          ${nextOf(b, ch.n) ? `<a class="btn btn-primary btn-sm" href="#/books/${encodeURIComponent(b.id)}/${nextOf(b, ch.n)}">${esc(t("next"))} →</a>` : ""}</div></div>
+          ${nextOf(b, ch.n) ? `<a class="btn btn-primary btn-sm" href="${bhref(b.id)}/${nextOf(b, ch.n)}">${esc(t("next"))} →</a>` : ""}</div></div>
       </section>` : `<p class="row"><a class="btn btn-ghost btn-sm" href="${base}">← ${esc(t("backCh"))}</a></p>`}
     </div>`;
     root.querySelectorAll("[data-clang]").forEach(btn => btn.onclick = () => { prefs.lang = btn.dataset.clang; savePrefs(); renderQuiz(b, ch); });
@@ -2473,7 +2544,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
   }
   const nextOf = (b, n) => { const i = b.chapters.findIndex(c => c.n === n); return b.chapters[i + 1] && b.chapters[i + 1].n; };
 
-  return { render, summaries, sumArchived: () => sumArch().map(k => ({ k, name: sumName(k) })), sumRestore: k => setSumArch(k, false), sync, forget, stop, leave, carSyncAll,
+  return { offlineAll, offlineBooks, offlineForget, render, summaries, sumArchived: () => sumArch().map(k => ({ k, name: sumName(k) })), sumRestore: k => setSumArch(k, false), sync, forget, stop, leave, carSyncAll,
     // onglet Paramètres : mêmes préférences de lecture que le lecteur
     prefs: () => prefs, RATES: RATE_PRESETS, GAPS,
     setPref: (k, v) => { prefs[k] = k === "rate" ? clampRate(v) : k === "font" ? clampBf(v) : v; savePrefs(); }, BF_PRE,

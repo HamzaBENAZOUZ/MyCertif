@@ -8,14 +8,14 @@
 //  - abréviations (e.g., i.e., vs., cf., &) en toutes lettres.
 // Utilisé par le lecteur des livres, les boutons « Écouter » du QCM et les livres envoyés dans Android Auto.
 
-export const SPEECH_V = "a4";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
+export const SPEECH_V = "a5";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
 
 const W = {
   fr: { link: "lien vers", or: "ou", and: "et", then: "puis", eq: "égal", ne: "différent de", ge: "supérieur ou égal à", le: "inférieur ou égal à",
-        gt: "supérieur à", lt: "inférieur à", star: "étoile", plus: "plus", eg: "par exemple", ie: "c'est-à-dire", vs: "contre", cf: "voir",
+        gt: "supérieur à", lt: "inférieur à", arrow: "correspond à", back: "provient de", both: "équivaut à", star: "étoile", plus: "plus", eg: "par exemple", ie: "c'est-à-dire", vs: "contre", cf: "voir",
         nb: "note", sect: "section", code: "Exemple de code", codeN: "Exemple de code de {n} lignes, à lire à l'écran" },
   en: { link: "link to", or: "or", and: "and", then: "then", eq: "equals", ne: "not equal to", ge: "greater than or equal to", le: "less than or equal to",
-        gt: "greater than", lt: "less than", star: "star", plus: "plus", eg: "for example", ie: "that is", vs: "versus", cf: "see",
+        gt: "greater than", lt: "less than", arrow: "corresponds to", back: "comes from", both: "is equivalent to", star: "star", plus: "plus", eg: "for example", ie: "that is", vs: "versus", cf: "see",
         nb: "note", sect: "section", code: "Code example", codeN: "Code example of {n} lines, see the screen" },
 };
 const words = lang => W[lang === "fr" ? "fr" : "en"];
@@ -60,6 +60,9 @@ export function forEar(text, lang = "en") {
        .replace(/\bcf\.\s?/gi, w.cf + " ").replace(/\bN\.\s?B\.\s?:?/g, w.nb + ", ")
        .replace(/§\s*/g, w.sect + " ");
 
+  // initiale suivie d'un point (« M. », « J. ») : la voix française lit « M. » « monsieur » ; on garde la lettre seule
+  s = s.replace(/(^|[\s(,;:«"“])([A-Z])\.(?=\s|$|[,;:)])/g, (m, a, L) => `${a}${L},`);
+
   // pluriels entre parenthèses : chapitre(s) → chapitres
   s = s.replace(/([A-Za-zÀ-ÿ])\((s|es|x|e|nt)\)/g, "$1$2");
 
@@ -74,8 +77,10 @@ export function forEar(text, lang = "en") {
   s = s.replace(/^[\s•·▪▫◦‣∙●○■□►▶▸✓✔✗✘→\-–—*>#]+(?=\S)/, "")
        .replace(/^\s*(?:\d+(?:\.\d+)+\.?|\d+[.)]|[IVXLC]+\.|[a-z]\))\s+(?=\S)/, "");
 
-  // flèches et comparateurs
-  s = s.replace(/\s*(?:->|=>|→|⇒|⟶|⟹)\s*/g, `, ${w.then} `)
+  // flèches (« A → B » se lit « A correspond à B ») et comparateurs
+  s = s.replace(/\s*(?:<->|<=>|↔|⇔|⟷|⟺)\s*/g, ` ${w.both} `)
+       .replace(/\s*(?:<-|←|⇐|⟵)\s*/g, ` ${w.back} `)
+       .replace(/\s*(?:-+>|=>|→|⇒|⟶|⟹|➜|➔|➝|➞|↦)\s*/g, ` ${w.arrow} `)
        .replace(/\s*(?:>=|≥)\s*/g, ` ${w.ge} `).replace(/\s*(?:<=|≤)\s*/g, ` ${w.le} `)
        .replace(/\s*(?:!=|≠|<>)\s*/g, ` ${w.ne} `)
        .replace(/\s+>\s+/g, ` ${w.gt} `).replace(/\s+<\s+/g, ` ${w.lt} `);
