@@ -1,9 +1,9 @@
 {
-  "versionCode": 71,
-  "versionName": "3.50",
+  "versionCode": 72,
+  "versionName": "3.51",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Archives synchronisées : les certifications, parcours du Suivi, cours de l'onglet Résumé et livres archivés sont gardés dans ton compte et suivent sur tous tes appareils. Chaque bouton Archiver demande maintenant une confirmation.",
-    "en": "Synced archives: archived certifications, Tracker paths, Summary courses and books are kept in your account and follow you on every device. Every Archive button now asks for confirmation."
+    "fr": "Nouveau cours AWS Security Specialty (SCS-C03) dans l'onglet Résumé : le guide de Mauricio Muñoz résumé en 9 chapitres denses avec quiz, rangé dans les archives en attendant (Paramètres > Résumés archivés pour l'ouvrir). Révision express de 3 h la veille de chaque examen AWS, SAA et SCS, ajoutée automatiquement au planning du Suivi.",
+    "en": "New AWS Security Specialty (SCS-C03) course in the Summaries tab: Mauricio Muñoz's guide summarized in 9 dense chapters with quizzes, archived for now (Settings > Archived summaries to open it). A 3-hour express review the day before each AWS exam, SAA and SCS, is now added to the Tracker schedule automatically."
   }
 }

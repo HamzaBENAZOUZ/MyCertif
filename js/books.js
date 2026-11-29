@@ -1103,13 +1103,20 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
 
   /* ---------------- onglet « Résumé » : résumés des chapitres par certification, à lire ou écouter ---------------- */
   const SUM_CERTS = [
-    { k: "aws", fr: "AWS Solutions Architect Associate (SAA-C03)", en: "AWS Solutions Architect Associate (SAA-C03)", ids: ["aws-saa-c03", "aws-neal-davis", "aws-jon-bonso"] },
+    { k: "aws", fr: "AWS Solutions Architect Associate (SAA-C03)", en: "AWS Solutions Architect Associate (SAA-C03)", ids: ["aws-saa-c03", "aws-neal-davis", "aws-jon-bonso", "aws-saa-express"] },
+    { k: "aws-sec", fr: "AWS Security Specialty (SCS-C03)", en: "AWS Security Specialty (SCS-C03)", ids: ["aws-scs-munoz", "aws-scs-express"] },
     { k: "splunk", fr: "Splunk (SPLK-1001 / SPLK-1002)", en: "Splunk (SPLK-1001 / SPLK-1002)", ids: ["splunk-core-companion", "mastering-splunk"] },
     { k: "ceh", fr: "Certified Ethical Hacker (CEH)", en: "Certified Ethical Hacker (CEH)", ids: ["ceh-walker"] },
   ];
   // cours archivés de l'onglet Résumé (sur cet appareil) : masqués, rien n'est supprimé ; désarchivage dans Paramètres
   const SUM_ARCH = "mycertif-sum-arch";
-  const sumArch = () => { try { const a = JSON.parse(localStorage.getItem(SUM_ARCH) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
+  // cours ajoutés déjà archivés (« en attendant ») : une seule fois par appareil, ensuite c'est le choix de l'utilisateur qui compte
+  const SUM_DEF_ARCH = [["mycertif-sum-defarch-awssec", "aws-sec"]];
+  const sumArch = () => {
+    let a; try { a = JSON.parse(localStorage.getItem(SUM_ARCH) || "[]"); if (!Array.isArray(a)) a = []; } catch { a = []; }
+    try { for (const [f, k] of SUM_DEF_ARCH) if (!localStorage.getItem(f)) { localStorage.setItem(f, "1"); if (!a.includes(k)) { a.push(k); localStorage.setItem(SUM_ARCH, JSON.stringify(a)); } } } catch { /* */ }
+    return a;
+  };
   const setSumArch = (k, on) => { const a = new Set(sumArch()); if (on) a.add(k); else a.delete(k); try { localStorage.setItem(SUM_ARCH, JSON.stringify([...a])); } catch { /* */ } if (onArch) onArch(); };
   const sumName = k => { const c = SUM_CERTS.find(x => x.k === k); return c ? c[uiLang()] : t("sumOther"); };
   async function summaries(el) {
