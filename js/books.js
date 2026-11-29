@@ -60,7 +60,7 @@ const L = {
     prevS: "Phrase précédente", nextS: "Phrase suivante", settings: "Réglages de lecture", voiceOf: "Voix ({l})", auto: "Automatique",
     noVoices: "Aucune autre voix trouvée sur cet appareil.", tryV: "Essayer", slower: "Ralentir", faster: "Accélérer",
     para: "Paragraphe", sample: "Bonjour, voici la voix choisie pour la lecture de tes livres.", sampleEn: "Hello, this is the voice chosen to read your books.",
-    sentOf: "Phrase {i} sur {n}", pPrev: "Précédent", pNext: "Suivant",
+    sentOf: "Phrase {i} sur {n}", plTime: "{a} écoulé, {b} restant (estimation)", pPrev: "Précédent", pNext: "Suivant",
     tr: "Traduire en français", trOn: "Traduction automatique (sur l'appareil, par le navigateur) : le texte peut contenir des erreurs.",
     trBusy: "Traduction du chapitre… {i}/{n}", trDl: "Téléchargement du module de traduction du navigateur… {p} %", trRetry: "Traduire ce chapitre",
     trNo: "Traduction automatique indisponible ici : elle utilise le traducteur intégré de Chrome ou Edge récents sur ordinateur.",
@@ -141,7 +141,7 @@ const L = {
     prevS: "Previous sentence", nextS: "Next sentence", settings: "Reading settings", voiceOf: "Voice ({l})", auto: "Automatic",
     noVoices: "No other voice found on this device.", tryV: "Try", slower: "Slower", faster: "Faster",
     para: "Paragraph", sample: "Bonjour, voici la voix choisie pour la lecture de tes livres.", sampleEn: "Hello, this is the voice chosen to read your books.",
-    sentOf: "Sentence {i} of {n}", pPrev: "Previous", pNext: "Next",
+    sentOf: "Sentence {i} of {n}", plTime: "{a} elapsed, {b} left (estimate)", pPrev: "Previous", pNext: "Next",
     tr: "Translate to French", trOn: "Machine translation (on this device, by the browser): the text may contain mistakes.",
     trBusy: "Translating the chapter… {i}/{n}", trDl: "Downloading the browser's translation model… {p}%", trRetry: "Translate this chapter",
     trNo: "Machine translation is not available here: it uses the built-in translator of recent Chrome or Edge on desktop.",
@@ -2193,13 +2193,20 @@ export function createBooks({ store, getLang, esc, toast, userId, tts }) {
     const key = b.id + "|" + ch.n;
     player = { segs, i: Math.min(P.pos[key] || 0, segs.length - 1), playing: false, token: 0, lang: speakLang, key };
     const posEl = bar.querySelector("#bk-pl-pos"), main = bar.querySelector(".bk-pl-main");
+    // temps estimé : mots lus à la vitesse de la voix (155 mots/min × vitesse) + pause entre les phrases
+    const wAt = []; let wTot = 0;
+    segs.forEach((s, k) => { wAt[k] = wTot; wTot += (s.txt.match(/\S+/g) || []).length; });
+    const secOf = (w, nGap) => (w / (WPM_LISTEN * (+prefs.rate || 1))) * 60 + nGap * (+prefs.gap || 0);
+    const clock = x => { x = Math.max(0, Math.round(x)); const h = Math.floor(x / 3600), m = Math.floor((x % 3600) / 60), sc = String(x % 60).padStart(2, "0");
+      return h ? `${h}:${String(m).padStart(2, "0")}:${sc}` : `${m}:${sc}`; };
     const paint = () => {
       const cur = segs[player.i], on = !bar.hidden;
       segs.forEach(s => s.el.classList.toggle("bk-say", on && s.el === cur.el));
       clearHL();
       if (on && canHL() && cur.a != null) { const r = textRange(cur.el, cur.a, cur.z); if (r) CSS.highlights.set("bk-sent", new Highlight(r)); }
-      posEl.textContent = `${player.i + 1}/${segs.length}`;
-      posEl.title = t("sentOf", { i: player.i + 1, n: segs.length });
+      const past = secOf(wAt[player.i], player.i), left = secOf(wTot - wAt[player.i], segs.length - player.i - 1);
+      posEl.innerHTML = `<span>${player.i + 1}/${segs.length}</span><span class="bk-pl-time">${clock(past)} / −${clock(left)}</span>`;
+      posEl.title = t("sentOf", { i: player.i + 1, n: segs.length }) + " · " + t("plTime", { a: clock(past), b: clock(left) });
       main.textContent = player.playing ? "⏸" : "▶";
       if (btn && !root.querySelector("#bk-tvlisten")) btn.textContent = player.playing ? "⏸ " + t("pause") : "🔊 " + t(P.pos[key] ? "resume" : "listen");
       main.title = main.ariaLabel = t(player.playing ? "pause" : "play");

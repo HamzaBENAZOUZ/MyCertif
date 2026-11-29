@@ -781,7 +781,8 @@ body.bk-playing .bk-seg { cursor: pointer; }
 .bk-player .icon-btn { width: 32px; height: 32px; border-radius: 50%; font-size: .85rem; }
 .bk-player .bk-pl-main { width: 36px; height: 36px; background: var(--grad); color: #fff; border-color: transparent; font-size: .95rem; }
 .bk-player .btn-xs { padding: 3px 8px; }
-.bk-pl-pos { font-size: .7rem; color: var(--muted); min-width: 44px; text-align: center; }
+.bk-pl-pos { font-size: .7rem; color: var(--muted); min-width: 44px; text-align: center; display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap; flex: none; }
+.bk-pl-time { font-size: .62rem; opacity: .9; }
 
 .bk-q { margin: 0 0 14px; }
 .bk-q-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
