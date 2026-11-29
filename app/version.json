@@ -1,9 +1,9 @@
 {
-  "versionCode": 69,
-  "versionName": "3.48",
+  "versionCode": 70,
+  "versionName": "3.49",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Barre de lecture : à côté du numéro de phrase, le temps déjà écouté et le temps restant du chapitre (estimation selon la vitesse de la voix et la pause entre les phrases).",
-    "en": "Player bar: next to the sentence number, the time already listened and the time left in the chapter (estimated from the voice speed and the pause between sentences)."
+    "fr": "Suivi : bouton « Archiver » à côté du choix AWS / Splunk pour masquer un parcours (la progression est gardée) ; les parcours archivés se désarchivent en bas de l'onglet.",
+    "en": "Tracker: “Archive” button next to the AWS / Splunk switch to hide a path (progress is kept); archived paths can be unarchived at the bottom of the tab."
   }
 }
