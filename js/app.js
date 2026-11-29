@@ -407,13 +407,18 @@ function renderSettingsView() {
   stopTimer();
   state.view = "settings";
   renderSettings({ app, esc, getLang, tts: TTS, books, toast, version: APP_VC ? APP_VN : "",
+    offline: state.store && state.store.kind === "supabase" ? {
+      info: async () => { const on = offlineEnabled(), i = on ? await state.store.offlineInfo() : null, b = on ? books().offlineBooks() : null;
+        return on ? t("off.status", { n: i.n, d: i.at ? fmtDate(i.at) : "?" }) + (b ? " " + t("off.booksSt", { b: b.books, n: b.total }) : " " + t("off.booksNo")) : t("off.desc"); },
+      offline: () => !!state.store.offline,
+      run: async btn => { await downloadAll(btn); renderSettingsView(); } } : null,
     setLang: l => { setLang(l); applyStaticTexts(); renderSettingsView(); renderUpdate(); paintNav(); },
     theme: currentTheme, setTheme, checkUpdate: async () => { try { localStorage.removeItem(UPD_KEY); } catch {} await checkUpdate(); return !!(updInfo && updInfo.versionCode > APP_VC); } });
 }
 function renderExamsView() {
   stopTimer();
   state.view = "exams";
-  renderExams({ app, esc, getLang, hash: location.hash, hasSec });
+  renderExams({ app, esc, getLang, hash: location.hash, hasSec, isArchived });
 }
 /** Encadré d'accueil : résumé de l'examen officiel de la certification affichée, lien vers sa fiche. */
 function examPanel(sec) {
@@ -434,6 +439,8 @@ function renderBooksView() {
 function renderResumesView() {
   stopTimer();
   state.view = "resumes";
+  // un résumé ouvert depuis l'onglet Résumé reste dans cet onglet (#/resumes/<livre>/<chapitre>)
+  if (/^#\/?resumes\/./.test(location.hash)) return books().render(app, location.hash);
   books().summaries(app);
 }
 /** Barre de navigation principale (Entraînement / Suivi / Historique) : onglet actif, masquée pendant un quiz. */
@@ -557,7 +564,7 @@ async function boot() {
   applyStaticTexts();
 
   document.getElementById("btn-logout").addEventListener("click", async () => {
-    stopTimer(); await state.store.signOut(); unregisterSW(); state.session = null; state.chapters = [];
+    stopTimer(); await state.store.signOut(); if (state.books) state.books.offlineForget(); unregisterSW(); state.session = null; state.chapters = [];
     if (state.suivi) { state.suivi.forget(); state.suivi = null; }
     state.aws = null;   // le suivi d'un compte ne reste pas sur l'appareil
     if (state.books) { state.books.forget(); state.books = null; }
@@ -611,8 +618,12 @@ async function start() {
     // Application Android : tout est téléchargé automatiquement pour pouvoir réviser hors ligne.
     if (IN_APP && state.store.kind === "supabase" && !state.store.offline && !offlineEnabled()) {
       state.store.downloadOffline({ chapters, questions })
+        .then(() => offlineBooks(null, true))
         .then(() => { toast(t("off.done", { n: questions.length }), "ok"); if (state.view === "home") renderHome(); })
         .catch(e => { console.error(e); toast(t("off.fail") + (e.message || e), "err"); });
+    } else if (state.store.kind === "supabase" && !state.store.offline && offlineEnabled()) {
+      // copie hors ligne déjà faite : les résumés et livres modifiés depuis sont mis à jour en arrière-plan
+      setTimeout(() => offlineBooks(null, true).catch(e => console.warn("hors ligne : livres", e)), 8000);
     }
     route();
     paintNav();
@@ -639,14 +650,21 @@ async function backOnline() {
   finally { goingOnline = false; }
 }
 
-async function downloadOffline(btn) {
+/** Livres et résumés gardés sur l'appareil (mode hors ligne complet). auto : mise à jour discrète au démarrage. */
+async function offlineBooks(btn, auto = false) {
+  const fr = getLang() === "fr";
+  return books().offlineAll((i, n, title) => { if (btn && btn.isConnected) btn.textContent = `${fr ? "Livres" : "Books"} ${i}/${n} : ${title}`; }, auto);
+}
+async function downloadOffline(btn) { await downloadAll(btn); renderHome(); }
+/** Tout télécharger sur l'appareil : questions, progression, résumés et livres (accueil et Paramètres). */
+async function downloadAll(btn) {
   btn.disabled = true; btn.textContent = t("off.downloading");
   try {
     await state.store.downloadOffline({ chapters: state.chapters, questions: state.questions });
     const sw = IN_APP || await registerSW();
-    toast(sw ? t("off.done", { n: state.questions.length }) : t("off.doneNoSW"), "ok");
+    const bi = await offlineBooks(btn);
+    toast((sw ? t("off.done", { n: state.questions.length }) : t("off.doneNoSW")) + (bi ? " " + t("off.books", { b: bi.books, c: bi.ch }) : ""), "ok");
   } catch (e) { console.error(e); toast(t("off.fail") + (e.message || e), "err"); }
-  renderHome();
 }
 
 /** Interrupteur du mode autonome : ON = l'appli n'utilise plus Internet ni l'authentification. */
@@ -661,8 +679,9 @@ async function toggleAutonomous(btn) {
   if (!confirm(t("auto.onConfirm"))) return;
   btn.disabled = true;
   try {
-    if (!state.store.offline) {   // copie fraîche avant de partir
+    if (!state.store.offline) {   // copie fraîche avant de partir : questions, progression, livres et résumés
       await state.store.downloadOffline({ chapters: state.chapters, questions: state.questions });
+      await offlineBooks(btn);
     } else if (!offlineEnabled()) throw new Error(t("auto.needDownload"));
     setAutonomous(true);
     location.reload();
@@ -672,8 +691,10 @@ async function toggleAutonomous(btn) {
 async function offlinePanel() {
   if (state.store.kind !== "supabase") return "";
   const on = offlineEnabled(), info = on ? await state.store.offlineInfo() : null;
+  const bi = on ? books().offlineBooks() : null;
   const status = !on ? t("off.desc")
-    : t("off.status", { n: info.n, d: info.at ? fmtDate(info.at) : "?" }) + (info.pending ? " " + t("off.pending", { n: info.pending }) : "");
+    : t("off.status", { n: info.n, d: info.at ? fmtDate(info.at) : "?" }) + (bi ? " " + t("off.booksSt", { b: bi.books, n: bi.total }) : " " + t("off.booksNo"))
+      + (info.pending ? " " + t("off.pending", { n: info.pending }) : "");
   const auto = autonomous();
   return `<section class="panel offline-panel">
     <div><h3 class="mono">📥 ${esc(t("off.title"))}</h3><p class="muted">${esc(status)}</p>
@@ -723,6 +744,9 @@ async function refreshProgress() {
   const [attempts, answers] = await Promise.all([state.store.attempts(), state.store.answers()]);
   state.attempts = attempts;
   state.latest = latestByQuestion(answers);
+  // certification de chaque session (pour masquer celles des certifications archivées dans l'historique)
+  state.attSec = new Map();
+  for (const a of answers) if (a.attempt_id && !state.attSec.has(a.attempt_id)) { const q = state.byId && state.byId.get(a.question_id); if (q) state.attSec.set(a.attempt_id, secOf(q.chapter_id)); }
   try { state.flags = new Set(await state.store.flags()); }
   catch (e) { console.warn("flags", e); state.flags = state.flags || new Set(); }
   await refreshSaved();
@@ -747,7 +771,7 @@ function route() {
   if (h === "exams" || h.startsWith("exams/")) return renderExamsView();
   if (h === "suivi") return renderSuiviView();
   if (h === "books" || h.startsWith("books/")) return renderBooksView();
-  if (h === "resumes") return renderResumesView();
+  if (h === "resumes" || h.startsWith("resumes/")) return renderResumesView();
   renderHome();
 }
 const go = h => { if (location.hash === `#/${h}`) route(); else location.hash = `#/${h}`; };
@@ -1065,7 +1089,7 @@ function renderHome() {
     if (au) au.onclick = () => toggleAutonomous(au);
     if (rm) rm.onclick = async () => {
       if (!confirm(t("off.removeConfirm"))) return;
-      await state.store.clearOffline(); await unregisterSW(); toast(t("off.removed"), "info"); renderHome();
+      await state.store.clearOffline(); books().offlineForget(); await unregisterSW(); toast(t("off.removed"), "info"); renderHome();
     };
   });
 }
@@ -1457,14 +1481,18 @@ function renderResults() {
 }
 
 // ------------------------------------------------------------------ history
+let histArch = false;   // historique : certifications archivées affichées à la demande
 function renderHistory() {
   state.view = "history";
-  const rows = state.attempts.map(a => {
+  const aSec = a => (a.chapter_id ? secOf(a.chapter_id) : (state.attSec && state.attSec.get(a.id)) || null);
+  const nArch = state.attempts.filter(a => aSec(a) && isArchived(aSec(a))).length + state.chapters.filter(c => isArchived(secOf(c.id))).length;
+  const keep = sec => histArch || !sec || !isArchived(sec);
+  const rows = state.attempts.filter(a => keep(aSec(a))).map(a => {
     const s = pct(a.correct, a.total);
     return `<tr><td class="mono">${fmtDate(a.created_at)}</td><td>${esc(t("type." + a.mode))}${a.chapter_id ? ` · ${chLabel(a.chapter_id)}` : ""}</td>
       <td class="mono">${a.correct}/${a.total}</td><td class="mono ${s >= PASS ? "accent" : "danger"}">${s}%</td><td class="mono">${fmtTime(a.duration_s || 0)}</td></tr>`;
   }).join("");
-  const chRows = state.chapters.map(c => {
+  const chRows = state.chapters.filter(c => keep(secOf(c.id))).map(c => {
     const s = chapterStats(c.id);
     return `<tr><td class="mono">${chLabel(c.id)}</td><td>${esc(chTitle(c))}</td><td class="mono">${s.seen}/${s.total}</td>
       <td class="mono">${s.seen ? pct(s.ok, s.seen) + "%" : "–"}</td><td class="mono">${s.best >= 0 ? s.best + "%" : "–"}</td></tr>`;
@@ -1476,9 +1504,12 @@ function renderHistory() {
     <div class="table-wrap"><table><thead><tr><th>#</th><th>${esc(t("hist.colChapter"))}</th><th>${esc(t("hist.colSeen"))}</th><th>${esc(t("hist.colRate"))}</th><th>${esc(t("hist.colBest"))}</th></tr></thead><tbody>${chRows}</tbody></table></div>
     <h2 class="mono section-title">${esc(t("hist.sessions"))}</h2>
     ${rows ? `<div class="table-wrap"><table><thead><tr><th>${esc(t("hist.colDate"))}</th><th>${esc(t("hist.colType"))}</th><th>${esc(t("hist.colScore"))}</th><th>%</th><th>${esc(t("hist.colTime"))}</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">${esc(t("hist.none"))}</p>`}
+    ${nArch ? `<p><button class="btn btn-ghost btn-sm" id="btn-hist-arch">🗄️ ${esc(getLang() === "fr" ? (histArch ? "Masquer les certifications archivées" : "Afficher aussi les certifications archivées") : (histArch ? "Hide archived certifications" : "Also show archived certifications"))}</button></p>` : ""}
     <p class="reset-zone"><button class="btn btn-danger btn-sm" id="btn-reset">${esc(t("hist.reset"))}</button></p>
   </section>`;
   document.getElementById("btn-home").onclick = () => go("");
+  const ha = document.getElementById("btn-hist-arch");
+  if (ha) ha.onclick = () => { histArch = !histArch; renderHistory(); };
   document.getElementById("btn-reset").onclick = async () => {
     if (!confirm(t("hist.resetConfirm"))) return;
     try { await state.store.resetProgress(); await refreshProgress(); toast(t("hist.resetDone"), "ok"); renderHistory(); }

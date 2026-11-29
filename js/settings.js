@@ -90,6 +90,7 @@ const DL_MB = 58;   // taille d'une voix (le moteur, 8 Mo, est téléchargé ave
 export function renderSettings(ctx) {
   const { app, esc } = ctx;
   const L = ctx.getLang() === "fr" ? "fr" : "en";
+  const fr = () => L === "fr";
   const T = (k, v = {}) => String(TX[L][k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
   const AV = window.AndroidVoice && typeof window.AndroidVoice.status === "function" ? window.AndroidVoice : null;
   const inApp = /SplunkAppVersion\//.test(navigator.userAgent);
@@ -127,6 +128,13 @@ export function renderSettings(ctx) {
     const xp = xpSettings();
     app.innerHTML = `<section class="settings">
       <header class="bk-head"><div><p class="kicker mono">// settings</p><h1>${esc(T("title"))}</h1><p class="muted">${esc(T("sub"))}</p></div></header>
+
+      ${ctx.offline ? `<section class="panel set-sec" id="set-off">
+        <h3 class="mono">✈️ ${esc(fr() ? "// HORS LIGNE" : "// OFFLINE")}</h3>
+        <p class="muted" id="set-off-st">…</p>
+        <button class="btn btn-primary btn-sm" id="set-off-dl" ${ctx.offline.offline() ? "disabled" : ""}>📥 ${esc(fr() ? "Tout télécharger sur l'appareil" : "Download everything to the device")}</button>
+        <p class="muted small">${esc(fr() ? "Questions, résumés, livres importés et progression. Le mode autonome (sans Internet) s'active dans Entraînement, encadré Hors ligne." : "Questions, summaries, imported books and progress. Standalone mode (no Internet) is turned on in Practice, Offline box.")}</p>
+      </section>` : ""}
 
       <section class="panel set-sec">
         <h3 class="mono">${esc(T("voice"))}</h3>
@@ -185,6 +193,11 @@ export function renderSettings(ctx) {
 
   const sample = lang => (lang === "fr" ? TX[L].sample : TX[L].sampleEn);
   const bind = () => {
+    if (ctx.offline) {
+      ctx.offline.info().then(x => { const el = app.querySelector("#set-off-st"); if (el) el.textContent = x; }).catch(() => {});
+      const ob = app.querySelector("#set-off-dl");
+      if (ob) ob.onclick = () => ctx.offline.run(ob);
+    }
     app.querySelectorAll("[data-vdl]").forEach(b => b.onclick = () => { AV.download(b.dataset.vdl); });
     app.querySelectorAll("[data-vcancel]").forEach(b => b.onclick = () => AV.cancel());
     app.querySelectorAll("[data-sum-restore]").forEach(b => b.onclick = () => {

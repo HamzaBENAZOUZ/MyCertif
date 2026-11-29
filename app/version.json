@@ -1,9 +1,9 @@
 {
-  "versionCode": 67,
-  "versionName": "3.46",
+  "versionCode": 68,
+  "versionName": "3.47",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Suivi AWS, onglet Examens : avec une date réservée, l'appli dit clairement si le programme finit à temps (jours de marge), si seules les révisions finales sont serrées, ou s'il manque des jours avant la fin des examens blancs, et propose le rythme qui tient la date. La date réservée apparaît aussi dans le planning.",
-    "en": "AWS tracker, Exams tab: with a booked date, the app says clearly whether the programme ends in time (days of margin), whether only the final review is tight, or how many days are missing before the end of the practice exams, and suggests the pace that meets the date. The booked date also shows in the schedule."
+    "fr": "Onglet Résumé : section « Reprendre » en haut (une ligne par cours, la dernière position) ; « Reprendre l'écoute » relance la voix tout de suite ; les résumés s'ouvrent et restent dans l'onglet Résumé. Le lecteur ne déborde plus de l'écran (plus de défilement gauche/droite) et le bouton du haut devient Pause pendant l'écoute. Suivi : Écouter / Lire ouvrent le bon morceau du jour dans Résumé. Fiche examen et Historique : les certifications archivées sont masquées. Voix : les flèches se lisent « correspond à », « M. » n'est plus lu « monsieur ». Hors ligne : tout est téléchargé (questions, résumés, livres, progression), aussi depuis Paramètres.",
+    "en": "Summary tab: “Continue” section at the top (one line per course, latest position); “Resume listening” starts the voice right away; summaries open and stay in the Summary tab. The reader no longer overflows the screen (no more left/right scrolling) and the top button turns into Pause while listening. Tracker: Listen / Read open the day's exact part in Summary. Exam sheet and History: archived certifications are hidden. Voice: arrows are read “corresponds to”, “M.” is no longer read “monsieur”. Offline: everything is downloaded (questions, summaries, books, progress), also from Settings."
   }
 }

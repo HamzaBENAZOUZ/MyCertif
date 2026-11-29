@@ -259,9 +259,9 @@ const SOURCES = [
 
 const TX = {
   fr: { title: "Examens", sub: "Durée, coût, questions, lieu de passage et règles de chaque examen.", checked: "Vérifié sur les sites officiels le {d}. Revérifie le prix au moment de réserver.",
-    min: "min", q: "questions", pass: "pour réussir", noPass: "score non publié", topics: "Répartition des thèmes", all: "Tous les examens", sources: "// SOURCES", inApp: "Dans l'appli" },
+    min: "min", q: "questions", pass: "pour réussir", noPass: "score non publié", topics: "Répartition des thèmes", all: "Tous les examens", sources: "// SOURCES", inApp: "Dans l'appli", archShow: "Afficher les certifications archivées ({n})", archHide: "Masquer les certifications archivées", archTag: "archivée" },
   en: { title: "Exams", sub: "Duration, cost, questions, where to take it and the rules for each exam.", checked: "Checked on official sites on {d}. Check the price again when booking.",
-    min: "min", q: "questions", pass: "to pass", noPass: "score not published", topics: "Topic weights", all: "All exams", sources: "// SOURCES", inApp: "In the app" },
+    min: "min", q: "questions", pass: "to pass", noPass: "score not published", topics: "Topic weights", all: "All exams", sources: "// SOURCES", inApp: "In the app", archShow: "Show archived certifications ({n})", archHide: "Hide archived certifications", archTag: "archived" },
 };
 
 const fmtDate = (d, L) => new Date(d + "T12:00:00").toLocaleDateString(L === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -273,16 +273,23 @@ export function examQuick(sec, lang) {
   return { code: e.code, name: e.name, line: `${e.quick.min} ${T.min} · ${e.quick.q} ${T.q} · ${e.quick.price}${e.quick.pass ? " · " + e.quick.pass : ""}` };
 }
 
-/** ctx : { app, esc, getLang, hash, hasSec(k) } */
+const SHOW_ARCH = { on: false };
+/** ctx : { app, esc, getLang, hash, hasSec(k), isArchived(k) } */
 export function renderExams(ctx) {
   const { app, esc } = ctx;
   const L = ctx.getLang() === "fr" ? "fr" : "en";
   const T = TX[L], P = PRACTICAL[L];
   const focus = (ctx.hash || "").replace(/^#\/?exams\/?/, "");
+  // certifications archivées dans Entraînement : masquées ici aussi (SPLK-1003 suit les deux examens Splunk), sauf à la demande
+  const arch = ctx.isArchived || (() => false);
+  const isArch = e => (e.id === "admin" ? arch("guide") && arch("practice") : arch(e.id));
+  const showArch = SHOW_ARCH.on;
+  const nArch = EXAMS.filter(isArch).length;
+  const list = EXAMS.filter(e => showArch || !isArch(e) || e.id === focus);
   const card = e => {
     const d = e[L];
     return `<section class="panel ex-card" id="ex-${e.id}">
-      <p class="kicker mono">${esc(e.code)}${ctx.hasSec(e.id) ? ` · <span class="accent">${esc(T.inApp)}</span>` : ""}</p>
+      <p class="kicker mono">${esc(e.code)}${ctx.hasSec(e.id) ? ` · <span class="accent">${esc(T.inApp)}</span>` : ""}${isArch(e) ? ` · 🗄️ ${esc(T.archTag)}` : ""}</p>
       <h2>${esc(e.name)}</h2>
       <div class="ex-quick">
         <span class="stat"><span class="stat-val mono">${e.quick.min}<small> ${esc(T.min)}</small></span></span>
@@ -301,8 +308,9 @@ export function renderExams(ctx) {
   app.innerHTML = `<section class="exams">
     <header class="bk-head"><div><p class="kicker mono">// exams</p><h1>${esc(T.title)}</h1><p class="muted">${esc(T.sub)}</p>
       <p class="muted small">${esc(T.checked.replace("{d}", fmtDate(CHECKED, L)))}</p></div></header>
-    <nav class="seg ex-jump" aria-label="${esc(T.all)}">${EXAMS.map(e => `<a class="seg-btn mono" href="#/exams/${e.id}" aria-pressed="${e.id === focus}">${esc(e.code)}</a>`).join("")}</nav>
-    ${EXAMS.map(card).join("")}
+    <nav class="seg ex-jump" aria-label="${esc(T.all)}">${list.map(e => `<a class="seg-btn mono" href="#/exams/${e.id}" aria-pressed="${e.id === focus}">${esc(e.code)}</a>`).join("")}</nav>
+    ${list.map(card).join("")}
+    ${nArch ? `<p><button class="btn btn-ghost btn-sm" id="ex-arch">🗄️ ${esc(showArch ? T.archHide : T.archShow.replace("{n}", nArch))}</button></p>` : ""}
     <section class="panel">
       <h3 class="mono">${esc(P.reg)}</h3>
       ${P.regs.map(([k, v, u]) => `<p><strong>${esc(k)}</strong> : ${esc(v)} <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//, "").split("/")[0])}</a></p>`).join("")}
@@ -318,6 +326,8 @@ export function renderExams(ctx) {
       <ul class="ex-src">${SOURCES.map(([k, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(k)}</a></li>`).join("")}</ul>
     </section>
   </section>`;
+  const ab = document.getElementById("ex-arch");
+  if (ab) ab.onclick = () => { SHOW_ARCH.on = !SHOW_ARCH.on; renderExams(ctx); };
   if (focus) { const el = document.getElementById("ex-" + focus); if (el) setTimeout(() => el.scrollIntoView({ block: "start" }), 0); }
   else window.scrollTo(0, 0);
 }

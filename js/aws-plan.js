@@ -455,10 +455,10 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
     const day = LP()[k]; if (!day) return "";
     const en = lang() === "en", m = day.reduce((a, x) => a + x.min, 0);
     return `<div class="aw-listen"><div class="mono small aw-ls-h">🎧 ${esc(t("lsTitle"))} · ${fmtMin(m)} <span class="muted">· ${esc(t("lsHelp"))}</span></div>
-      ${day.map(x => { const h = !!S.heard[x.id], href = `#/books/${x.b}/${x.n}`;
+      ${day.map(x => { const h = !!S.heard[x.id], rng = x.min < x.len ? `|${(x.from / x.len).toFixed(4)}~${(x.to / x.len).toFixed(4)}` : "";
         return `<div class="aw-ls-row${h ? " done" : ""}"><label class="sv-cb"><input type="checkbox" data-aw-heard="${x.id}" ${h ? "checked" : ""} aria-label="${esc(lsTitle(x.b, x.n, en))}"><span></span></label>
           <div class="aw-ls-t">${esc(lsTitle(x.b, x.n, en))}<span class="mono muted small"> · ${x.min < x.len ? esc(t("lsPart", { a: x.from, z: x.to, n: x.len })) : fmtMin(x.min)}${x.pass > 1 ? " · " + esc(t("lsPass", { n: x.pass })) : ""}</span></div>
-          <div class="aw-ls-b"><button class="btn btn-ghost btn-xs" data-aw-listen="${x.b}|${x.n}">🎧 ${esc(t("lsListen"))}</button><a class="btn btn-ghost btn-xs" href="${href}">📖 ${esc(t("lsRead"))}</a></div></div>`; }).join("")}
+          <div class="aw-ls-b"><button class="btn btn-ghost btn-xs" data-aw-listen="${x.b}|${x.n}${rng}">🎧 ${esc(t("lsListen"))}</button><button class="btn btn-ghost btn-xs" data-aw-read="${x.b}|${x.n}${rng}">📖 ${esc(t("lsRead"))}</button></div></div>`; }).join("")}
     </div>`;
   }
   const dateOf = i => { const p = P(); return p.at[i] == null ? null : p.sessions[p.at[i]].date; };
@@ -539,7 +539,9 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
       const b = chapterBest(x.ch);
       extra += `<button class="btn btn-ghost btn-xs" data-aw-ch="${x.ch}">▶ ${esc(t("launch"))}</button><span class="mono small ${b >= 80 ? "aw-ok" : "muted"}">${b >= 0 ? `${esc(t("best"))} ${b} %` : esc(t("never"))}</span>`;
     }
-    if (x.bk) extra += `<button class="btn btn-ghost btn-xs" data-aw-listen="${x.bk[0]}|${x.bk[1]}">🎧 ${esc(t("lsListen"))}</button><a class="btn btn-ghost btn-xs" href="#/books/${x.bk[0]}/${x.bk[1]}">📖 ${esc(t("openBook"))}</a>`;
+    // tâche « lire le résumé puis faire le QCM » (chapitres 201-213) : le résumé du livre AWS s'ouvre dans l'onglet Résumé
+    const bk = x.bk || (x.type === "qcm" && x.cert === "saa" && x.ch > 200 && x.ch < 214 ? ["aws-saa-c03", x.ch - 200] : null);
+    if (bk) extra += `<button class="btn btn-ghost btn-xs" data-aw-listen="${bk[0]}|${bk[1]}">🎧 ${esc(t("lsListen"))}</button><a class="btn btn-ghost btn-xs" href="#/resumes/${bk[0]}/${bk[1]}">📖 ${esc(t("openBook"))}</a>`;
     if (x.pt) extra += `<label class="aw-score mono small">${esc(t("score"))} <input type="number" min="0" max="100" inputmode="numeric" data-aw-score="${x.id}" value="${S.scores[x.id] ?? ""}" placeholder="${esc(t("scoreph"))}"></label>`;
     return `<div class="aw-task${done ? " done" : ""}" id="aw-t-${i}">
       <label class="sv-cb"><input type="checkbox" data-aw-done="${i}" ${done ? "checked" : ""} aria-label="${esc(tl(x))}"><span></span></label>
@@ -772,11 +774,17 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
     on("#aw-listen-on", "change", e => { S.listen = e.target.checked; save(); rerenderKeepScroll(); });
     root.querySelectorAll("[data-aw-heard]").forEach(cb => cb.addEventListener("change", () => {
       const id = cb.dataset.awHeard; if (cb.checked) S.heard[id] = Date.now(); else delete S.heard[id]; save(); rerenderKeepScroll(); }));
-    // Écouter : ouvre le résumé dans le lecteur et lance la voix là où l'écoute s'était arrêtée
+    // Écouter : ouvre le résumé dans l'onglet Résumé et lance la voix tout de suite, au début du morceau du jour
+    // (ou là où l'écoute s'était arrêtée si c'est dans ce morceau) ; Lire : même endroit, sans la voix
     root.querySelectorAll("[data-aw-listen]").forEach(b => (b.onclick = () => {
-      const [id, n] = b.dataset.awListen.split("|");
-      try { sessionStorage.setItem("bk-auto", id + "|" + n + "|r"); } catch { /* */ }
-      location.hash = `#/books/${encodeURIComponent(id)}/${n}`;
+      const [id, n, rng] = b.dataset.awListen.split("|");
+      try { sessionStorage.setItem("bk-auto", id + "|" + n + "|" + (rng ? "p" + rng : "r")); } catch { /* */ }
+      location.hash = `#/resumes/${encodeURIComponent(id)}/${n}`;
+    }));
+    root.querySelectorAll("[data-aw-read]").forEach(b => (b.onclick = () => {
+      const [id, n, rng] = b.dataset.awRead.split("|");
+      try { if (rng) sessionStorage.setItem("bk-jump", JSON.stringify({ k: id + "|" + n, rng: rng.split("~").map(Number) })); } catch { /* */ }
+      location.hash = `#/resumes/${encodeURIComponent(id)}/${n}`;
     }));
     root.querySelectorAll("[data-aw-score]").forEach(inp => inp.addEventListener("change", () => {
       const v = inp.value === "" ? null : Math.max(0, Math.min(100, Math.round(+inp.value))); const id = inp.dataset.awScore;
