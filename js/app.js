@@ -9,6 +9,7 @@ import { initCast, isCastTv, renderTvHome } from "./cast.js";
 import { forEar } from "./speech.js";
 import { renderSettings, xpSettings } from "./settings.js";
 import { renderExams, examQuick } from "./exams.js";
+import { certLogo } from "./cert-logos.js";
 
 /** Vrai dans l'application Android (pont vocal AndroidTTS fourni par l'APK). */
 const IN_APP = !!window.AndroidTTS;
@@ -485,8 +486,8 @@ function examPanel(sec) {
   const x = examQuick(sec, getLang()); if (!x) return "";
   const fr = getLang() === "fr";
   return `<section class="panel exam-panel">
-    <div><h3 class="mono">📋 ${esc(fr ? "L'examen officiel" : "The official exam")} · ${esc(x.code)}</h3>
-    <p class="muted mono small">${esc(x.line)}</p></div>
+    <div class="cert-head">${certLogo(sec, 52)}<div><h3 class="mono">📋 ${esc(fr ? "L'examen officiel" : "The official exam")} · ${esc(x.code)}</h3>
+    <p class="muted mono small">${esc(x.line)}</p></div></div>
     <a class="btn btn-ghost btn-sm" href="#/exams/${sec}">${esc(fr ? "Voir la fiche (lieu, inscription, règles)" : "See the exam sheet (where, registration, rules)")}</a>
   </section>`;
 }
@@ -774,7 +775,7 @@ function archivePanel(sec) {
   const arch = archivedSecs().filter(hasSec);
   const canArchive = visibleSecs().length > 1;
   const list = arch.length ? `<ul class="arch-list">${arch.map(k => `
-      <li><span class="mono">${esc(t("sec." + k))}</span>
+      <li><span class="mono">${certLogo(k, 28)}${esc(t("sec." + k))}</span>
         <button class="btn btn-ghost btn-sm" data-restore="${k}">↩️ ${esc(t("arch.restore"))}</button></li>`).join("")}</ul>` : "";
   return `<section class="panel archive-panel">
     <div><h3 class="mono">🗄️ ${esc(t("arch.title"))}</h3>
@@ -1030,7 +1031,7 @@ function renderHome() {
   const secs = visibleSecs();
   const tabs = secs.length > 1 ? `
     <div class="seg sec-tabs" role="group" aria-label="${esc(t("sec.label"))}">
-      ${secs.map(k => `<button class="seg-btn" data-section="${k}" aria-pressed="${k === sec}">${esc(t("sec." + k))}
+      ${secs.map(k => `<button class="seg-btn" data-section="${k}" aria-pressed="${k === sec}">${certLogo(k, 26)}${esc(t("sec." + k))}
         <small class="mono">${state.questions.filter(q => secOf(q.chapter_id) === k).length}</small></button>`).join("")}
     </div>` : "";
 
@@ -1044,6 +1045,7 @@ function renderHome() {
     <p class="mono kicker">${kicker}</p>
     <h1 class="glitch" data-text="${heroT}">${heroT}</h1>
     ${tabs}
+    ${sec === "aws" ? `<div class="hero-logos">${certLogo("saa", 72, "", false)}</div>` : ""}
     <p class="muted">${esc(sec === "ceh" ? t("home.subCeh", { n: total, c: SC.length }) : sec === "aws" ? t("home.subAws", { n: total, c: SC.length }) : sec === "practice" ? t("home.subPractice", { n: total }) : t("home.sub", { n: total, c: SC.length }))}</p>
     <div class="stats">
       <div class="stat"><span class="stat-val mono">${seen}<small>/${total}</small></span><span class="stat-lbl">${esc(t("home.seen"))}</span></div>

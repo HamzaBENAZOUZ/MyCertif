@@ -10,6 +10,7 @@ import { idbGet, idbSet, isNetErr, withTimeout } from "./offline.js";
 import * as src from "./doc-files.js";
 import { forEar, codeForEar, SPEECH_V } from "./speech.js";
 import { canCast, pairedTv, sendBook, sendChapter, setCastAction } from "./cast.js";
+import { certLogo } from "./cert-logos.js";
 
 const T_BOOKS = "splunk_books", T_CH = "splunk_book_chapters", T_PROG = "splunk_book_progress";
 const PKEY = "splunk-books-v1", PREF = "splunk-books-prefs", DL = "splunk-books-dl:", WC = "splunk-books-words";
@@ -1165,11 +1166,11 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
       const n = nextChapter(b), c = b.chapters.find(x => x.n === n) || {}, key = b.id + "|" + n, enc = encodeURIComponent(b.id);
       const f = (r.spot[key] || {}).f || 0;
       return `<div class="panel sum-res-row">
-        <div class="sum-res-t"><p class="kicker mono">${esc(g.name)}</p>
+        <div class="cert-head">${certLogo(g.k, 56)}<div class="sum-res-t"><p class="kicker mono">${esc(g.name)}</p>
           <strong>${esc(pick(b, "title", ul))}</strong>
           <span class="muted">${esc(pick(c, "title", ul))}</span>
           <span class="mono muted small">${esc(t("resAt", { n, p: pctTxt(f), w: ago(r.open[b.id]) }))}</span>
-          <span class="bar sum-res-bar"><span style="width:${pctTxt(f)}%"></span></span></div>
+          <span class="bar sum-res-bar"><span style="width:${pctTxt(f)}%"></span></span></div></div>
         <div class="row sum-res-b"><button class="btn btn-primary btn-sm" data-sum-listen="${esc(b.id)}|${n}">${esc(t("resListenB"))}</button>
           <a class="btn btn-ghost btn-sm" href="#/resumes/${enc}/${n}">${esc(t("resReadB"))}</a></div></div>`;
     }).filter(Boolean);
@@ -1178,7 +1179,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
         <p class="muted">${esc(t("sumSub"))}</p></section>
       ${resume.length ? `<section class="sum-res" aria-label="${esc(t("resHead"))}"><h2 class="mono sum-ct">▶ ${esc(t("resHead"))}</h2>
         <p class="muted small">${esc(t("resHeadSub"))}</p>${resume.join("")}</section>` : ""}
-      ${shown.length ? shown.map(g => `<section class="sum-cert"><div class="sum-ch"><h2 class="mono sum-ct">${esc(g.name)}</h2>
+      ${shown.length ? shown.map(g => `<section class="sum-cert"><div class="sum-ch"><h2 class="mono sum-ct">${certLogo(g.k, 44)}${esc(g.name)}</h2>
           <button class="btn btn-ghost btn-xs" data-sum-arch="${g.k}">🗄️ ${esc(t("sumArch"))}</button></div>${g.list.map(bookBlock).join("")}</section>`).join("")
         : `<p class="muted">${esc(t(groups.length ? "sumAllArch" : "sumEmpty"))}</p>`}
     </div>`;

@@ -2,6 +2,8 @@
 // nombre de questions, score, lieu de passage, langues, validité, rattrapage, inscription.
 // Données statiques vérifiées sur les sites officiels Splunk, Pearson VUE et AWS le 21/11/2026, EC-Council (CEH) le 22/11/2026 (voir SOURCES).
 
+import { certLogo } from "./cert-logos.js";
+
 const CHECKED = "2026-11-21";
 
 /** sec = section de l'appli (guide = SPLK-1001, practice = SPLK-1002, aws = SAA-C03, ceh = CEH 312-50) ; admin n'a pas encore d'onglet. */
@@ -290,7 +292,7 @@ export function renderExams(ctx) {
     const d = e[L];
     return `<section class="panel ex-card" id="ex-${e.id}">
       <p class="kicker mono">${esc(e.code)}${ctx.hasSec(e.id) ? ` · <span class="accent">${esc(T.inApp)}</span>` : ""}${isArch(e) ? ` · 🗄️ ${esc(T.archTag)}` : ""}</p>
-      <h2>${esc(e.name)}</h2>
+      ${certLogo(e.id, 0) ? `<div class="cert-head">${certLogo(e.id, 84, "", false)}<h2>${esc(e.name)}</h2></div>` : `<h2>${esc(e.name)}</h2>`}
       <div class="ex-quick">
         <span class="stat"><span class="stat-val mono">${e.quick.min}<small> ${esc(T.min)}</small></span></span>
         <span class="stat"><span class="stat-val mono">${e.quick.q}<small> ${esc(T.q)}</small></span></span>
@@ -308,7 +310,7 @@ export function renderExams(ctx) {
   app.innerHTML = `<section class="exams">
     <header class="bk-head"><div><p class="kicker mono">// exams</p><h1>${esc(T.title)}</h1><p class="muted">${esc(T.sub)}</p>
       <p class="muted small">${esc(T.checked.replace("{d}", fmtDate(CHECKED, L)))}</p></div></header>
-    <nav class="seg ex-jump" aria-label="${esc(T.all)}">${list.map(e => `<a class="seg-btn mono" href="#/exams/${e.id}" aria-pressed="${e.id === focus}">${esc(e.code)}</a>`).join("")}</nav>
+    <nav class="seg ex-jump" aria-label="${esc(T.all)}">${list.map(e => `<a class="seg-btn mono" href="#/exams/${e.id}" aria-pressed="${e.id === focus}">${certLogo(e.id, 22)}${esc(e.code)}</a>`).join("")}</nav>
     ${list.map(card).join("")}
     ${nArch ? `<p><button class="btn btn-ghost btn-sm" id="ex-arch">🗄️ ${esc(showArch ? T.archHide : T.archShow.replace("{n}", nArch))}</button></p>` : ""}
     <section class="panel">
