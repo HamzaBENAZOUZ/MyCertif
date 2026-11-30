@@ -6,6 +6,8 @@
 
 /* ------------------------------------------------------------------ contenu des formations */
 // Sommaires Udemy relevés le 27/11/2026 : [n°, titre, sessions, minutes de vidéo]
+import { certLogo } from "./cert-logos.js";
+
 const SAA = [
   [1, "Introduction - AWS Certified Solutions Architect Associate", 6, 15], [2, "Code & Slides Download", 1, 1], [3, "Getting started with AWS", 3, 13],
   [4, "IAM & AWS CLI", 20, 57], [5, "EC2 Fundamentals", 16, 97], [6, "EC2 - Solutions Architect Associate Level", 9, 35], [7, "EC2 Instance Storage", 14, 59],
@@ -523,6 +525,7 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
       <div class="sv-head">
         <div class="sv-ring" style="--p:${p}"><span class="mono">${p}%</span></div>
         <div class="sv-head-txt">
+          <div class="sv-head-logos">${certLogo("saa", 56, "", false)}${certLogo("scs", 56, "", false)}</div>
           <p class="mono kicker">&gt; aws certification path --saa-c03 --then scs-c03</p>
           <h1 class="glitch">${esc(t("title"))}</h1>
           <p class="muted sv-sub">SAA-C03 ${e1 ? "· " + esc(fmtShort(e1)) : ""} → SCS-C03 ${e2 ? "· " + esc(fmtShort(e2)) : ""} · ${s.n}/${s.N} ${esc(t("tasks"))}
@@ -625,7 +628,7 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
         const exam = s.tasks.some(i => TASKS[i].exam);
         html += `<div class="aw-sess${sDone ? " done" : ""}${isT ? " today" : ""}${exam ? " exam" : ""}${s.free ? " free" : ""}">
           <div class="aw-sh"><div class="sv-date mono"><span class="sv-dow">${esc(fmtDow(s.date))}</span> ${fmtShort(s.date)}</div>
-          <div class="sv-dur mono">${s.free ? "" : fmtMin(s.min)}</div>${late ? `<span class="sv-late mono">${esc(t("late"))}</span>` : ""}</div>
+          <div class="sv-dur mono">${s.free ? "" : fmtMin(s.min)}</div>${exam ? certLogo(TASKS[s.tasks.find(i => TASKS[i].exam)].cert, 34) : ""}${late ? `<span class="sv-late mono">${esc(t("late"))}</span>` : ""}</div>
           ${s.free ? `<div class="muted small mono aw-free">${esc(t("free"))}</div>` : tv.map(i => taskHtml(i, k)).join("")}
           ${q || filters.phase || filters.type ? "" : listenHtml(k)}
         </div>`;
@@ -690,7 +693,7 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
       <div class="sv-grid">
         <div class="panel sv-span"><h3 class="section-title mono">// ${esc(t("nextTitle"))}</h3>${next}</div>
         <div class="panel"><h3 class="section-title mono">// ${esc(t("ptTitle"))}</h3>
-          <div class="aw-charts"><div><p class="mono small">SAA-C03</p>${ptChart("saa")}</div><div><p class="mono small">SCS-C03</p>${ptChart("scs")}</div></div>
+          <div class="aw-charts"><div><p class="mono small">${certLogo("saa", 28)}SAA-C03</p>${ptChart("saa")}</div><div><p class="mono small">${certLogo("scs", 28)}SCS-C03</p>${ptChart("scs")}</div></div>
           <p class="muted small">${esc(t("ptHelp"))}</p></div>
         <div class="panel"><h3 class="section-title mono">// ${esc(t("chTitle"))}</h3><div class="aw-chips">${chGrid}</div><p class="muted small">${esc(t("chHelp"))}</p></div>
         <div class="panel sv-span"><h3 class="section-title mono">// ${esc(t("byPhase"))}</h3><div class="sv-tw"><table><thead><tr><th>${esc(t("phase"))}</th><th class="num">${esc(t("tasks"))}</th><th class="num">${esc(t("h"))}</th><th class="num">%</th></tr></thead>
@@ -720,7 +723,7 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
             : `<p class="small muted">${esc(t("noFit", { d: last && last.ed ? fmtShort(last.ed) : "—" }))}</p>`);
         }
       }
-      return `<div class="panel sv-exam${st.passed ? " passed" : ""}"><p class="ch-num mono">${esc(e.code)}</p><h3>${esc(e.name)}</h3>
+      return `<div class="panel sv-exam${st.passed ? " passed" : ""}"><div class="cert-head">${certLogo(c, 72, "", false)}<div><p class="ch-num mono">${esc(e.code)}</p><h3>${esc(e.name)}</h3></div></div>
         <p><span class="muted">${esc(t("plannedDate"))} : </span><strong>${pd ? esc(fmtLong(pd)) : "—"}</strong></p>
         ${lastPt ? `<p class="small"><span class="muted">${esc(t("lastPt"))} : </span>${esc(fmtLong(lastPt))}</p>` : ""}
         <label class="sv-field"><span class="mono">${esc(t("bookedDate"))}</span><input type="date" data-aw-booked="${c}" value="${st.date || ""}"></label>

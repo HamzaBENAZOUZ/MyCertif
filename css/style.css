@@ -1378,3 +1378,17 @@ html { overflow-x: hidden; }
 .cursus-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
 .cursus-bar .cursus-switch { margin: 0; }
 .cursus-archived { margin-top: 18px; }
+
+/* Badges des certifications (js/cert-logos.js) : image recadrée, fond transparent */
+.cert-logo { width: auto; flex: none; vertical-align: middle; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .25)); }
+.sec-tabs .seg-btn .cert-logo { align-self: center; margin: -4px 0; }
+.cert-head { display: flex; align-items: center; gap: 12px; }
+.cert-head > :not(.cert-logo) { min-width: 0; }
+.hero-logos { display: flex; gap: 10px; align-items: center; margin: 2px 0 10px; }
+.sv-head-logos { display: flex; gap: 6px; flex: none; }
+.ex-jump .cert-logo { margin-right: 6px; }
+.aw-charts .mono .cert-logo { margin-right: 6px; }
+.sum-ct .cert-logo { margin-right: 10px; }
+.arch-list .cert-logo { margin-right: 8px; }
+@media (max-width: 560px) { .sv-head-logos .cert-logo { height: 46px !important; } }
+.aw-sh .cert-logo { align-self: center; margin-left: auto; }

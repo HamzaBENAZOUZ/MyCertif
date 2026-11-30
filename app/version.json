@@ -1,9 +1,9 @@
 {
-  "versionCode": 73,
-  "versionName": "3.52",
+  "versionCode": 74,
+  "versionName": "3.53",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Le planning du Suivi intègre le nouveau résumé AWS Security Specialty (Muñoz, 72 000 mots) : 9 séances de lecture avec quiz réparties dans les phases SCS, et l'écoute des 9 chapitres Muñoz en premier dans la liste d'écoute sécurité. La révision express SCS de la veille passe à 7 blocs (3 h). Dates d'examen inchangées.",
-    "en": "The Tracker schedule now includes the new AWS Security Specialty summary (Muñoz): 9 reading sessions with quizzes spread across the SCS phases, and the 9 Muñoz chapters first in the security listening list. The SCS day-before express review now has 7 blocks (3 h). Exam dates unchanged."
+    "fr": "Les logos officiels des certifications AWS (Solutions Architect Associate et Security Specialty) s'affichent partout : onglet AWS de l'Entraînement, fiche d'examen, Résumé, et Suivi (en-tête, examens, progression, jour de l'examen).",
+    "en": "The official AWS certification badges (Solutions Architect Associate and Security Specialty) now appear everywhere: AWS training tab, exam sheet, Summaries and Tracker (header, exams, progress, exam day)."
   }
 }
