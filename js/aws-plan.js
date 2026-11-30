@@ -127,6 +127,9 @@ function buildTasks() {
   add({ id: "saa-logi", cert: "saa", ph: 8, type: "revision", min: 30,
     fr: "Logistique : vérifier la convocation, la pièce d'identité, et (si OnVUE) faire le test système de Pearson VUE. Se coucher tôt",
     en: "Logistics: check the booking, your ID, and (if OnVUE) run the Pearson VUE system test. Go to bed early", src: "Pearson VUE" });
+  add({ id: "saa-express", cert: "saa", ph: 8, type: "revision", min: 180, eve: "saa", bk: ["aws-saa-express", 1],
+    fr: "Veille de l'examen : révision express de 3 h, 5 blocs chronométrés (sécurité, résilience, performance, coûts, pièges et logistique) avec un quiz par bloc, puis repos",
+    en: "Day before the exam: 3-hour express review, 5 timed blocks (security, resilience, performance, cost, traps and logistics) with a quiz per block, then rest", src: "MyCertif · Résumé · Révision express SAA-C03", srcEn: "MyCertif · Summaries · SAA-C03 express review" });
   add({ id: "saa-exam", cert: "saa", ph: 8, type: "examen", min: 160, long: true, exam: "saa",
     fr: "PASSAGE de l'examen AWS SAA-C03 (65 Q, 130 min + 30 min ESL si demandé)", en: "SAA-C03 EXAM (65 Q, 130 min + 30 min ESL if requested)", src: "Pearson VUE · 150 $" });
 
@@ -166,6 +169,9 @@ function buildTasks() {
     fr: "Révision finale : tes notes de correction + les tableaux KMS / IAM / logs du cours", en: "Final review: your review notes + the KMS / IAM / logging tables of the course", src: "Ultimate AWS SCS-C03 (Maarek)" });
   add({ id: "scs-logi", cert: "scs", ph: 14, type: "revision", min: 30,
     fr: "Logistique : convocation, pièce d'identité, test système OnVUE. Vérifier que le bon de -50 % est appliqué", en: "Logistics: booking, ID, OnVUE system test. Check that the 50% voucher was applied", src: "Pearson VUE" });
+  add({ id: "scs-express", cert: "scs", ph: 14, type: "revision", min: 180, eve: "scs", bk: ["aws-scs-express", 1],
+    fr: "Veille de l'examen : révision express de 3 h, 6 blocs chronométrés (détection et réponse, infrastructure, IAM, données, gouvernance, pièges) avec un quiz par bloc, puis repos",
+    en: "Day before the exam: 3-hour express review, 6 timed blocks (detection and response, infrastructure, IAM, data, governance, traps) with a quiz per block, then rest", src: "MyCertif · Résumé · Révision express SCS-C03", srcEn: "MyCertif · Summaries · SCS-C03 express review" });
   add({ id: "scs-exam", cert: "scs", ph: 14, type: "examen", min: 200, long: true, exam: "scs",
     fr: "PASSAGE de l'examen AWS SCS-C03 (65 Q, 170 min + 30 min ESL, en anglais)", en: "SCS-C03 EXAM (65 Q, 170 min + 30 min ESL, in English)", src: "Pearson VUE · 300 $ (150 $ avec le bon -50 %)" });
   return T;
@@ -331,7 +337,8 @@ export function schedule(S) {
   const maxCap = Math.max(...S.days);
   const sessions = [];   // { date, tasks: [idx], min, free? }
   const at = new Array(TASKS.length).fill(null);
-  const queue = TASKS.map((t, i) => i);
+  // la révision express « veille » (eve) ne passe pas dans la file : elle est posée la veille de l'examen calculé, en plus de la séance
+  const queue = TASKS.map((t, i) => i).filter(i => !TASKS[i].eve);
   const anchorIdx = S.anchor ? BY_ID.get(S.anchor.id) : -1;
   let d = parseD(S.start), guard = 0, examEnd = null, anchored = anchorIdx < 0, gapDone = false;
   const place = (ses, qi) => { const i = queue[qi]; ses.tasks.push(i); ses.min += TASKS[i].min; at[i] = sessions.length; queue.splice(qi, 1); return TASKS[i]; };
@@ -372,7 +379,21 @@ export function schedule(S) {
     }
     d = addDays(d, 1);
   }
+  placeEve(sessions, at);
   return { sessions, at };
+}
+// Révision express de 3 h : le jour d'avant l'examen (séance existante complétée, ou séance ajoutée ce jour-là), puis indices recalculés.
+function placeEve(sessions, at) {
+  TASKS.forEach((x, i) => {
+    if (!x.eve) return;
+    const ei = at[BY_ID.get(x.eve + "-exam")];
+    if (ei == null) return;
+    const day = iso(addDays(sessions[ei].date, -1));
+    let k = sessions.findIndex(s => iso(s.date) === day);
+    if (k < 0) { k = sessions.findIndex(s => iso(s.date) > day); const ses = { date: parseD(day), tasks: [], min: 0 }; if (k < 0) { sessions.push(ses); k = sessions.length - 1; } else sessions.splice(k, 0, ses); }
+    const s = sessions[k]; delete s.free; s.tasks.push(i); s.min += x.min;
+    at.fill(null); sessions.forEach((s2, k2) => s2.tasks.forEach(j => { at[j] = k2; }));   // une séance insérée décale les suivantes
+  });
 }
 
 /* ------------------------------------------------------------------ écoute des livres (40 min par jour, en plus de la séance) */
@@ -405,7 +426,7 @@ export function listenPlan(p) {
   let grp = "a";
   p.sessions.forEach((s, k) => {
     if (s.tasks.length) grp = TASKS[s.tasks[0]].cert === "saa" ? "a" : "s";
-    if (s.tasks.some(i => TASKS[i].exam)) return;
+    if (s.tasks.some(i => TASKS[i].exam || TASKS[i].eve)) return;   // ni le jour de l'examen, ni la veille (3 h de révision express)
     const list = grp === "a" ? LISTEN_SAA : LISTEN_SEC, c = st[grp], day = [];
     let need = LISTEN_DAY;
     while (need > 0 && c.pass <= 9) {
