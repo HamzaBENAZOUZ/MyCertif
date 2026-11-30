@@ -43,11 +43,23 @@ const SAA_PLAN = [
   { ph: 5, secs: [22, 23], ch: [209] }, { ph: 5, secs: [24], ch: [207] }, { ph: 5, secs: [25], ch: [206] }, { ph: 5, secs: [26], ch: [212] },
   { ph: 6, secs: [27], ch: [204] }, { ph: 6, secs: [28], ch: [210] }, { ph: 6, secs: [29, 30], ch: [211] }, { ph: 6, secs: [31], ch: [213] },
 ];
+// Nombre de mots des résumés MyCertif (relevé le 27/11/2026, sections Expert comprises) : la durée d'écoute = mots / 155 par minute (vitesse 1×).
+const LW = { "aws-saa-c03": [9609, 14370, 11602, 12153, 11096, 7350, 7352, 7129, 5654, 11255, 9447, 9183, 7239],
+  "aws-neal-davis": [5882, 4815, 5030, 3856, 3145, 1076, 2297, 2247, 4438, 2614],
+  "aws-jon-bonso": [2137, 1864, 2228, 1405, 2924, 2447, 2054, 2067, 1573, 2008, 1855, 2236, 2391, 1557, 2512],
+  "aws-scs-munoz": [7377, 4407, 4302, 6857, 8882, 11720, 12695, 8762, 7066] };
+// mz : chapitres du résumé Muñoz (livre AWS Security Specialty, 72 000 mots en français) à lire après le bloc de cours
 const SCS_PLAN = [
-  { ph: 10, secs: [1, 2, 3], ch: [207] }, { ph: 10, secs: [4] },
-  { ph: 11, secs: [5], ch: [204] }, { ph: 11, secs: [6], ch: [206] },
-  { ph: 12, secs: [7], ch: [212] }, { ph: 12, secs: [8, 9] },
+  { ph: 10, secs: [1, 2, 3], ch: [207], mz: [1, 2, 5] }, { ph: 10, secs: [4], mz: [8] },
+  { ph: 11, secs: [5], ch: [204], mz: [6] }, { ph: 11, secs: [6], ch: [206], mz: [4] },
+  { ph: 12, secs: [7], ch: [212], mz: [7] }, { ph: 12, secs: [8, 9], mz: [3, 9] },
 ];
+// Résumé Muñoz : titres et nombre de mots du texte français (relevé le 30/11/2026). Lecture = mots / 220 par minute.
+const MZ_T = [["Fondamentaux de la sécurité", "Security fundamentals"], ["Principes et cadres de sécurité du cloud", "Cloud security principles and frameworks"],
+  ["Gestion et gouvernance de la sécurité", "Security management and governance"], ["Gestion des identités et des accès", "Identity and access management"],
+  ["Journalisation et surveillance", "Security logging and monitoring"], ["Protection de l'infrastructure", "Infrastructure protection"],
+  ["Protection des données", "Data protection"], ["Détection des menaces et réponse aux incidents", "Threat detection and incident response"],
+  ["Parcours sécurité, services et DevSecOps", "Security journey, services and DevSecOps"]];
 const PHASES = {
   1: ["SAA 1 · Fondamentaux : IAM, EC2", "SAA 1 · Basics: IAM, EC2"], 2: ["SAA 2 · Haute dispo, RDS, Route 53", "SAA 2 · HA, RDS, Route 53"],
   3: ["SAA 3 · S3, CloudFront, stockage", "SAA 3 · S3, CloudFront, storage"], 4: ["SAA 4 · Découplage, conteneurs, serverless", "SAA 4 · Decoupling, containers, serverless"],
@@ -77,6 +89,13 @@ function buildTasks() {
           fr: `Vidéos ${v} min puis labs ${v} min${p} : ${label}. Labs : refaire chaque hands-on dans ta console AWS, puis tout supprimer`,
           en: `Videos ${v} min then labs ${v} min${p}: ${label}. Labs: redo every hands-on in your AWS console, then delete everything`, video: v,
           src: `${srcFr} · ${nSess} sessions · ${fmtMin(video)} de vidéo`, srcEn: `${srcFr} · ${nSess} lectures · ${fmtMin(video)} of video` });
+      }
+      for (const m of g.mz || []) {
+        const r = Math.max(15, Math.round(LW["aws-scs-munoz"][m - 1] / 220 / 5) * 5);
+        add({ id: `${cert}-mz${m}`, cert, ph: g.ph, type: "cours", min: r + 10, bk: ["aws-scs-munoz", m],
+          fr: `Lire le résumé Muñoz chap. ${m} « ${MZ_T[m - 1][0]} » (${r} min, astuces et pièges d'examen compris) puis faire son quiz de 10 questions`,
+          en: `Read the Muñoz summary ch. ${m} “${MZ_T[m - 1][1]}” (${r} min, exam tips and traps included) then take its 10-question quiz`,
+          src: "MyCertif · Résumé · AWS Security Specialty (Muñoz)", srcEn: "MyCertif · Summaries · AWS Security Specialty (Muñoz)" });
       }
       for (const c of g.ch || []) add(cert === "saa"
         ? { id: `${cert}-ch${c}`, cert, ph: g.ph, type: "qcm", min: 45, ch: c,
@@ -170,8 +189,8 @@ function buildTasks() {
   add({ id: "scs-logi", cert: "scs", ph: 14, type: "revision", min: 30,
     fr: "Logistique : convocation, pièce d'identité, test système OnVUE. Vérifier que le bon de -50 % est appliqué", en: "Logistics: booking, ID, OnVUE system test. Check that the 50% voucher was applied", src: "Pearson VUE" });
   add({ id: "scs-express", cert: "scs", ph: 14, type: "revision", min: 180, eve: "scs", bk: ["aws-scs-express", 1],
-    fr: "Veille de l'examen : révision express de 3 h, 6 blocs chronométrés (détection et réponse, infrastructure, IAM, données, gouvernance, pièges) avec un quiz par bloc, puis repos",
-    en: "Day before the exam: 3-hour express review, 6 timed blocks (detection and response, infrastructure, IAM, data, governance, traps) with a quiz per block, then rest", src: "MyCertif · Résumé · Révision express SCS-C03", srcEn: "MyCertif · Summaries · SCS-C03 express review" });
+    fr: "Veille de l'examen : révision express de 3 h, 7 blocs chronométrés (détection et réponse, infrastructure, IAM, données, gouvernance, pièges, scénarios commentés) avec un quiz par bloc, puis repos",
+    en: "Day before the exam: 3-hour express review, 7 timed blocks (detection and response, infrastructure, IAM, data, governance, traps, worked exam scenarios) with a quiz per block, then rest", src: "MyCertif · Résumé · Révision express SCS-C03", srcEn: "MyCertif · Summaries · SCS-C03 express review" });
   add({ id: "scs-exam", cert: "scs", ph: 14, type: "examen", min: 200, long: true, exam: "scs",
     fr: "PASSAGE de l'examen AWS SCS-C03 (65 Q, 170 min + 30 min ESL, en anglais)", en: "SCS-C03 EXAM (65 Q, 170 min + 30 min ESL, in English)", src: "Pearson VUE · 300 $ (150 $ avec le bon -50 %)" });
   return T;
@@ -397,10 +416,6 @@ function placeEve(sessions, at) {
 }
 
 /* ------------------------------------------------------------------ écoute des livres (40 min par jour, en plus de la séance) */
-// Nombre de mots des résumés MyCertif (relevé le 27/11/2026, sections Expert comprises) : la durée d'écoute = mots / 155 par minute (vitesse 1×).
-const LW = { "aws-saa-c03": [9609, 14370, 11602, 12153, 11096, 7350, 7352, 7129, 5654, 11255, 9447, 9183, 7239],
-  "aws-neal-davis": [5882, 4815, 5030, 3856, 3145, 1076, 2297, 2247, 4438, 2614],
-  "aws-jon-bonso": [2137, 1864, 2228, 1405, 2924, 2447, 2054, 2067, 1573, 2008, 1855, 2236, 2391, 1557, 2512] };
 const NEAL_T = [["Calcul", "Compute"], ["Stockage", "Storage"], ["Réseau et diffusion de contenu", "Networking & Content Delivery"], ["Bases de données", "Database"],
   ["Outils de gestion", "Management Tools"], ["Services média", "Media Services"], ["Analytique", "Analytics"], ["Intégration d'applications", "Application Integration"],
   ["Sécurité, identité et conformité", "Security, Identity & Compliance"], ["Migration", "Migration"]];
@@ -408,16 +423,17 @@ const BONSO_T = [["L'examen et la préparation", "The exam and how to prepare"],
   ["Conteneurs et serverless", "Containers and serverless"], ["S3, Glacier, Storage Gateway", "S3, Glacier, Storage Gateway"], ["EBS, EFS, FSx", "EBS, EFS, FSx"], ["RDS et Aurora", "RDS and Aurora"],
   ["DynamoDB, Redshift, autres bases", "DynamoDB, Redshift, other databases"], ["VPC", "VPC"], ["Route 53 et ELB", "Route 53 and ELB"], ["CloudFront, Direct Connect, Global Accelerator", "CloudFront, Direct Connect, Global Accelerator"],
   ["IAM, KMS, WAF, sécurité", "IAM, KMS, WAF, security"], ["Surveillance et messagerie", "Monitoring and messaging"], ["Développement, ML, déploiement", "Developer, ML, deployment"], ["Comparatif des services", "Service comparisons"]];
-const C = n => ["aws-saa-c03", n], N = n => ["aws-neal-davis", n], J = n => ["aws-jon-bonso", n];
-// SAA : dans l'ordre du cours (chaque passage complet = 1 tour) ; ensuite (passerelle et SCS) : les chapitres sécurité en boucle
+const C = n => ["aws-saa-c03", n], N = n => ["aws-neal-davis", n], J = n => ["aws-jon-bonso", n], M = n => ["aws-scs-munoz", n];
+// SAA : dans l'ordre du cours (chaque passage complet = 1 tour) ; ensuite (passerelle et SCS) : le résumé Muñoz en entier puis les chapitres sécurité, en boucle
 const LISTEN_SAA = [C(1), N(1), C(2), C(10), C(5), N(4), C(8), N(3), C(3), N(2), N(8), C(9), N(7), C(7), N(5), C(6), N(9), C(12), C(4), N(10), N(6), C(11), C(13),
   J(1), J(2), J(3), J(4), J(5), J(6), J(7), J(8), J(9), J(10), J(11), J(12), J(13), J(14), J(15)];
-const LISTEN_SEC = [N(9), C(6), C(12), C(7), N(5), C(4), J(12)];
+const LISTEN_SEC = [M(1), M(2), M(3), M(4), M(5), M(6), M(7), M(8), M(9), N(9), C(6), C(12), C(7), N(5), C(4), J(12)];
 const LISTEN_DAY = 40, LISTEN_WPM = 155;
 const lsTitle = (b, n, en) => (b === "aws-saa-c03" ? `Clinton ${en ? "ch." : "chap."} ${n} · ${CH[200 + n][en ? 1 : 0]}`
-  : b === "aws-jon-bonso" ? `Jon Bonso ${en ? "ch." : "chap."} ${n} · ${BONSO_T[n - 1][en ? 1 : 0]}` : `Neal Davis ${en ? "ch." : "chap."} ${n} · ${NEAL_T[n - 1][en ? 1 : 0]}`);
+  : b === "aws-jon-bonso" ? `Jon Bonso ${en ? "ch." : "chap."} ${n} · ${BONSO_T[n - 1][en ? 1 : 0]}`
+  : b === "aws-scs-munoz" ? `Muñoz ${en ? "ch." : "chap."} ${n} · ${MZ_T[n - 1][en ? 1 : 0]}` : `Neal Davis ${en ? "ch." : "chap."} ${n} · ${NEAL_T[n - 1][en ? 1 : 0]}`);
 const lsLen = (b, n) => Math.max(1, Math.round(LW[b][n - 1] / LISTEN_WPM));
-const lsKey = (grp, pass, b, n, from) => `ls-${grp}${pass}-${b === "aws-saa-c03" ? "c" : b === "aws-jon-bonso" ? "j" : "n"}${n}-${from}`;
+const lsKey = (grp, pass, b, n, from) => `ls-${grp}${pass}-${b === "aws-saa-c03" ? "c" : b === "aws-jon-bonso" ? "j" : b === "aws-scs-munoz" ? "m" : "n"}${n}-${from}`;
 /** Écoute du jour pour chaque séance du planning : 40 min prises à la suite dans la liste (un chapitre peut
  *  s'étaler sur plusieurs jours, plusieurs petits chapitres peuvent tenir dans un jour), sauf le jour d'un examen.
  *  Morceau : { id, b, n, from, to, len, pass, min } (minutes de début et de fin dans le chapitre). */
@@ -443,7 +459,7 @@ export function listenPlan(p) {
   return out;
 }
 // ids possibles (pour ne garder que des cases valides dans les données)
-const LS_IDS = { has: id => /^ls-[as][1-9]-[cnj]\d{1,2}-\d{1,3}$/.test(id) };
+const LS_IDS = { has: id => /^ls-[as][1-9]-[cnjm]\d{1,2}-\d{1,3}$/.test(id) };
 
 /* ------------------------------------------------------------------ module */
 export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf, startChapter, chapterBest, onSwitch }) {

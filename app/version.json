@@ -1,9 +1,9 @@
 {
-  "versionCode": 72,
-  "versionName": "3.51",
+  "versionCode": 73,
+  "versionName": "3.52",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Nouveau cours AWS Security Specialty (SCS-C03) dans l'onglet Résumé : le guide de Mauricio Muñoz résumé en 9 chapitres denses avec quiz, rangé dans les archives en attendant (Paramètres > Résumés archivés pour l'ouvrir). Révision express de 3 h la veille de chaque examen AWS, SAA et SCS, ajoutée automatiquement au planning du Suivi.",
-    "en": "New AWS Security Specialty (SCS-C03) course in the Summaries tab: Mauricio Muñoz's guide summarized in 9 dense chapters with quizzes, archived for now (Settings > Archived summaries to open it). A 3-hour express review the day before each AWS exam, SAA and SCS, is now added to the Tracker schedule automatically."
+    "fr": "Le planning du Suivi intègre le nouveau résumé AWS Security Specialty (Muñoz, 72 000 mots) : 9 séances de lecture avec quiz réparties dans les phases SCS, et l'écoute des 9 chapitres Muñoz en premier dans la liste d'écoute sécurité. La révision express SCS de la veille passe à 7 blocs (3 h). Dates d'examen inchangées.",
+    "en": "The Tracker schedule now includes the new AWS Security Specialty summary (Muñoz): 9 reading sessions with quizzes spread across the SCS phases, and the 9 Muñoz chapters first in the security listening list. The SCS day-before express review now has 7 blocks (3 h). Exam dates unchanged."
   }
 }
