@@ -275,6 +275,35 @@ function archApply() {
   if (["home", "history"].includes(state.view) || (state.view === "suivi" && JSON.stringify(want.cursus) !== JSON.stringify(l.cursus))
     || (state.view === "resumes" && h === "resumes") || (state.view === "books" && h === "books") || state.view === "exams") rerenderArch();
 }
+// ---- Reprise de l'écoute et de la lecture sur tous les appareils (même ligne Supabase, clé « pos ») :
+// le site reprend là où le téléphone s'est arrêté, et inversement, chaque cours (chapitre) avec sa propre position.
+let posT = null, posLast = 0, posApplying = false;
+function posPush(now = false) {
+  if (posApplying || !state.books) return;
+  if (posT && !now) return;                      // envoi déjà prévu : on n'écrit pas le compte à chaque phrase
+  clearTimeout(posT);
+  const go = () => { posT = null; posLast = Date.now(); suivi().setExt("pos", { ...books().posGet(), at: Date.now() }); };
+  if (now) return go();
+  posT = setTimeout(go, Math.max(3000, 30000 - (Date.now() - posLast)));
+}
+/** Une entrée de cet appareil manque au compte ou y est plus ancienne : il faut renvoyer. */
+function posAhead(l, r) {
+  r = r || {};
+  for (const sec of ["pos", "spot", "last", "open"]) {
+    const a = l[sec] || {}, b = r[sec] || {};
+    for (const k in a) { const x = a[k], y = b[k]; const ax = +(x && x.at != null ? x.at : x) || 0, ay = +(y && y.at != null ? y.at : y) || 0; if (ax > ay) return true; }
+  }
+  return false;
+}
+function posApply() {
+  const r = suivi().getExt("pos"), b = books();
+  posApplying = true; let ch = false;
+  try { ch = b.posSet(r); } finally { posApplying = false; }
+  if (posAhead(b.posGet(), r)) posPush(true);
+  if (!ch) return;
+  const h = location.hash.replace(/^#\/?/, "");
+  if ((state.view === "resumes" && h === "resumes") || (state.view === "books" && h === "books")) rerender();
+}
 function rerenderArch() { if (state.view === "suivi") renderSuiviView(); else if (state.view === "exams") renderExamsView(); else rerender(); }
 /** Étiquette courte : MOD_07 (module Packt), PLUS_T3 (questions originales SPLK-1001, thème 3), T03 (SPLK-1002, thème 3). */
 function chLabel(id) {
@@ -343,13 +372,14 @@ function rerender() {
 // ------------------------------------------------------------------ onglet Suivi (planning de formation)
 function suivi() {
   if (!state.suivi) state.suivi = createSuivi({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id,
-    onPulled: () => { if (state.aws) { state.aws.reload(); } archApply(); } });
+    onPulled: () => { if (state.aws) { state.aws.reload(); } archApply(); posApply(); } });
   return state.suivi;
 }
 // Cursus AWS (SAA-C03 puis SCS-C03) : planning calculé, données dans la même ligne Supabase que le suivi Splunk
 function awsPlan() {
   if (!state.aws) state.aws = createAwsPlan({ getLang, esc, toast,
     getData: () => suivi().getExt("aws"), setData: v => suivi().setExt("aws", v), statusOf: () => suivi().statusOf(),
+    heardAt: (id, n) => books().heardAt(id, n),
     chapterBest: id => (state.questions.some(q => q.chapter_id === id) ? chapterStats(id).best : -1),
     startChapter: id => {
       const qs = state.questions.filter(q => q.chapter_id === id);
@@ -399,7 +429,7 @@ function renderSuiviView() {
 }
 // ------------------------------------------------------------------ onglet Books (livres : lecture, audio, quiz)
 function books() {
-  if (!state.books) state.books = createBooks({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id, tts: TTS, onArch: archPush });
+  if (!state.books) state.books = createBooks({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id, tts: TTS, onArch: archPush, onPos: posPush });
   return state.books;
 }
 // ------------------------------------------------------------------ Android Auto : les certifications en quiz audio
@@ -672,7 +702,7 @@ async function start() {
       if (n) toast(t("off.synced", { n }), "ok");
     }
     await refreshProgress();
-    suivi().sync(true).then(archApply).catch(e => console.warn("archives", e));
+    suivi().sync(true).then(() => { archApply(); posApply(); }).catch(e => console.warn("archives", e));
     books().sync();
     if (window.AndroidCar) setTimeout(() => { carCourses(); books().carSyncAll(); }, 2500);   // Android Auto : cours et livres prêts dans la voiture
     applyStaticTexts();

@@ -266,7 +266,7 @@ const L = {
     synced: "Synchronisé", syncing: "Synchronisation…", offline: "Hors ligne : enregistré ici", err: "Erreur de synchronisation", local: "Enregistré sur cet appareil",
     end: "Fin du cursus", hTotal: "h de travail", h: "h", free: "Créneau libre (rattrapage)",
     lsTitle: "Écoute en parallèle", lsHelp: "en plus de la séance, dans les transports, au sport…", lsOpt: "Écoute des livres AWS 40 min par jour (en plus de la séance de travail)",
-    lsPart: "de {a} à {z} min sur {n}", lsPass: "tour {n}", lsListen: "Écouter", lsRead: "Lire", openBook: "Ouvrir le résumé", kListen: "Écoute faite", lsWeek: "d'écoute",
+    lsPart: "de {a} à {z} min sur {n}", lsPass: "tour {n}", lsListen: "Écouter", lsResume: "Reprendre l'écoute", lsRead: "Lire", openBook: "Ouvrir le résumé", kListen: "Écoute faite", lsWeek: "d'écoute",
   },
   en: {
     title: "AWS path", tabPlan: "Schedule", tabProg: "Progress", tabExams: "Exams", tabBudget: "Budget", tabRes: "Resources",
@@ -299,7 +299,7 @@ const L = {
     synced: "Synced", syncing: "Syncing…", offline: "Offline: saved here", err: "Sync error", local: "Saved on this device",
     end: "Path ends", hTotal: "h of work", h: "h", free: "Free slot (catch-up)",
     lsTitle: "Listening on the side", lsHelp: "on top of the session: commute, gym…", lsOpt: "Listen to the AWS books 40 min a day (on top of the work session)",
-    lsPart: "min {a} to {z} of {n}", lsPass: "round {n}", lsListen: "Listen", lsRead: "Read", openBook: "Open the summary", kListen: "Listening done", lsWeek: "of listening",
+    lsPart: "min {a} to {z} of {n}", lsPass: "round {n}", lsListen: "Listen", lsResume: "Resume listening", lsRead: "Read", openBook: "Open the summary", kListen: "Listening done", lsWeek: "of listening",
   },
 };
 const BUDGET = [
@@ -464,7 +464,7 @@ export function listenPlan(p) {
 const LS_IDS = { has: id => /^ls-[as][1-9]-[cnjm]\d{1,2}-\d{1,3}$/.test(id) };
 
 /* ------------------------------------------------------------------ module */
-export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf, startChapter, chapterBest, onSwitch }) {
+export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf, startChapter, chapterBest, onSwitch, heardAt }) {
   let S = normalizeAws(getData());
   let tab = (() => { try { return localStorage.getItem("mycertif-aws-tab") || "plan"; } catch { return "plan"; } })();
   let root = null, openWeeks = null, plan = null;
@@ -495,9 +495,11 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
     const en = lang() === "en", m = day.reduce((a, x) => a + x.min, 0);
     return `<div class="aw-listen"><div class="mono small aw-ls-h">🎧 ${esc(t("lsTitle"))} · ${fmtMin(m)} <span class="muted">· ${esc(t("lsHelp"))}</span></div>
       ${day.map(x => { const h = !!S.heard[x.id], rng = x.min < x.len ? `|${(x.from / x.len).toFixed(4)}~${(x.to / x.len).toFixed(4)}` : "";
+        // écoute déjà commencée dans ce morceau (ou ce chapitre entier) : « Reprendre l'écoute », sinon « Écouter »
+        const f = heardAt ? heardAt(x.b, x.n) : -1, go = f != null && f >= 0 ? (x.min >= x.len || (f >= x.from / x.len - 0.01 && f < x.to / x.len)) : f === null && x.min >= x.len;
         return `<div class="aw-ls-row${h ? " done" : ""}"><label class="sv-cb"><input type="checkbox" data-aw-heard="${x.id}" ${h ? "checked" : ""} aria-label="${esc(lsTitle(x.b, x.n, en))}"><span></span></label>
           <div class="aw-ls-t">${esc(lsTitle(x.b, x.n, en))}<span class="mono muted small"> · ${x.min < x.len ? esc(t("lsPart", { a: x.from, z: x.to, n: x.len })) : fmtMin(x.min)}${x.pass > 1 ? " · " + esc(t("lsPass", { n: x.pass })) : ""}</span></div>
-          <div class="aw-ls-b"><button class="btn btn-ghost btn-xs" data-aw-listen="${x.b}|${x.n}${rng}">🎧 ${esc(t("lsListen"))}</button><button class="btn btn-ghost btn-xs" data-aw-read="${x.b}|${x.n}${rng}">📖 ${esc(t("lsRead"))}</button></div></div>`; }).join("")}
+          <div class="aw-ls-b"><button class="btn btn-ghost btn-xs" data-aw-listen="${x.b}|${x.n}${rng}">🎧 ${esc(t(go ? "lsResume" : "lsListen"))}</button><button class="btn btn-ghost btn-xs" data-aw-read="${x.b}|${x.n}${rng}">📖 ${esc(t("lsRead"))}</button></div></div>`; }).join("")}
     </div>`;
   }
   const dateOf = i => { const p = P(); return p.at[i] == null ? null : p.sessions[p.at[i]].date; };
@@ -581,7 +583,7 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
     }
     // tâche « lire le résumé puis faire le QCM » (chapitres 201-213) : le résumé du livre AWS s'ouvre dans l'onglet Résumé
     const bk = x.bk || (x.type === "qcm" && x.cert === "saa" && x.ch > 200 && x.ch < 214 ? ["aws-saa-c03", x.ch - 200] : null);
-    if (bk) extra += `<button class="btn btn-ghost btn-xs" data-aw-listen="${bk[0]}|${bk[1]}">🎧 ${esc(t("lsListen"))}</button><a class="btn btn-ghost btn-xs" href="#/resumes/${bk[0]}/${bk[1]}">📖 ${esc(t("openBook"))}</a>`;
+    if (bk) extra += `<button class="btn btn-ghost btn-xs" data-aw-listen="${bk[0]}|${bk[1]}">🎧 ${esc(t(heardAt && heardAt(bk[0], bk[1]) !== -1 ? "lsResume" : "lsListen"))}</button><a class="btn btn-ghost btn-xs" href="#/resumes/${bk[0]}/${bk[1]}">📖 ${esc(t("openBook"))}</a>`;
     if (x.pt) extra += `<label class="aw-score mono small">${esc(t("score"))} <input type="number" min="0" max="100" inputmode="numeric" data-aw-score="${x.id}" value="${S.scores[x.id] ?? ""}" placeholder="${esc(t("scoreph"))}"></label>`;
     return `<div class="aw-task${done ? " done" : ""}" id="aw-t-${i}">
       <label class="sv-cb"><input type="checkbox" data-aw-done="${i}" ${done ? "checked" : ""} aria-label="${esc(tl(x))}"><span></span></label>
