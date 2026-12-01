@@ -1,9 +1,9 @@
 {
-  "versionCode": 74,
-  "versionName": "3.53",
+  "versionCode": 75,
+  "versionName": "3.54",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Les logos officiels des certifications AWS (Solutions Architect Associate et Security Specialty) s'affichent partout : onglet AWS de l'Entraînement, fiche d'examen, Résumé, et Suivi (en-tête, examens, progression, jour de l'examen).",
-    "en": "The official AWS certification badges (Solutions Architect Associate and Security Specialty) now appear everywhere: AWS training tab, exam sheet, Summaries and Tracker (header, exams, progress, exam day)."
+    "fr": "Lecture à voix haute des résumés : après un deux-points (« NLB : définition »), la voix marque maintenant une vraie pause au lieu d'enchaîner comme une seule phrase. Valable sur le téléphone, dans le lecteur des livres, les QCM et Android Auto.",
+    "en": "Read-aloud summaries: after a colon (“NLB: definition”), the voice now makes a real pause instead of running on as one sentence. Applies on the phone, in the book reader, quizzes and Android Auto."
   }
 }

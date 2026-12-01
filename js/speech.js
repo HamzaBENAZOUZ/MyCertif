@@ -5,10 +5,11 @@
 //  - chemins (/opt/splunk/etc/apps, $SPLUNK_HOME/etc) lus dossier par dossier, sans « slash » ;
 //  - SPL : « | » → « puis », « = » → « égal », comparateurs en toutes lettres ;
 //  - liens : « lien vers splunk.com » au lieu de l'adresse complète ;
-//  - abréviations (e.g., i.e., vs., cf., &) en toutes lettres.
+//  - abréviations (e.g., i.e., vs., cf., &) en toutes lettres ;
+//  - deux-points suivis d'une espace changés en point : la voix marque une pause au lieu d'enchaîner.
 // Utilisé par le lecteur des livres, les boutons « Écouter » du QCM et les livres envoyés dans Android Auto.
 
-export const SPEECH_V = "a5";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
+export const SPEECH_V = "a6";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
 
 const W = {
   fr: { link: "lien vers", or: "ou", and: "et", then: "puis", eq: "égal", ne: "différent de", ge: "supérieur ou égal à", le: "inférieur ou égal à",
@@ -129,6 +130,7 @@ export function forEar(text, lang = "en") {
        .replace(/([,;:])(?:\s*[,;:])+/g, "$1")
        .replace(/,\s*([.!?])/g, "$1")
        .replace(/([.!?])\s*[,;:]+/g, "$1")
+       .replace(/:\s+(?=\S)/g, ". ")             // « NLB : définition » → « NLB. définition » : vraie pause après les deux-points
        .replace(/^[\s,;:.]+/, "").replace(/[\s,;:]+$/, "")
        .replace(/\s+/g, " ").trim();
   return s;

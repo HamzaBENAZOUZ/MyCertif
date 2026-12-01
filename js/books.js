@@ -2151,7 +2151,19 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
       if (last && (len < 14 || raw.slice(last[0], last[1]).trim().length < 14)) last[1] = r[1];
       else res.push([r[0], r[1]]);
     }
-    return res.length ? res : [[0, raw.length]];
+    // deux-points suivi d'une espace (« NLB : définition », « Trois types : … ») : coupé en deux phrases,
+    // pour que la voix marque une vraie pause (pause entre les phrases) au lieu d'enchaîner.
+    const fin = [];
+    for (const [a, z] of (res.length ? res : [[0, raw.length]])) {
+      const rx = /:\s+/g; let from = a, m;
+      const part = raw.slice(a, z);
+      while ((m = rx.exec(part))) {
+        const cut = a + m.index + m[0].length;
+        if (/[^\s:]/.test(raw.slice(from, a + m.index)) && /\S/.test(raw.slice(cut, z))) { fin.push([from, cut]); from = cut; }
+      }
+      fin.push([from, z]);
+    }
+    return fin;
   }
   /** Plage DOM couvrant les caractères [a, b[ du texte d'un élément (pour surligner la phrase lue). */
   function textRange(el, a, b) {
