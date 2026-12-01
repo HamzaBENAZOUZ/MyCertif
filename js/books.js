@@ -188,9 +188,15 @@ const L = {
 const rdj = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const wrj = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* */ } };
 
-export function createBooks({ store, getLang, esc, toast, userId, tts, onArch }) {
+export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, onPos }) {
   let P = rdj(PKEY) || {};
   P.books ||= {}; P.last ||= {}; P.pos ||= {}; P.dirty ||= {};
+  // pt["id|n"] = { at, n } : date de la position d'écoute et nombre de phrases du chapitre ; lt[id] = date du dernier chapitre ouvert.
+  // Ces dates servent à garder, entre le téléphone, la tablette et le site, la position la plus récente de chaque cours.
+  P.pt ||= {}; P.lt ||= {};
+  for (const k in P.pos) if (!P.pt[k]) P.pt[k] = { at: 1, n: 0 };
+  for (const id in P.last) if (!P.lt[id]) P.lt[id] = 1;
+  const posSoon = (now = false) => { try { if (onPos) onPos(now); } catch { /* */ } };
   const prefs = { lang: null, rate: 1, font: 1, gap: 0.6, ...(rdj(PREF) || {}) };
   const GAPS = [0, 0.3, 0.6, 1, 1.5];   // pause entre deux phrases, en secondes
   prefs.vname ||= {};                                   // voix choisie par langue : { fr: id, en: id }
@@ -272,8 +278,46 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
     return R;
   };
   let rTimer = null;
-  const rSave = (now = false) => { clearTimeout(rTimer); if (now) wrj(RKEY(), rd()); else rTimer = setTimeout(() => wrj(RKEY(), rd()), 400); carReadSoon(); };
-  addEventListener("pagehide", () => { if (R) wrj(RKEY(), R); if (car()) carSettings(); });
+  const rSave = (now = false) => { clearTimeout(rTimer); if (now) wrj(RKEY(), rd()); else rTimer = setTimeout(() => wrj(RKEY(), rd()), 400); carReadSoon(); posSoon(); };
+  addEventListener("pagehide", () => { if (R) wrj(RKEY(), R); if (car()) carSettings(); posSoon(true); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") posSoon(true); });
+
+  /* ---------------- reprise sur tous les appareils (téléphone, tablette, site) ---------------- */
+  // Positions d'écoute, endroits de lecture, dernier chapitre et dernière ouverture de chaque livre, par chapitre :
+  // chaque cours garde sa propre position ; la plus récente gagne, entrée par entrée.
+  const newest = (o, max) => Object.fromEntries(Object.entries(o).sort((a, b) => (+b[1].at || +b[1] || 0) - (+a[1].at || +a[1] || 0)).slice(0, max));
+  function posGet() {
+    const r = rd(), pos = {}, spot = {}, last = {}, open = {};
+    for (const k in P.pt) pos[k] = { i: P.pos[k] || 0, n: P.pt[k].n || 0, at: P.pt[k].at || 1 };
+    for (const k in r.spot) { const v = r.spot[k]; if (v && v.at) spot[k] = v; }
+    for (const id in P.last) if (Number.isInteger(P.last[id])) last[id] = { n: P.last[id], at: P.lt[id] || 1 };
+    for (const id in r.open) if (+r.open[id]) open[id] = +r.open[id];
+    return { pos: newest(pos, 400), spot: newest(spot, 400), last: newest(last, 100), open: newest(open, 100) };
+  }
+  /** Positions reçues du compte : on garde, pour chaque chapitre, la plus récente. Renvoie true si cet appareil a changé. */
+  function posSet(x) {
+    if (!x || typeof x !== "object") return false;
+    const r = rd(), obj = o => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
+    const nw = (a, b) => (+a || 0) > (+b || 0);
+    let ch = false, rc = false;
+    for (const [k, v] of Object.entries(obj(x.pos))) {
+      if (!v || !nw(v.at, P.pt[k] && P.pt[k].at) || !/\|\d+$/.test(k)) continue;
+      if (player && player.playing && player.key === k) continue;       // écoute en cours ici : elle garde sa position
+      P.pos[k] = Math.max(0, Math.floor(+v.i || 0)); P.pt[k] = { at: +v.at, n: Math.max(0, Math.floor(+v.n || 0)) }; ch = true;
+    }
+    for (const [k, v] of Object.entries(obj(x.spot))) if (v && typeof v === "object" && nw(v.at, r.spot[k] && r.spot[k].at)) { r.spot[k] = v; rc = true; }
+    for (const [id, v] of Object.entries(obj(x.last))) if (v && Number.isInteger(v.n) && nw(v.at, P.lt[id])) { P.last[id] = v.n; P.lt[id] = +v.at; ch = true; }
+    for (const [id, v] of Object.entries(obj(x.open))) if (nw(v, r.open[id])) { r.open[id] = +v; rc = true; }
+    if (ch) wrj(PKEY, P);
+    if (rc) wrj(RKEY(), r);
+    if (ch || rc) carReadSoon();
+    return ch || rc;
+  }
+  /** Écoute commencée dans ce chapitre : -1 si non, sinon la part écoutée (0 à 1), ou null si on ne la connaît pas encore. */
+  const heardAt = (id, n) => { const k = id + "|" + n, i = P.pos[k] || 0, c = (P.pt[k] || {}).n || 0; return i > 0 ? (c ? Math.min(0.99, i / c) : null) : -1; };
+  const started = (id, n) => (P.pos[id + "|" + n] || 0) > 0;
+  /** Bouton d'écoute : « Reprendre l'écoute » si le chapitre a été commencé, sinon « Écouter ». */
+  const listenLbl = (id, n) => "🎧 " + t(started(id, n) ? "resListen" : "sumListen");
   /** Part lue du livre (0 à 1) : chapitres lus + avancée dans le chapitre en cours. */
   const bookPct = b => {
     const pr = P.books[b.id] || {}, r = rd(); if (!b.chapters.length) return 0;
@@ -497,7 +541,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
     await src.remove(userId(), b.id);
     try { const c = car(); if (c) c.removeBook(b.id); } catch { /* */ }
     delete P.books[b.id]; delete P.last[b.id];
-    for (const k of Object.keys(P.pos)) if (k.startsWith(b.id + "|")) delete P.pos[k];
+    for (const k of Object.keys(P.pos)) if (k.startsWith(b.id + "|")) { delete P.pos[k]; delete P.pt[k]; }
     for (const k of Object.keys(P.dirty)) if (k.startsWith(b.id + "|")) delete P.dirty[k];
     wrj(PKEY, P); wrj(DL + b.id, null);
     lib = null; mem.clear();
@@ -860,7 +904,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
     } catch (e) { console.warn("books sync", e); }
   }
   function forget() {
-    stop(); wrj(PKEY, null); P = { books: {}, last: {}, pos: {}, dirty: {} };
+    stop(); wrj(PKEY, null); P = { books: {}, last: {}, pos: {}, dirty: {}, pt: {}, lt: {} };
     try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith(DL)) localStorage.removeItem(k); } } catch { /* */ }
     lib = null; mem.clear(); full.clear();
   }
@@ -933,7 +977,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
           <div class="bk-now-prog"><div class="bar"><span style="width:${pctTxt(pb)}%"></span></div><span class="mono">${esc(t("pctBook", { p: pctTxt(pb) }))}</span></div>
           <p class="muted mono bk-now-left">${sp.f ? esc(t("pctCh", { p: pctTxt(sp.f) })) + " · " : ""}${left ? esc(t("leftCh", { m: left })) : ""}</p>
           <div class="row bk-now-acts"><a class="btn btn-primary" id="bk-now-go" href="${href(last)}/${n}">▶ ${esc(t("resumeB"))}</a>
-            ${tts.can ? `<button class="btn btn-ghost btn-sm" id="bk-now-listen" data-k="${esc(last.id)}|${n}">${esc(t("resListenB"))}</button>` : ""}
+            ${tts.can ? `<button class="btn btn-ghost btn-sm" id="bk-now-listen" data-k="${esc(last.id)}|${n}">${esc(listenLbl(last.id, n))}</button>` : ""}
             <a class="btn btn-ghost btn-sm" href="${href(last)}">☰ ${esc(t("toc"))}</a></div>
         </div></section>`;
     })();
@@ -1137,7 +1181,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
         <div class="sum-eta mono small" data-sum-eta="${esc(b.id)}">${esc(t("etaWait"))}</div>
         <div class="row sum-acts">
           <a class="btn btn-primary btn-sm" href="#/resumes/${enc}/${n}">📖 ${esc(t("sumCont"))} · ${esc(t("chapter"))} ${n}</a>
-          <button class="btn btn-ghost btn-sm" data-sum-listen="${esc(b.id)}|${n}">🎧 ${esc(t("sumListen"))} · ${esc(t("chapter"))} ${n}</button>
+          <button class="btn btn-ghost btn-sm" data-sum-listen="${esc(b.id)}|${n}">${esc(listenLbl(b.id, n))} · ${esc(t("chapter"))} ${n}</button>
         </div>
         <ol class="bk-toc sum-toc">${b.chapters.map(c => {
           const x = pr[c.n] || {}, f = (r.spot[b.id + "|" + c.n] || {}).f || 0;
@@ -1147,7 +1191,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
               <br>${etaSpan(b, c.n)}</span>
             <span class="sum-btns">
               <a class="btn btn-ghost btn-xs" href="#/resumes/${enc}/${c.n}" aria-label="${esc(t("sumRead"))} ${c.n}">📖 ${esc(t("sumRead"))}</a>
-              <button class="btn btn-ghost btn-xs" data-sum-listen="${esc(b.id)}|${c.n}" aria-label="${esc(t("sumListen"))} ${c.n}">🎧 ${esc(t("sumListen"))}</button>
+              <button class="btn btn-ghost btn-xs" data-sum-listen="${esc(b.id)}|${c.n}" aria-label="${esc(t(started(b.id, c.n) ? "resListen" : "sumListen"))} ${c.n}">${esc(listenLbl(b.id, c.n))}</button>
             </span></li>`;
         }).join("")}</ol>
       </details>`;
@@ -1171,7 +1215,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
           <span class="muted">${esc(pick(c, "title", ul))}</span>
           <span class="mono muted small">${esc(t("resAt", { n, p: pctTxt(f), w: ago(r.open[b.id]) }))}</span>
           <span class="bar sum-res-bar"><span style="width:${pctTxt(f)}%"></span></span></div></div>
-        <div class="row sum-res-b"><button class="btn btn-primary btn-sm" data-sum-listen="${esc(b.id)}|${n}">${esc(t("resListenB"))}</button>
+        <div class="row sum-res-b"><button class="btn btn-primary btn-sm" data-sum-listen="${esc(b.id)}|${n}">${esc(listenLbl(b.id, n))}</button>
           <a class="btn btn-ghost btn-sm" href="#/resumes/${enc}/${n}">${esc(t("resReadB"))}</a></div></div>`;
     }).filter(Boolean);
     root.innerHTML = `<div class="bk-sum">
@@ -1400,7 +1444,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
     const trOn = wantFr && canTr;
     const lang = trOn ? "fr" : u ? voiceOf(b) : (cLang() === "fr" && !ch.html_fr ? "en" : cLang());
     const prev = b.chapters[i - 1], next = b.chapters[i + 1];
-    P.last[b.id] = n; wrj(PKEY, P);
+    P.last[b.id] = n; P.lt[b.id] = Date.now(); wrj(PKEY, P);
     rd().open[b.id] = Date.now(); rSave(true);
     const r = rec(b.id, n), html = (!u && lang === "fr" && ch.html_fr) || ch.html_en || "";
     const notes = ch.notes && (ch.notes[lang] || ch.notes.en);
@@ -2213,7 +2257,10 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
     });
     if (!segs.length) return;
     const key = b.id + "|" + ch.n;
-    player = { segs, i: Math.min(P.pos[key] || 0, segs.length - 1), playing: false, token: 0, lang: speakLang, key };
+    // position venue d'un autre appareil ou d'une autre langue (nombre de phrases différent) : même endroit, en proportion
+    let i0 = P.pos[key] || 0; const pc = (P.pt[key] || {}).n;
+    if (i0 && pc && pc !== segs.length) i0 = Math.round(i0 * segs.length / pc);
+    player = { segs, i: Math.max(0, Math.min(i0, segs.length - 1)), playing: false, token: 0, lang: speakLang, key };
     const posEl = bar.querySelector("#bk-pl-pos"), main = bar.querySelector(".bk-pl-main");
     // temps estimé : mots lus à la vitesse de la voix (155 mots/min × vitesse) + pause entre les phrases
     const wAt = []; let wTot = 0;
@@ -2244,7 +2291,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
       if (m && carVoice) awakeWant = null;
       screenAwake(on && player.playing);
     };
-    const keep = () => { P.pos[key] = player.i; wrj(PKEY, P); carReadSoon(); };
+    const keep = () => { P.pos[key] = player.i; P.pt[key] = { at: Date.now(), n: segs.length }; wrj(PKEY, P); carReadSoon(); posSoon(); };
     /** Partie de l'écran où le texte est vraiment visible : sous la barre du haut et le lecteur, au-dessus de la progression et des onglets. */
     const band = () => {
       let top = 0, bottom = innerHeight;
@@ -2285,7 +2332,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
           if (g > 0 && !nat) setTimeout(() => { if (player && my === player.token) play(j + 1); }, g); else play(j + 1);
         }
         else {
-          player.playing = false; player.i = 0; P.pos[key] = 0; wrj(PKEY, P); onEnd();
+          player.playing = false; player.i = 0; P.pos[key] = 0; P.pt[key] = { at: Date.now(), n: segs.length }; wrj(PKEY, P); posSoon(true); onEnd();
           const nx = prefs.chain && nextOf(b, ch.n);
           if (!nx || !bar.isConnected) return paint();      // en arrière-plan : pas de saut de page vers le chapitre suivant
           try { sessionStorage.setItem("bk-auto", b.id + "|" + nx); } catch { /* */ }
@@ -2306,7 +2353,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
     };
     const carGap = g => { try { return !!(window.AndroidCar && typeof window.AndroidCar.sayGap === "function" && window.AndroidCar.sayGap(Math.round(g))); } catch { return false; } };
     const stopVoice = () => { tts.stop(); window.__carSaid = null; try { if (window.AndroidCar && window.AndroidCar.sayStop) window.AndroidCar.sayStop(); } catch { /* */ } };
-    const pause = () => { if (!player) return; player.token++; player.playing = false; stopVoice(); paint(); };
+    const pause = () => { if (!player) return; player.token++; player.playing = false; stopVoice(); paint(); posSoon(true); };
     window.__carSayErr = c => { pause(); toast(t("carSayErr", { c }), "err"); };
     // Téléphone branché sur Android Auto : Android Auto coupe le son du lecteur du téléphone ;
     // le son passe alors par le lecteur de la voiture, et le téléphone garde la main (texte, pause, phrases).
@@ -2579,7 +2626,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch })
     const r = rd(); r.arch = {}; (a.books || []).forEach(id => { r.arch[id] = 1; }); rSave(true);
     try { localStorage.setItem(SUM_ARCH, JSON.stringify(a.sum || [])); } catch { /* */ }
   }
-  return { archGet, archSet, offlineAll, offlineBooks, offlineForget, render, summaries, sumArchived: () => sumArch().map(k => ({ k, name: sumName(k) })), sumRestore: k => setSumArch(k, false), sync, forget, stop, leave, carSyncAll,
+  return { posGet, posSet, heardAt, archGet, archSet, offlineAll, offlineBooks, offlineForget, render, summaries, sumArchived: () => sumArch().map(k => ({ k, name: sumName(k) })), sumRestore: k => setSumArch(k, false), sync, forget, stop, leave, carSyncAll,
     // onglet Paramètres : mêmes préférences de lecture que le lecteur
     prefs: () => prefs, RATES: RATE_PRESETS, GAPS,
     setPref: (k, v) => { prefs[k] = k === "rate" ? clampRate(v) : k === "font" ? clampBf(v) : v; savePrefs(); }, BF_PRE,

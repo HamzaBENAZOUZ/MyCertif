@@ -1,9 +1,9 @@
 {
-  "versionCode": 75,
-  "versionName": "3.54",
+  "versionCode": 76,
+  "versionName": "3.55",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Lecture à voix haute des résumés : après un deux-points (« NLB : définition »), la voix marque maintenant une vraie pause au lieu d'enchaîner comme une seule phrase. Valable sur le téléphone, dans le lecteur des livres, les QCM et Android Auto.",
-    "en": "Read-aloud summaries: after a colon (“NLB: definition”), the voice now makes a real pause instead of running on as one sentence. Applies on the phone, in the book reader, quizzes and Android Auto."
+    "fr": "Reprise de l'écoute et de la lecture partout : le site reprend là où le téléphone (ou la voiture) s'est arrêté, et inversement, chaque cours et chaque chapitre gardant sa propre position. Les boutons affichent « Reprendre l'écoute » quand l'écoute du chapitre est commencée, sinon « Écouter ».",
+    "en": "Resume listening and reading everywhere: the website picks up where the phone (or car) stopped, and the other way round, each course and chapter keeping its own position. Buttons show “Resume listening” once a chapter has been started, otherwise “Listen”."
   }
 }
