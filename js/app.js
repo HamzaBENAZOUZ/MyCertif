@@ -16,11 +16,11 @@ const IN_APP = !!window.AndroidTTS;
 
 const CFG = window.SPLUNK_CONFIG || {};
 const PASS = CFG.PASS_MARK || 70;
-const DOMAIN_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 31, 32, 36, 37, 33, 34, 35];  // 1-8 : SPLK-1001, 11-20 : SPLK-1002, 31-32 : AWS SAA-C03 (parties I et II du livre), 36-37 : AWS questions extraites des livres (Clinton, Neal Davis), 33-35 : CEH (parties I à III)
-const dNum = d => (d === 36 || d === 37 ? "Q" + (d - 35) : d > 32 ? d - 32 : d > 30 ? d - 30 : d > 10 ? d - 10 : d);   // numéro de thème affiché
+const DOMAIN_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 31, 32, 36, 37, 33, 34, 35, 38, 39, 40];  // 1-8 : SPLK-1001, 11-20 : SPLK-1002, 31-32 : AWS SAA-C03 (parties I et II du livre), 36-37 : AWS questions extraites des livres (Clinton, Neal Davis), 33-35 : CEH (parties I à III), 38-40 : Databricks DEA (parties I à III)
+const dNum = d => (d === 36 || d === 37 ? "Q" + (d - 35) : d >= 38 ? d - 37 : d > 32 ? d - 32 : d > 30 ? d - 30 : d > 10 ? d - 10 : d);   // numéro de thème affiché
 /** Secondes par question à l'examen : SPLK = 60 questions en 60 minutes ; AWS SAA-C03 = 65 questions en 130 minutes ; CEH = 125 questions en 4 heures. */
-const secPerQ = sec => (sec === "ceh" ? 115 : sec === "aws" ? 120 : 60);
-const SECTIONS = ["guide", "practice", "aws", "ceh"];
+const secPerQ = sec => (sec === "ceh" ? 115 : sec === "aws" || sec === "dbx" ? 120 : 60);   // Databricks DEA : 45 questions en 90 minutes
+const SECTIONS = ["guide", "practice", "aws", "ceh", "dbx"];
 
 const app = document.getElementById("app");
 const state = {
@@ -224,8 +224,9 @@ const chById = id => state.chapters.find(c => c.id === id);
 
 // ---- Sections : « guide » = SPLK-1001 (modules Packt 1-9 + questions originales 11-18), « practice » = SPLK-1002 (101-110),
 //      « aws » = AWS Certified Solutions Architect – Associate (200 = test d'évaluation, 201-213 = chapitres 1 à 13),
-//      « ceh » = EC-Council Certified Ethical Hacker (300 = examen blanc du guide, 301-314 = chapitres 1 à 14)
-const secOf = chId => (chId >= 300 ? "ceh" : chId >= 200 ? "aws" : chId > 100 ? "practice" : "guide");
+//      « ceh » = EC-Council Certified Ethical Hacker (300 = examen blanc du guide, 301-314 = chapitres 1 à 14),
+//      « dbx » = Databricks Certified Data Engineer Associate (400 = examen blanc, 401-409 = chapitres du livre d'Alhussein)
+const secOf = chId => (chId >= 400 ? "dbx" : chId >= 300 ? "ceh" : chId >= 200 ? "aws" : chId > 100 ? "practice" : "guide");
 const secChapters = () => state.chapters.filter(c => secOf(c.id) === state.section);
 const secQuestions = () => state.questions.filter(q => secOf(q.chapter_id) === state.section);
 const hasSec = k => state.chapters.some(c => secOf(c.id) === k);
@@ -307,6 +308,8 @@ function posApply() {
 function rerenderArch() { if (state.view === "suivi") renderSuiviView(); else if (state.view === "exams") renderExamsView(); else rerender(); }
 /** Étiquette courte : MOD_07 (module Packt), PLUS_T3 (questions originales SPLK-1001, thème 3), T03 (SPLK-1002, thème 3). */
 function chLabel(id) {
+  if (id === 400) return "DBX_TEST";
+  if (id > 400) return `DBX_CH${pad(id - 400)}`;
   if (id === 300) return "CEH_TEST";
   if (id > 300) return `CEH_CH${pad(id - 300)}`;
   if (id === 200) return "AWS_TEST";
@@ -440,11 +443,13 @@ const CAR_CERT = {
   practice: { fr: "Splunk Core Power User (SPLK-1002)", en: "Splunk Core Power User (SPLK-1002)" },
   aws: { fr: "AWS Solutions Architect Associate (SAA-C03)", en: "AWS Solutions Architect Associate (SAA-C03)" },
   ceh: { fr: "Certified Ethical Hacker (CEH)", en: "Certified Ethical Hacker (CEH)" },
+  dbx: { fr: "Databricks Data Engineer Associate", en: "Databricks Data Engineer Associate" },
 };
 const CAR_PAUSE = "@pause:5000";        // temps pour réfléchir avant la réponse (lu par AutoService)
 /** Nom parlé d'un chapitre : « Chapitre 3 », « Module 7 », « Thème 2 », « Examen blanc ». */
 function carChLabel(id, fr) {
-  if (id === 300 || id === 200) return fr ? "Examen blanc" : "Practice exam";
+  if (id === 400 || id === 300 || id === 200) return fr ? "Examen blanc" : "Practice exam";
+  if (id > 400) return (fr ? "Chapitre " : "Chapter ") + (id - 400);
   if (id > 300) return (fr ? "Chapitre " : "Chapter ") + (id - 300);
   if (id > 240 && id < 300) return "Neal Davis, " + (fr ? "chapitre " : "chapter ") + (id - 240);
   if (id > 220 && id < 300) return "Clinton, " + (fr ? "chapitre " : "chapter ") + (id - 220);
@@ -1055,7 +1060,7 @@ function renderHome() {
   const testsBlock = tests.length ? `
     <section class="domain">
       <div class="domain-head"><h2><span class="mono accent">EXAM</span> ${esc(t("home.tests"))}</h2></div>
-      <p class="muted small">${esc(t(sec === "ceh" ? "home.testsDescCeh" : sec === "aws" ? "home.testsDescAws" : "home.testsDesc"))}</p>
+      <p class="muted small">${esc(t(sec === "dbx" ? "home.testsDescDbx" : sec === "ceh" ? "home.testsDescCeh" : sec === "aws" ? "home.testsDescAws" : "home.testsDesc"))}</p>
       <div class="chapter-grid">${tests.map(card).join("")}</div>
     </section>` : "";
   const secs = visibleSecs();
@@ -1065,8 +1070,8 @@ function renderHome() {
         <small class="mono">${state.questions.filter(q => secOf(q.chapter_id) === k).length}</small></button>`).join("")}
     </div>` : "";
 
-  const sizes = sec === "ceh" ? [20, 40, 60, 100, 125] : [20, 40, 60, 65, 100];
-  const defSize = sec === "ceh" ? 125 : sec === "guide" ? 60 : 65;   // SPLK-1001 : 60 ; SPLK-1002 et AWS SAA-C03 : 65 ; CEH : 125
+  const sizes = sec === "ceh" ? [20, 40, 60, 100, 125] : sec === "dbx" ? [15, 30, 45, 60, 100] : [20, 40, 60, 65, 100];
+  const defSize = sec === "ceh" ? 125 : sec === "dbx" ? 45 : sec === "guide" ? 60 : 65;   // SPLK-1001 : 60 ; SPLK-1002 et AWS SAA-C03 : 65 ; CEH : 125 ; Databricks DEA : 45
   const SEC_PER_Q = secPerQ(sec);
   const heroT = "MES CERTIFICATIONS";
   const kicker = `&gt; mes-certifications:~$ start --exam ${esc(t("sec." + sec)).replace(/ /g, "-")} --lang ${getLang()}`;
@@ -1075,8 +1080,8 @@ function renderHome() {
     <p class="mono kicker">${kicker}</p>
     <h1 class="glitch" data-text="${heroT}">${heroT}</h1>
     ${tabs}
-    ${sec === "aws" ? `<div class="hero-logos">${certLogo("saa", 72, "", false)}</div>` : ""}
-    <p class="muted">${esc(sec === "ceh" ? t("home.subCeh", { n: total, c: SC.length }) : sec === "aws" ? t("home.subAws", { n: total, c: SC.length }) : sec === "practice" ? t("home.subPractice", { n: total }) : t("home.sub", { n: total, c: SC.length }))}</p>
+    ${sec === "aws" ? `<div class="hero-logos">${certLogo("saa", 72, "", false)}</div>` : sec === "dbx" ? `<div class="hero-logos">${certLogo("dbx", 72, "", false)}</div>` : ""}
+    <p class="muted">${esc(sec === "dbx" ? t("home.subDbx", { n: total, c: SC.length }) : sec === "ceh" ? t("home.subCeh", { n: total, c: SC.length }) : sec === "aws" ? t("home.subAws", { n: total, c: SC.length }) : sec === "practice" ? t("home.subPractice", { n: total }) : t("home.sub", { n: total, c: SC.length }))}</p>
     <div class="stats">
       <div class="stat"><span class="stat-val mono">${seen}<small>/${total}</small></span><span class="stat-lbl">${esc(t("home.seen"))}</span></div>
       <div class="stat"><span class="stat-val mono">${seen ? pct(ok, seen) : 0}<small>%</small></span><span class="stat-lbl">${esc(t("home.rate"))}</span></div>

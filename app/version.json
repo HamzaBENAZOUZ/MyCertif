@@ -1,9 +1,9 @@
 {
-  "versionCode": 76,
-  "versionName": "3.55",
+  "versionCode": 77,
+  "versionName": "3.56",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Reprise de l'écoute et de la lecture partout : le site reprend là où le téléphone (ou la voiture) s'est arrêté, et inversement, chaque cours et chaque chapitre gardant sa propre position. Les boutons affichent « Reprendre l'écoute » quand l'écoute du chapitre est commencée, sinon « Écouter ».",
-    "en": "Resume listening and reading everywhere: the website picks up where the phone (or car) stopped, and the other way round, each course and chapter keeping its own position. Buttons show “Resume listening” once a chapter has been started, otherwise “Listen”."
+    "fr": "Nouvelle formation Databricks Certified Data Engineer Associate, avec son logo : un examen blanc de 45 questions selon le guide d'examen 2026 et 88 questions de révision sur les 9 chapitres du guide de Derar Alhussein, en français et en anglais. Dans Résumé, un résumé très détaillé en français (environ 42 000 mots) avec les astuces, les pièges et une fiche « À mémoriser pour l'examen ». La fiche officielle de l'examen est dans Examens.",
+    "en": "New Databricks Certified Data Engineer Associate course, with its logo: a 45-question practice exam following the 2026 exam guide and 88 review questions across the 9 chapters of Derar Alhussein's study guide, in French and English. In Summary, a very detailed French summary (about 42,000 words) with tips, traps and an exam cheat sheet. The official exam sheet is in Exams."
   }
 }

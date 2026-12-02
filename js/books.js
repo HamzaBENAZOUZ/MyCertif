@@ -1152,6 +1152,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     { k: "aws-sec", fr: "AWS Security Specialty (SCS-C03)", en: "AWS Security Specialty (SCS-C03)", ids: ["aws-scs-munoz", "aws-scs-express"] },
     { k: "splunk", fr: "Splunk (SPLK-1001 / SPLK-1002)", en: "Splunk (SPLK-1001 / SPLK-1002)", ids: ["splunk-core-companion", "mastering-splunk"] },
     { k: "ceh", fr: "Certified Ethical Hacker (CEH)", en: "Certified Ethical Hacker (CEH)", ids: ["ceh-walker"] },
+    { k: "dbx", fr: "Databricks Data Engineer Associate", en: "Databricks Data Engineer Associate", ids: ["databricks-dea-alhussein"] },
   ];
   // cours archivés de l'onglet Résumé (sur cet appareil) : masqués, rien n'est supprimé ; désarchivage dans Paramètres
   const SUM_ARCH = "mycertif-sum-arch";
