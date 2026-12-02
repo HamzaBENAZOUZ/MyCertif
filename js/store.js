@@ -8,7 +8,8 @@ const DOMAIN_OF = {1:1,2:1,3:2,4:3,5:4,6:5,7:6,8:7,9:8,     // modules du cours 
   201:31,202:31,203:31,204:31,205:31,206:31,207:31,208:31,209:31,210:32,211:32,212:32,213:32,  // AWS SAA-C03 : parties I et II (200 = test d'évaluation)
   221:36,222:36,223:36,224:36,225:36,226:36,227:36,228:36,229:36,230:36,231:36,232:36,233:36,   // AWS : questions de fin de chapitre du livre Clinton
   241:37,242:37,243:37,244:37,245:37,246:37,247:37,248:37,249:37,250:37,   // AWS : quiz du livre Neal Davis
-  301:33,302:33,303:33,304:33,305:33,306:34,307:34,308:34,309:34,310:34,311:35,312:35,313:35,314:35};  // CEH : parties I à III (300 = examen blanc)
+  301:33,302:33,303:33,304:33,305:33,306:34,307:34,308:34,309:34,310:34,311:35,312:35,313:35,314:35,  // CEH : parties I à III (300 = examen blanc)
+  401:38,402:38,403:38,404:39,405:39,406:40,407:40,408:40,409:40};  // Databricks DEA : parties I à III (400 = examen blanc)
 
 // Copie locale des quiz sauvegardés et des marques : ces fonctions marchent même si les tables
 // saved_quizzes (v4) ou flags (v6) n'ont pas encore été créées dans Supabase, ou sans réseau.

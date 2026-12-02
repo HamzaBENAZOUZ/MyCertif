@@ -1,12 +1,12 @@
 // Onglet « Examens » (route #/exams, #/exams/<section>) : fiche officielle de chaque examen — durée, coût,
 // nombre de questions, score, lieu de passage, langues, validité, rattrapage, inscription.
-// Données statiques vérifiées sur les sites officiels Splunk, Pearson VUE et AWS le 21/11/2026, EC-Council (CEH) le 22/11/2026 (voir SOURCES).
+// Données statiques vérifiées sur les sites officiels Splunk, Pearson VUE et AWS le 21/11/2026, EC-Council (CEH) le 22/11/2026, Databricks (guide d'examen 2026) le 02/12/2026 (voir SOURCES).
 
 import { certLogo } from "./cert-logos.js";
 
 const CHECKED = "2026-11-21";
 
-/** sec = section de l'appli (guide = SPLK-1001, practice = SPLK-1002, aws = SAA-C03, ceh = CEH 312-50) ; admin n'a pas encore d'onglet. */
+/** sec = section de l'appli (guide = SPLK-1001, practice = SPLK-1002, aws = SAA-C03, ceh = CEH 312-50, dbx = Databricks Data Engineer Associate) ; admin n'a pas encore d'onglet. */
 const EXAMS = [
   {
     id: "guide", code: "SPLK-1001", name: "Splunk Core Certified User", vendor: "splunk",
@@ -192,6 +192,46 @@ const EXAMS = [
       tip: "Before booking: get your eligibility approved (official training or experience application), then buy the voucher.",
     },
   },
+  {
+    id: "dbx", code: "Data Engineer Associate", name: "Databricks Certified Data Engineer Associate", vendor: "databricks",
+    quick: { min: 90, q: 45, price: "200 $", pass: null },
+    fr: {
+      lead: "45 QCM notés en 90 minutes, 200 $, sans prérequis. Guide d'examen 2026 : 7 domaines centrés sur Lakeflow, Unity Catalog et le CI/CD.",
+      rows: [
+        ["Durée", "90 minutes"],
+        ["Questions", "45 questions notées à choix multiples, plus jusqu'à 10 questions non notées (non signalées)"],
+        ["Coût", "200 $ par tentative (hors taxes), chaque nouvelle tentative est payante"],
+        ["Score de réussite", "Non publié dans le guide 2026 (visez au moins 75 à 80 % aux examens blancs)"],
+        ["Langues", "Anglais, japonais, portugais (Brésil) et coréen (pas de français)"],
+        ["Lieu", "En ligne avec surveillance à distance (webcam, micro, navigateur sécurisé) ou en centre de test"],
+        ["Prérequis", "Aucun ; 6 mois d'expérience pratique de Databricks recommandés"],
+        ["Rattrapage", "14 jours d'attente entre deux tentatives"],
+        ["Validité", "2 ans ; recertification en repassant l'examen en vigueur"],
+        ["Documents", "Aucune aide autorisée"],
+      ],
+      topics: [["Data Transformation and Modeling", 22], ["Data Ingestion and Loading", 21], ["Working with Lakeflow Jobs", 16], ["Governance and Security", 15],
+        ["Implementing CI/CD", 10], ["Troubleshooting, Monitoring, and Optimization", 10], ["Databricks Intelligence Platform", 6]],
+      tip: "Ingestion et transformation pèsent 43 % de la note. Le livre décrit l'ancienne version : travaille aussi les thèmes 2026 (bundles, Lakeflow Jobs, dépannage, ABAC) du chapitre 9 du résumé.",
+    },
+    en: {
+      lead: "45 scored multiple-choice questions in 90 minutes, $200, no prerequisite. 2026 exam guide: 7 domains centered on Lakeflow, Unity Catalog and CI/CD.",
+      rows: [
+        ["Duration", "90 minutes"],
+        ["Questions", "45 scored multiple-choice questions, plus up to 10 unscored questions (not flagged)"],
+        ["Cost", "$200 per attempt (plus tax), each retake is paid"],
+        ["Passing score", "Not published in the 2026 guide (aim for at least 75–80% on practice exams)"],
+        ["Languages", "English, Japanese, Brazilian Portuguese and Korean (no French)"],
+        ["Where", "Online with remote proctoring (webcam, microphone, secure browser) or at a test center"],
+        ["Prerequisite", "None; 6 months of hands-on Databricks experience recommended"],
+        ["Retake", "14-day wait between attempts"],
+        ["Validity", "2 years; recertify by passing the current exam"],
+        ["Aids", "None allowed"],
+      ],
+      topics: [["Data Transformation and Modeling", 22], ["Data Ingestion and Loading", 21], ["Working with Lakeflow Jobs", 16], ["Governance and Security", 15],
+        ["Implementing CI/CD", 10], ["Troubleshooting, Monitoring, and Optimization", 10], ["Databricks Intelligence Platform", 6]],
+      tip: "Ingestion and transformation make up 43% of the score. The book covers the older version: also study the 2026 topics (bundles, Lakeflow Jobs, troubleshooting, ABAC) in chapter 9 of the summary.",
+    },
+  },
 ];
 
 const PRACTICAL = {
@@ -257,6 +297,8 @@ const SOURCES = [
   ["EC-Council – Certified Ethical Hacker", "https://cert.eccouncil.org/?p=60"],
   ["EC-Council – exam retake policy", "https://cert.eccouncil.org/exam-retake-policy.html"],
   ["EC-Council – continuing education fees", "https://cert.eccouncil.org/continuing-education-fees.html"],
+  ["Databricks Certified Data Engineer Associate", "https://www.databricks.com/learn/certification/data-engineer-associate"],
+  ["Databricks – certification FAQ", "https://www.databricks.com/learn/certification/faq"],
 ];
 
 const TX = {
