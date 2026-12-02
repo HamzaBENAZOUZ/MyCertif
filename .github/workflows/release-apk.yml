@@ -1,0 +1,61 @@
+# Publie une GitHub Release « vX.Y » avec l'APK à chaque nouvelle version,
+# pour qu'Obtainium (et tout gestionnaire d'APK) détecte les mises à jour.
+# Le lien stable app/MyCertif.apk sur main reste inchangé.
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/version.json
+      - app/MyCertif.apk
+      - .github/workflows/release-apk.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lire la version
+        id: v
+        run: |
+          name=$(jq -r .versionName app/version.json)
+          code=$(jq -r .versionCode app/version.json)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "tag=v$name" >> "$GITHUB_OUTPUT"
+          {
+            jq -r '.notes.fr // empty' app/version.json
+            echo
+            echo "---"
+            echo
+            jq -r '.notes.en // empty' app/version.json
+            echo
+            echo "versionName $name · versionCode $code"
+          } > notes.md
+
+      - name: Publier la release (si absente)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+          NAME: ${{ steps.v.outputs.name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "La release $TAG existe déjà, rien à faire."
+            exit 0
+          fi
+          cp app/MyCertif.apk "MyCertif-$NAME.apk"
+          gh release create "$TAG" "MyCertif-$NAME.apk" \
+            --title "MyCertif $NAME" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA" \
+            --latest
