@@ -3,6 +3,7 @@ import { t, getLang, setLang, locale } from "./i18n.js";
 import { offlineEnabled, registerSW, unregisterSW, autonomous, setAutonomous } from "./offline.js";
 import { createSuivi } from "./suivi.js";
 import { createAwsPlan } from "./aws-plan.js";
+import { createDbxPlan } from "./dbx-plan.js";
 import { createBooks } from "./books.js";
 import { initTV } from "./tv.js";
 import { initCast, isCastTv, renderTvHome } from "./cast.js";
@@ -375,7 +376,7 @@ function rerender() {
 // ------------------------------------------------------------------ onglet Suivi (planning de formation)
 function suivi() {
   if (!state.suivi) state.suivi = createSuivi({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id,
-    onPulled: () => { if (state.aws) { state.aws.reload(); } archApply(); posApply(); } });
+    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); archApply(); posApply(); } });
   return state.suivi;
 }
 // Cursus AWS (SAA-C03 puis SCS-C03) : planning calculé, données dans la même ligne Supabase que le suivi Splunk
@@ -392,13 +393,27 @@ function awsPlan() {
     } });
   return state.aws;
 }
+// Cursus Databricks Data Engineer Associate : même principe, clé « dbx » de la ligne Supabase
+function dbxPlan() {
+  if (!state.dbx) state.dbx = createDbxPlan({ getLang, esc, toast,
+    getData: () => suivi().getExt("dbx"), setData: v => suivi().setExt("dbx", v), statusOf: () => suivi().statusOf(),
+    heardAt: (id, n) => books().heardAt(id, n),
+    chapterBest: id => (state.questions.some(q => q.chapter_id === id) ? chapterStats(id).best : -1),
+    startChapter: id => {
+      const qs = state.questions.filter(q => q.chapter_id === id);
+      if (!qs.length) return toast(getLang() === "fr" ? "Chapitre introuvable (onglet Databricks archivé ou pas encore chargé ?)" : "Chapter not found (Databricks tab archived or not loaded yet?)", "warn");
+      if (id === 400) startQuiz({ mode: "exam", chapter_id: id, lab: { k: "test", id }, questions: qs, feedback: false, timed: qs.length * secPerQ("dbx") });
+      else startQuiz({ mode: "chapter", chapter_id: id, lab: { k: "chapter", id }, questions: shuffle(qs), feedback: true });
+    } });
+  return state.dbx;
+}
 const CURSUS_KEY = "mycertif-cursus", CURSUS_ARCH = "mycertif-cursus-arch";
-const CURSUS = { aws: "AWS · SAA → SCS", splunk: "Splunk · 1001 → 1003" };
+const CURSUS = { aws: "AWS · SAA → SCS", dbx: "Databricks · DEA", splunk: "Splunk · 1001 → 1003" };
 // parcours archivés (sur cet appareil) : masqués du Suivi, rien n'est supprimé ; désarchivage en bas de l'onglet
 const cursusArch = () => { try { const a = JSON.parse(localStorage.getItem(CURSUS_ARCH) || "[]"); return Array.isArray(a) ? a.filter(k => k in CURSUS) : []; } catch { return []; } };
 const setCursusArch = (k, on) => { const a = new Set(cursusArch()); if (on) a.add(k); else a.delete(k); try { localStorage.setItem(CURSUS_ARCH, JSON.stringify([...a])); } catch { /* */ } archPush(); };
 const curCursus = () => {
-  let c = "aws"; try { c = localStorage.getItem(CURSUS_KEY) === "splunk" ? "splunk" : "aws"; } catch { /* */ }
+  let c = "aws"; try { const k = localStorage.getItem(CURSUS_KEY); c = k in CURSUS ? k : "aws"; } catch { /* */ }
   const vis = Object.keys(CURSUS).filter(k => !cursusArch().includes(k));
   return vis.includes(c) ? c : vis[0] || null;
 };
@@ -426,9 +441,10 @@ function renderSuiviView() {
     toast(fr ? `« ${CURSUS[k]} » est de retour dans le Suivi.` : `“${CURSUS[k]}” is back in the Tracker.`, "ok"); renderSuiviView();
   }));
   const body = app.querySelector("#cursus-body");
-  if (cur === "aws") { suivi().detach(); awsPlan().render(body); }
-  else if (cur === "splunk") { if (state.aws) state.aws.detach(); suivi().render(body); }
-  else { suivi().detach(); if (state.aws) state.aws.detach(); }
+  suivi().detach(); if (state.aws) state.aws.detach(); if (state.dbx) state.dbx.detach();
+  if (cur === "aws") awsPlan().render(body);
+  else if (cur === "dbx") dbxPlan().render(body);
+  else if (cur === "splunk") suivi().render(body);
 }
 // ------------------------------------------------------------------ onglet Books (livres : lecture, audio, quiz)
 function books() {
@@ -662,7 +678,7 @@ async function boot() {
   document.getElementById("btn-logout").addEventListener("click", async () => {
     stopTimer(); await state.store.signOut(); if (state.books) state.books.offlineForget(); unregisterSW(); state.session = null; state.chapters = [];
     if (state.suivi) { state.suivi.forget(); state.suivi = null; }
-    state.aws = null;   // le suivi d'un compte ne reste pas sur l'appareil
+    state.aws = null; state.dbx = null;   // le suivi d'un compte ne reste pas sur l'appareil
     if (state.books) { state.books.forget(); state.books = null; }
     renderLogin(); paintNav();
   });
