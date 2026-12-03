@@ -1,9 +1,9 @@
 {
-  "versionCode": 79,
-  "versionName": "3.58",
+  "versionCode": 80,
+  "versionName": "3.59",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "La langue de l'interface (FR/EN) est maintenant enregistrée dans le compte : choisie sur un appareil, elle s'applique sur le site, le téléphone et la tablette.",
-    "en": "The interface language (FR/EN) is now saved in the account: chosen on one device, it applies on the website, phone and tablet."
+    "fr": "Databricks : le résumé est beaucoup plus complet (environ 57 000 mots, plus de 6 h d'écoute) et le planning Suivi tient compte de ses nouvelles durées d'écoute et de lecture.",
+    "en": "Databricks: the summary is much more complete (about 57,000 words, over 6 h of listening) and the Suivi planning uses its new listening and reading times."
   }
 }
