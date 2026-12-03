@@ -1,9 +1,9 @@
 {
-  "versionCode": 78,
-  "versionName": "3.57",
+  "versionCode": 79,
+  "versionName": "3.58",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Suivi : nouveau parcours « Databricks · DEA ». Le planning est calculé à partir des 63 vidéos du cours Udemy (6 h 04), avec autant de labs que de vidéo dans Databricks Free Edition, les résumés et QCM MyCertif après chaque bloc, l'examen blanc MyCertif puis les 4 Practice Exams Udemy (55 questions), les révisions, la veille et l'examen. Rythme, jours, date de début et écoute du résumé 40 min par jour se règlent comme pour AWS.",
-    "en": "Tracker: new “Databricks · DEA” path. The schedule is computed from the 63 videos of the Udemy course (6 h 04), with as much lab time as video in Databricks Free Edition, the MyCertif summaries and quizzes after each block, the MyCertif practice exam then the 4 Udemy Practice Exams (55 questions), reviews, the day before and the exam. Pace, days, start date and 40 min a day of summary listening are set as for AWS."
+    "fr": "La langue de l'interface (FR/EN) est maintenant enregistrée dans le compte : choisie sur un appareil, elle s'applique sur le site, le téléphone et la tablette.",
+    "en": "The interface language (FR/EN) is now saved in the account: chosen on one device, it applies on the website, phone and tablet."
   }
 }

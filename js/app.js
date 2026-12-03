@@ -242,6 +242,12 @@ function setArchived(k, on) {
   try { localStorage.setItem(ARCH_KEY, JSON.stringify([...a])); } catch { /* ignore */ }
   archPush();
 }
+// ---- Langue de l'interface gardée dans le compte (clé « lang » de la ligne du Suivi) : choisie sur un appareil, appliquée sur les autres
+function langPush() { if (state.session) suivi().setExt("lang", getLang()); }
+function langApply() {
+  const l = suivi().getExt("lang");
+  if ((l === "fr" || l === "en") && l !== getLang()) { setLang(l); applyStaticTexts(); rerender(); renderUpdate(); paintNav(); }
+}
 // ---- Archives de toute l'appli (certifications, parcours du Suivi, cours de Résumé, livres de Books) gardées dans le compte :
 // même ligne Supabase que le Suivi (clé « arch »), donc synchronisées entre le téléphone, la tablette et le site.
 const ARCH_SYNCED = "mycertif-arch-synced";
@@ -376,7 +382,7 @@ function rerender() {
 // ------------------------------------------------------------------ onglet Suivi (planning de formation)
 function suivi() {
   if (!state.suivi) state.suivi = createSuivi({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id,
-    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); archApply(); posApply(); } });
+    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); archApply(); posApply(); langApply(); } });
   return state.suivi;
 }
 // Cursus AWS (SAA-C03 puis SCS-C03) : planning calculé, données dans la même ligne Supabase que le suivi Splunk
@@ -524,7 +530,7 @@ function renderSettingsView() {
         return on ? t("off.status", { n: i.n, d: i.at ? fmtDate(i.at) : "?" }) + (b ? " " + t("off.booksSt", { b: b.books, n: b.total }) : " " + t("off.booksNo")) : t("off.desc"); },
       offline: () => !!state.store.offline,
       run: async btn => { await downloadAll(btn); renderSettingsView(); } } : null,
-    setLang: l => { setLang(l); applyStaticTexts(); renderSettingsView(); renderUpdate(); paintNav(); },
+    setLang: l => { setLang(l); langPush(); applyStaticTexts(); renderSettingsView(); renderUpdate(); paintNav(); },
     theme: currentTheme, setTheme, checkUpdate: async () => { try { localStorage.removeItem(UPD_KEY); } catch {} await checkUpdate(); return !!(updInfo && updInfo.versionCode > APP_VC); } });
 }
 function renderExamsView() {
@@ -663,7 +669,7 @@ async function boot() {
   showVersion();
   setTheme(currentTheme());
   document.getElementById("btn-theme").addEventListener("click", () => setTheme(currentTheme() === "light" ? "dark" : "light"));
-  document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { setLang(b.dataset.lang); rerender(); renderUpdate(); paintNav(); }));
+  document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { setLang(b.dataset.lang); langPush(); rerender(); renderUpdate(); paintNav(); }));
   applyStaticTexts();
 
   const configured = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);

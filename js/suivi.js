@@ -107,6 +107,7 @@ export function normalize(s) {
   if (typeof s.rate === "number" && isFinite(s.rate) && s.rate >= 0) out.rate = s.rate;
   if (s.aws && typeof s.aws === "object" && !Array.isArray(s.aws)) out.aws = s.aws;   // cursus AWS (js/aws-plan.js), même ligne Supabase
   if (s.dbx && typeof s.dbx === "object" && !Array.isArray(s.dbx)) out.dbx = s.dbx;   // cursus Databricks (js/dbx-plan.js), même ligne Supabase
+  if (s.lang === "fr" || s.lang === "en") out.lang = s.lang;   // langue de l'interface du compte (app.js langApply)
   if (s.arch && typeof s.arch === "object" && !Array.isArray(s.arch)) out.arch = s.arch;   // archives de toute l'appli (app.js), synchronisées
   if (s.pos && typeof s.pos === "object" && !Array.isArray(s.pos)) out.pos = s.pos;      // reprise de l'écoute / de la lecture par chapitre (app.js)
   return out;
