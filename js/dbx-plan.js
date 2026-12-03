@@ -32,7 +32,7 @@ const BK_T = [["Premiers pas avec Databricks", "Getting Started with Databricks"
   ["Traiter les données incrémentales", "Processing Incremental Data"], ["Construire des pipelines de production", "Building Production Pipelines"],
   ["Explorer Databricks SQL", "Exploring Databricks SQL"], ["Mettre en œuvre la gouvernance des données", "Implementing Data Governance"],
   ["La certification et le guide d'examen 2026", "Certification overview and 2026 exam guide"], ["À mémoriser pour l'examen", "Exam cheat sheet"]];
-const LW = [5222, 3706, 2903, 3654, 4227, 4457, 2122, 3765, 3618, 3592];
+const LW = [8306, 5821, 4837, 5399, 6033, 6241, 3536, 5488, 5487, 5745];
 // QCM MyCertif : chapitre 401-409 (409 = thèmes 2026 : CI/CD, jobs, dépannage)
 const QCM_T = { 409: ["Thèmes 2026 : CI/CD, jobs et dépannage", "2026 topics: CI/CD, jobs and troubleshooting"] };
 // Blocs de cours (n° des sessions Udemy, de 1 à 63), puis le résumé + QCM MyCertif qui consolide le bloc. Une séance = vidéo v min puis labs v min.
