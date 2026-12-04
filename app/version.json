@@ -1,9 +1,9 @@
 {
-  "versionCode": 82,
-  "versionName": "3.61",
+  "versionCode": 83,
+  "versionName": "3.62",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos YouTube référencées : ajoute un lien YouTube (titre, début) dans un chapitre de résumé, une séance du Suivi (bouton 🎬) ou un projet. La vidéo se lit dans l'appli avec le lecteur YouTube officiel, ou s'ouvre dans l'appli de ton choix (« Ouvrir dans une appli »). Page « Mes vidéos » dans Paramètres et Projets.",
-    "en": "Referenced YouTube videos: add a YouTube link (title, start) to a summary chapter, a Suivi session (🎬 button) or a project. Videos play in the app with the official YouTube player, or open in the app of your choice (“Open in an app”). “My videos” page in Settings and Projects."
+    "fr": "Le bouton 📲 des vidéos ouvre maintenant directement LibreTube (s'il est installé), sinon Android propose les applis possibles. Choix de l'appli (LibreTube, YouTube, choisir à chaque fois, autre appli) dans Paramètres > Vidéos.",
+    "en": "The 📲 video button now opens LibreTube directly (when installed), otherwise Android lists the possible apps. Pick the app (LibreTube, YouTube, ask every time, other app) in Settings > Videos."
   }
 }
