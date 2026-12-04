@@ -1471,3 +1471,9 @@ code { font-family: var(--mono); font-size: .9em; }
 .vd-ghead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .vd-q { margin-top: 8px; }
 @media (max-width: 640px) { .sv-sess > .vd-slot { grid-column: 2 / -1; } }
+/* Lecteur intégré dans l'appli Android : un parent avec backdrop-filter / filter fige l'image de la vidéo
+   (le son continue). Pendant la lecture, ces effets sont retirés autour du lecteur. */
+:where(*):has(.vd-frame.on) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; filter: none !important; }
+.vd-frame.on, .vd-frame.on iframe { transform: none; }
+.panel:has(.vd-frame.on) { background: var(--panel-solid); }
+body:has(.vd-frame.on)::before, body:has(.vd-frame.on)::after, body:has(.vd-frame.on) #matrix { display: none; }
