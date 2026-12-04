@@ -199,6 +199,8 @@ async function share(v) {
   try { await navigator.clipboard.writeText(url); ctx.toast(t("copied"), "ok"); } catch { window.prompt("URL", url); }
 }
 function play(btn, v) {
+  // appli Android 3.64+ : écran vidéo de MyCertif (le lecteur intégré à la page y restait figé)
+  try { if (window.AndroidVideo && window.AndroidVideo.play) { window.AndroidVideo.play(v.y, v.s || 0, v.t || ""); return; } } catch { /* */ }
   const frame = btn.closest(".vd-frame");
   frame.innerHTML = `<iframe src="${embedUrl(v)}" title="${esc(v.t || "YouTube")}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
     allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
