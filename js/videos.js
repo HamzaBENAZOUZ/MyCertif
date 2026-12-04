@@ -176,10 +176,19 @@ export const VIDEO_APPS = [
 /** Réglage : "libretube" (par défaut), "youtube", "ask" ou un identifiant d'appli Android (ex. com.exemple.video). */
 export function videoApp() { try { return localStorage.getItem(APP_KEY) || "libretube"; } catch { return "libretube"; } }
 export function setVideoApp(v) { try { localStorage.setItem(APP_KEY, String(v || "libretube").trim()); } catch { /* */ } refresh(); }
-const appPkgs = () => { const a = videoApp(), x = VIDEO_APPS.find(o => o.k === a); return x ? x.pk : /^[a-zA-Z][\w.]+$/.test(a) ? [a] : []; };
-const appName = () => { const a = videoApp(), x = VIDEO_APPS.find(o => o.k === a); return x ? (x.k === "ask" ? "" : x.fr) : a.split(".").pop(); };
+const appPkgs = () => {
+  const a = videoApp(), x = VIDEO_APPS.find(o => o.k === a);
+  if (!x) return /^[a-zA-Z][\w.]+$/.test(a) ? [a] : [];
+  // LibreTube installé sous un autre identifiant (fork) : repéré par son nom dans la liste des applis vidéo
+  if (a === "libretube") return [...x.pk, ...(detectedApps() || []).filter(o => /libre\s*tube/i.test(o.l) || /libretube/i.test(o.p)).map(o => o.p)];
+  return x.pk;
+};
+const appName = () => { const a = videoApp(), x = VIDEO_APPS.find(o => o.k === a); if (x) return x.k === "ask" ? "" : x.fr;
+  const d = (detectedApps() || []).find(o => o.p === a); return d ? d.l : a.split(".").pop(); };
 /** Vrai si l'appli Android peut viser une appli précise (APK 3.62+). */
 export const canPickApp = () => !!(window.AndroidVideo && window.AndroidVideo.openWith);
+/** Applis de l'appareil qui ouvrent les liens YouTube (APK 3.65+) : [{ p: identifiant, l: nom }]. */
+export function detectedApps() { try { return window.AndroidVideo && window.AndroidVideo.apps ? JSON.parse(window.AndroidVideo.apps()) || [] : null; } catch { return null; } }
 export function appInstalled(pk) { try { return !!(window.AndroidVideo && window.AndroidVideo.has && window.AndroidVideo.has(pk)); } catch { return false; } }
 const openLabel = () => { const n = appName(); return n && canPickApp() ? (ctx.getLang && ctx.getLang() === "en" ? "Open in " : "Ouvrir dans ") + n : t("open"); };
 
@@ -271,6 +280,8 @@ function scan() { const sl = document.querySelectorAll(".vd-slot:not([data-vd-on
 let scheduled = false;
 export function initVideos(c) {
   ctx = c;
+  // compte rendu de l'appli Android après « Ouvrir dans … »
+  window.__vdOpened = (pk, how) => { if (how === "chooser" && pk) ctx.toast((ctx.getLang && ctx.getLang() === "en" ? "App not found on this device: " : "Appli introuvable sur cet appareil : ") + pk + (ctx.getLang && ctx.getLang() === "en" ? ". Pick it in Settings > Videos." : ". Choisis-la dans Paramètres > Vidéos."), "err"); };
   document.addEventListener("click", onClick, true);
   document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("form[data-vd-form]"); if (f) { e.preventDefault(); submit(f); } }, true);
   new MutationObserver(() => { if (scheduled) return; scheduled = true; queueMicrotask(() => { scheduled = false; scan(); }); })

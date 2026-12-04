@@ -1,9 +1,9 @@
 {
-  "versionCode": 85,
-  "versionName": "3.64",
+  "versionCode": 86,
+  "versionName": "3.65",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos : la lecture se fait maintenant dans un écran vidéo de MyCertif (lecteur YouTube officiel, plein écran possible, bouton Retour), pour corriger l'image figée.",
-    "en": "Videos now play in a MyCertif video screen (official YouTube player, fullscreen available, Back button) to fix the frozen picture."
+    "fr": "Vidéos : « Ouvrir dans LibreTube » cible l'appli de façon explicite (ouverture ou partage du lien) et Paramètres > Vidéos liste les applis vidéo trouvées sur l'appareil pour choisir la bonne.",
+    "en": "Videos: “Open in LibreTube” targets the app explicitly (open or share the link), and Settings > Videos lists the video apps found on the device so you can pick the right one."
   }
 }
