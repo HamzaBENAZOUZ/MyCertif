@@ -1,3 +1,4 @@
+import { VIDEO_APPS, videoApp, setVideoApp, canPickApp, appInstalled } from "./videos.js";
 // Onglet « Paramètres » : voix (téléphone ou voix naturelle téléchargée), lecture à voix haute, mode express,
 // affichage et application. Les réglages de lecture sont ceux de l'onglet Books (mêmes préférences).
 // Voix naturelles : pont AndroidVoice de l'appli (NeuralVoice.java), fichiers sur la branche « voix » du dépôt.
@@ -178,6 +179,13 @@ export function renderSettings(ctx) {
         <h3 class="mono">🎬 ${esc(fr() ? "VIDÉOS" : "VIDEOS")}</h3>
         <p class="muted">${esc(fr() ? "Les vidéos YouTube que tu as référencées dans les résumés, le Suivi et les projets (bouton 🎬)." : "The YouTube videos you referenced in summaries, Suivi and projects (🎬 button).")}</p>
         <a class="btn btn-ghost btn-sm" href="#/videos">🎬 ${esc(fr() ? "Mes vidéos" : "My videos")}</a>
+        ${(() => { const cur = videoApp(), known = VIDEO_APPS.some(o => o.k === cur), lt = appInstalled("com.github.libretube") || appInstalled("com.github.libretube.debug");
+          return `<div class="set-row"><span>${esc(fr() ? "Ouvrir les vidéos dans" : "Open videos in")}</span>${seg("vapp", [...VIDEO_APPS.map(o => [o.k, fr() ? o.fr : o.en]), ["other", fr() ? "Autre appli" : "Other app"]], known ? cur : "other")}</div>
+          <div class="set-row" id="set-vapp-other" ${known ? "hidden" : ""}><span>${esc(fr() ? "Identifiant de l'appli Android" : "Android app id")}</span><input type="text" id="set-vapp-pk" class="vd-q" style="max-width:280px" placeholder="com.exemple.video" value="${known ? "" : esc(cur)}"></div>
+          <p class="muted small">${esc(!inApp ? (fr() ? "Ce réglage sert dans l'appli Android." : "This setting is used in the Android app.")
+            : !canPickApp() ? (fr() ? "Mets l'appli à jour (3.62 ou plus) pour ouvrir directement l'appli choisie." : "Update the app (3.62 or later) to open the chosen app directly.")
+            : (lt ? (fr() ? "LibreTube est installé sur cet appareil. " : "LibreTube is installed on this device. ") : (fr() ? "LibreTube n'est pas détecté sur cet appareil. " : "LibreTube is not detected on this device. "))
+              + (fr() ? "Si l'appli choisie n'est pas installée, Android propose les applis possibles. Réglage propre à cet appareil." : "If the chosen app is not installed, Android lists the possible apps. Setting kept on this device."))}</p>`; })()}
       </section>
 
       <section class="panel set-sec">
@@ -199,6 +207,13 @@ export function renderSettings(ctx) {
 
   const sample = lang => (lang === "fr" ? TX[L].sample : TX[L].sampleEn);
   const bind = () => {
+    app.querySelectorAll("[data-vapp]").forEach(bt => (bt.onclick = () => {
+      const v = bt.dataset.vapp;
+      if (v === "other") { app.querySelector("#set-vapp-other").hidden = false; app.querySelectorAll("[data-vapp]").forEach(x => x.setAttribute("aria-pressed", String(x === bt))); app.querySelector("#set-vapp-pk").focus(); return; }
+      setVideoApp(v); paint();
+    }));
+    const vpk = app.querySelector("#set-vapp-pk");
+    if (vpk) vpk.onchange = () => { const v = vpk.value.trim(); if (/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v)) { setVideoApp(v); ctx.toast(fr() ? "Appli vidéo enregistrée." : "Video app saved.", "ok"); } else if (v) ctx.toast(fr() ? "Identifiant non valide (ex. com.github.libretube)." : "Invalid id (e.g. com.github.libretube).", "err"); };
     if (ctx.offline) {
       ctx.offline.info().then(x => { const el = app.querySelector("#set-off-st"); if (el) el.textContent = x; }).catch(() => {});
       const ob = app.querySelector("#set-off-dl");

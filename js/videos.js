@@ -17,7 +17,7 @@ const L = {
     save: "Enregistrer", cancel: "Annuler", edit: "Modifier", del: "Supprimer", delQ: "Supprimer cette vidéo de cet endroit ?",
     open: "Ouvrir dans une appli", share: "Partager", play: "Lire la vidéo", from: "à partir de", bad: "Lien YouTube non reconnu.",
     badT: "Début non reconnu (ex. 1:23, 83 ou 1h02m03s).", saved: "Vidéo enregistrée.", deleted: "Vidéo supprimée.", copied: "Lien copié.",
-    hint: "« Ouvrir dans une appli » laisse Android choisir l'appli (YouTube ou ton appli vidéo). Si ton appli n'apparaît pas, active « Ouvrir les liens compatibles » pour elle dans les paramètres Android, ou utilise « Partager ».",
+    hint: "Le bouton 📲 ouvre la vidéo dans l'appli choisie dans Paramètres > Vidéos (LibreTube par défaut). Si elle n'est pas installée, Android te propose les applis possibles.",
     libTitle: "Mes vidéos", libSub: "Toutes les vidéos que tu as référencées dans l'appli, avec l'endroit où elles sont rangées.",
     libNone: "Aucune vidéo pour l'instant. Ajoute-en depuis un chapitre de résumé, une séance du Suivi ou une étape de projet (bouton 🎬), ou ci-dessous.",
     free: "Vidéos libres (sans emplacement)", goto: "Y aller", search: "Rechercher une vidéo…", n: "vidéo(s)" },
@@ -26,7 +26,7 @@ const L = {
     save: "Save", cancel: "Cancel", edit: "Edit", del: "Delete", delQ: "Remove this video from here?",
     open: "Open in an app", share: "Share", play: "Play video", from: "from", bad: "YouTube link not recognised.",
     badT: "Start not recognised (e.g. 1:23, 83 or 1h02m03s).", saved: "Video saved.", deleted: "Video deleted.", copied: "Link copied.",
-    hint: "“Open in an app” lets Android pick the app (YouTube or your video app). If your app is not listed, enable “Open supported links” for it in Android settings, or use “Share”.",
+    hint: "The 📲 button opens the video in the app chosen in Settings > Videos (LibreTube by default). If it is not installed, Android lists the possible apps.",
     libTitle: "My videos", libSub: "Every video you referenced in the app, with where it is stored.",
     libNone: "No videos yet. Add some from a summary chapter, a Suivi session or a project step (🎬 button), or below.",
     free: "Free videos (no place)", goto: "Go there", search: "Search videos…", n: "video(s)" },
@@ -119,7 +119,7 @@ function itemHtml(key, v) {
       <span class="vd-playico" aria-hidden="true">▶</span>${v.s ? `<span class="vd-at mono">${fmtTime(v.s)}</span>` : ""}</button></div>
     <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>${v.s ? `<span class="mono small muted">${esc(t("from"))} ${fmtTime(v.s)}</span>` : ""}
       <div class="vd-acts">
-        <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(t("open"))}</button>
+        <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(openLabel())}</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${esc(key)}|${esc(v.i)}">↗ ${esc(t("share"))}</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${esc(key)}|${esc(v.i)}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${esc(key)}|${esc(v.i)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
@@ -166,8 +166,27 @@ function openForm(key, id) {
   sl.forEach(s => fill(s));
   sl[0].scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
+/* ---------- appli qui ouvre les vidéos (réglage propre à l'appareil) ---------- */
+const APP_KEY = "mycertif-video-app";
+export const VIDEO_APPS = [
+  { k: "libretube", fr: "LibreTube", en: "LibreTube", pk: ["com.github.libretube", "com.github.libretube.debug"] },
+  { k: "youtube", fr: "YouTube", en: "YouTube", pk: ["com.google.android.youtube"] },
+  { k: "ask", fr: "Choisir à chaque fois", en: "Ask every time", pk: [] },
+];
+/** Réglage : "libretube" (par défaut), "youtube", "ask" ou un identifiant d'appli Android (ex. com.exemple.video). */
+export function videoApp() { try { return localStorage.getItem(APP_KEY) || "libretube"; } catch { return "libretube"; } }
+export function setVideoApp(v) { try { localStorage.setItem(APP_KEY, String(v || "libretube").trim()); } catch { /* */ } refresh(); }
+const appPkgs = () => { const a = videoApp(), x = VIDEO_APPS.find(o => o.k === a); return x ? x.pk : /^[a-zA-Z][\w.]+$/.test(a) ? [a] : []; };
+const appName = () => { const a = videoApp(), x = VIDEO_APPS.find(o => o.k === a); return x ? (x.k === "ask" ? "" : x.fr) : a.split(".").pop(); };
+/** Vrai si l'appli Android peut viser une appli précise (APK 3.62+). */
+export const canPickApp = () => !!(window.AndroidVideo && window.AndroidVideo.openWith);
+export function appInstalled(pk) { try { return !!(window.AndroidVideo && window.AndroidVideo.has && window.AndroidVideo.has(pk)); } catch { return false; } }
+const openLabel = () => { const n = appName(); return n && canPickApp() ? (ctx.getLang && ctx.getLang() === "en" ? "Open in " : "Ouvrir dans ") + n : t("open"); };
+
 function openApp(v) {
   const url = watchUrl(v);
+  // appli ciblée (LibreTube par défaut) ; si elle n'est pas installée, Android propose les applis possibles
+  try { if (canPickApp()) { window.AndroidVideo.openWith(url, appPkgs().join(",")); return; } } catch { /* */ }
   try { if (window.AndroidVideo && window.AndroidVideo.open) { window.AndroidVideo.open(url); return; } } catch { /* */ }
   // appli Android d'avant la 3.61 : la navigation vers un site externe part déjà vers Android (ACTION_VIEW)
   if (/SplunkApp\//.test(navigator.userAgent)) { location.href = url; return; }
