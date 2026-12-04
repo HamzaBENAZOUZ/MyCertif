@@ -175,6 +175,12 @@ export function renderSettings(ctx) {
       </section>
 
       <section class="panel set-sec">
+        <h3 class="mono">🎬 ${esc(fr() ? "VIDÉOS" : "VIDEOS")}</h3>
+        <p class="muted">${esc(fr() ? "Les vidéos YouTube que tu as référencées dans les résumés, le Suivi et les projets (bouton 🎬)." : "The YouTube videos you referenced in summaries, Suivi and projects (🎬 button).")}</p>
+        <a class="btn btn-ghost btn-sm" href="#/videos">🎬 ${esc(fr() ? "Mes vidéos" : "My videos")}</a>
+      </section>
+
+      <section class="panel set-sec">
         <h3 class="mono">🗄️ ${esc(T("sumArch"))}</h3>
         <p class="muted">${esc(T("sumArchDesc"))}</p>
         ${B.sumArchived ? (B.sumArchived().length ? `<ul class="arch-list">${B.sumArchived().map(x => `<li><span class="mono">${esc(x.name)}</span>

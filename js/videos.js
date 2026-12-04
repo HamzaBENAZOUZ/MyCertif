@@ -1,0 +1,259 @@
+/* Vidéos référencées (YouTube) partout dans l'appli.
+   - Un « emplacement » (chapitre de résumé, séance du Suivi, étape d'un projet…) porte une clé stable, ex. « bk:<livre>:<n> ».
+     Le module qui l'affiche y met videoSlot(clé, libellé, lien) ; ce module-ci le remplit tout seul (MutationObserver).
+   - Chaque vidéo : identifiant YouTube, début (secondes) et titre, saisis par l'utilisateur.
+   - Lecture : lecteur officiel YouTube intégré (youtube-nocookie.com/embed), chargé seulement au clic.
+     « Ouvrir dans une appli » passe l'adresse YouTube à Android (choix de l'appli : YouTube, un fork de LibreTube…).
+     Aucun blocage de pub, aucune extraction de flux.
+   - Données dans la ligne Supabase du Suivi (clé « videos »), donc synchronisées entre appareils :
+     { v:1, m:{ clé:[{ i, y, s, t }] }, w:{ clé:{ l:libellé, h:lien } }, at }  */
+
+let ctx = null;            // { toast, getData, setData, getLang }
+const editing = new Map(); // clé -> id de la vidéo en cours de modification, ou "new"
+
+const L = {
+  fr: { videos: "Vidéos", add: "Ajouter une vidéo", all: "Toutes mes vidéos", url: "Lien YouTube", urlPh: "https://youtu.be/… ou https://www.youtube.com/watch?v=…",
+    title: "Titre (facultatif)", titlePh: "Ex. : Cours 3 – IAM policies", start: "Début (facultatif)", startPh: "ex. 1:23 ou 83",
+    save: "Enregistrer", cancel: "Annuler", edit: "Modifier", del: "Supprimer", delQ: "Supprimer cette vidéo de cet endroit ?",
+    open: "Ouvrir dans une appli", share: "Partager", play: "Lire la vidéo", from: "à partir de", bad: "Lien YouTube non reconnu.",
+    badT: "Début non reconnu (ex. 1:23, 83 ou 1h02m03s).", saved: "Vidéo enregistrée.", deleted: "Vidéo supprimée.", copied: "Lien copié.",
+    hint: "« Ouvrir dans une appli » laisse Android choisir l'appli (YouTube ou ton appli vidéo). Si ton appli n'apparaît pas, active « Ouvrir les liens compatibles » pour elle dans les paramètres Android, ou utilise « Partager ».",
+    libTitle: "Mes vidéos", libSub: "Toutes les vidéos que tu as référencées dans l'appli, avec l'endroit où elles sont rangées.",
+    libNone: "Aucune vidéo pour l'instant. Ajoute-en depuis un chapitre de résumé, une séance du Suivi ou une étape de projet (bouton 🎬), ou ci-dessous.",
+    free: "Vidéos libres (sans emplacement)", goto: "Y aller", search: "Rechercher une vidéo…", n: "vidéo(s)" },
+  en: { videos: "Videos", add: "Add a video", all: "All my videos", url: "YouTube link", urlPh: "https://youtu.be/… or https://www.youtube.com/watch?v=…",
+    title: "Title (optional)", titlePh: "E.g. Lesson 3 – IAM policies", start: "Start (optional)", startPh: "e.g. 1:23 or 83",
+    save: "Save", cancel: "Cancel", edit: "Edit", del: "Delete", delQ: "Remove this video from here?",
+    open: "Open in an app", share: "Share", play: "Play video", from: "from", bad: "YouTube link not recognised.",
+    badT: "Start not recognised (e.g. 1:23, 83 or 1h02m03s).", saved: "Video saved.", deleted: "Video deleted.", copied: "Link copied.",
+    hint: "“Open in an app” lets Android pick the app (YouTube or your video app). If your app is not listed, enable “Open supported links” for it in Android settings, or use “Share”.",
+    libTitle: "My videos", libSub: "Every video you referenced in the app, with where it is stored.",
+    libNone: "No videos yet. Add some from a summary chapter, a Suivi session or a project step (🎬 button), or below.",
+    free: "Free videos (no place)", goto: "Go there", search: "Search videos…", n: "video(s)" },
+};
+const t = k => L[ctx && ctx.getLang && ctx.getLang() === "en" ? "en" : "fr"][k];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ---------- liens et temps ---------- */
+const ID_RE = /^[A-Za-z0-9_-]{11}$/;
+export function parseTime(v) {
+  const s = String(v ?? "").trim().toLowerCase();
+  if (!s) return 0;
+  if (/^\d+$/.test(s)) return +s;
+  if (/^\d+(:\d{1,2}){1,2}$/.test(s)) return s.split(":").reduce((a, x) => a * 60 + +x, 0);
+  const m = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+  if (m && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+  return NaN;
+}
+export function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(+sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60, p = n => String(n).padStart(2, "0");
+  return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`;
+}
+/** Lien YouTube (watch, youtu.be, shorts, live, embed, m., music.) ou identifiant seul → { y, s } ; sinon null. */
+export function parseYt(input) {
+  const raw = String(input ?? "").trim();
+  if (!raw) return null;
+  if (ID_RE.test(raw)) return { y: raw, s: 0 };
+  let u;
+  try { u = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : "https://" + raw); } catch { return null; }
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+  const parts = u.pathname.split("/").filter(Boolean);
+  let y = null;
+  if (host === "youtu.be") y = parts[0];
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (parts[0] === "watch") y = u.searchParams.get("v");
+    else if (["embed", "shorts", "live", "v", "e"].includes(parts[0])) y = parts[1];
+  }
+  if (!y || !ID_RE.test(y)) return null;
+  const tv = u.searchParams.get("t") || u.searchParams.get("start") || (u.hash.match(/t=([^&]+)/) || [])[1] || "";
+  const s = parseTime(tv);
+  return { y, s: Number.isFinite(s) ? s : 0 };
+}
+const watchUrl = v => `https://www.youtube.com/watch?v=${v.y}${v.s ? `&t=${v.s}s` : ""}`;
+const embedUrl = v => `https://www.youtube-nocookie.com/embed/${v.y}?autoplay=1&rel=0&playsinline=1${v.s ? `&start=${v.s}` : ""}`;
+
+/* ---------- état ---------- */
+function load() {
+  const d = ctx && ctx.getData ? ctx.getData() : null, o = d && typeof d === "object" ? d : {};
+  const m = {}, w = {};
+  if (o.m && typeof o.m === "object") for (const k in o.m) {
+    const arr = Array.isArray(o.m[k]) ? o.m[k].filter(v => v && ID_RE.test(v.y)).map(v => ({ i: String(v.i || rid()), y: v.y, s: Math.max(0, Math.floor(+v.s || 0)), t: String(v.t || "").slice(0, 200) })) : [];
+    if (arr.length) m[k] = arr;
+  }
+  if (o.w && typeof o.w === "object") for (const k in o.w) if (m[k] && o.w[k]) w[k] = { l: String(o.w[k].l || ""), h: String(o.w[k].h || "") };
+  return { m, w };
+}
+let S = { m: {}, w: {} };
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function save() { if (ctx && ctx.setData) ctx.setData({ v: 1, m: S.m, w: S.w, at: Date.now() }); }
+export const videoCount = key => { S = load(); return (S.m[key] || []).length; };
+
+/* ---------- HTML pour les autres modules ---------- */
+/** Emplacement de vidéos. compact : rien d'affiché tant qu'il n'y a pas de vidéo (le bouton videoAddBtn ouvre le formulaire). */
+export function videoSlot(key, label, href, compact = false) {
+  return `<div class="vd-slot${compact ? " vd-compact" : ""}" data-vd="${esc(key)}" data-vd-l="${esc(label || "")}" data-vd-h="${esc(href || "")}"></div>`;
+}
+export function videoAddBtn(key) {
+  const n = videoCount(key);
+  return `<button type="button" class="btn btn-ghost btn-xs vd-addbtn${n ? " on" : ""}" data-vd-add="${esc(key)}" title="${esc(t("add"))}" aria-label="${esc(t("add"))}">🎬${n ? " " + n : ""}</button>`;
+}
+
+/* ---------- rendu d'un emplacement ---------- */
+function formHtml(key, v) {
+  return `<form class="vd-form" data-vd-form="${esc(key)}" data-vd-id="${esc(v ? v.i : "")}">
+    <label><span class="mono small">${esc(t("url"))}</span><input type="url" name="u" required inputmode="url" placeholder="${esc(t("urlPh"))}" value="${esc(v ? watchUrl(v) : "")}"></label>
+    <div class="vd-form-row">
+      <label><span class="mono small">${esc(t("title"))}</span><input type="text" name="t" maxlength="200" placeholder="${esc(t("titlePh"))}" value="${esc(v ? v.t : "")}"></label>
+      <label class="vd-start"><span class="mono small">${esc(t("start"))}</span><input type="text" name="s" inputmode="numeric" placeholder="${esc(t("startPh"))}" value="${v && v.s ? fmtTime(v.s) : ""}"></label>
+    </div>
+    <div class="vd-form-acts"><button class="btn btn-primary btn-sm" type="submit">${esc(t("save"))}</button><button class="btn btn-ghost btn-sm" type="button" data-vd-cancel="${esc(key)}">${esc(t("cancel"))}</button></div>
+  </form>`;
+}
+function itemHtml(key, v) {
+  if (editing.get(key) === v.i) return formHtml(key, v);
+  const name = v.t || `YouTube · ${v.y}`;
+  return `<div class="vd-item" data-vd-i="${esc(v.i)}">
+    <div class="vd-frame"><button type="button" class="vd-thumb" data-vd-play="${esc(key)}|${esc(v.i)}" aria-label="${esc(t("play"))} : ${esc(name)}">
+      <img src="https://i.ytimg.com/vi/${v.y}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="vd-playico" aria-hidden="true">▶</span>${v.s ? `<span class="vd-at mono">${fmtTime(v.s)}</span>` : ""}</button></div>
+    <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>${v.s ? `<span class="mono small muted">${esc(t("from"))} ${fmtTime(v.s)}</span>` : ""}
+      <div class="vd-acts">
+        <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(t("open"))}</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${esc(key)}|${esc(v.i)}">↗ ${esc(t("share"))}</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${esc(key)}|${esc(v.i)}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${esc(key)}|${esc(v.i)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
+      </div></div>
+  </div>`;
+}
+function fill(slot) {
+  slot.dataset.vdOn = "1";
+  const key = slot.dataset.vd, items = S.m[key] || [], ed = editing.get(key);
+  const compact = slot.classList.contains("vd-compact");
+  if (!items.length && ed !== "new") {
+    slot.innerHTML = compact ? "" : `<button type="button" class="btn btn-ghost btn-xs vd-new" data-vd-new="${esc(key)}">🎬 ${esc(t("add"))}</button>`;
+    slot.classList.toggle("vd-empty", true);
+    return;
+  }
+  slot.classList.toggle("vd-empty", false);
+  slot.innerHTML = `<div class="vd-head"><span class="mono small vd-h">🎬 ${esc(t("videos"))} <span class="muted">${items.length}</span></span>
+      ${ed === "new" ? "" : `<button type="button" class="btn btn-ghost btn-xs" data-vd-new="${esc(key)}">＋ ${esc(t("add"))}</button>`}
+      ${location.hash.startsWith("#/videos") ? "" : `<a class="mono small vd-all" href="#/videos">${esc(t("all"))} →</a>`}</div>
+    <div class="vd-list">${items.map(v => itemHtml(key, v)).join("")}</div>
+    ${ed === "new" ? formHtml(key, null) : ""}`;
+  const f = slot.querySelector(".vd-form input[name=u]");
+  if (f && !f.value) f.focus();
+}
+/** Redessine les emplacements d'une clé (ou tous), sauf ceux où une vidéo est en lecture. */
+function refresh(key) {
+  S = load();
+  document.querySelectorAll(".vd-slot").forEach(sl => { if ((!key || sl.dataset.vd === key) && !sl.querySelector("iframe")) fill(sl); });
+  document.querySelectorAll("[data-vd-add]").forEach(b => {
+    if (key && b.dataset.vdAdd !== key) return;
+    const n = (S.m[b.dataset.vdAdd] || []).length;
+    b.textContent = "🎬" + (n ? " " + n : ""); b.classList.toggle("on", !!n);
+  });
+}
+export function videosRefresh() { refresh(); }
+
+/* ---------- actions ---------- */
+const findV = ref => { const [k, i] = String(ref).split("|"); S = load(); return { k, v: (S.m[k] || []).find(x => x.i === i) }; };
+const slotsOf = key => [...document.querySelectorAll(".vd-slot")].filter(s => s.dataset.vd === key);
+function openForm(key, id) {
+  editing.set(key, id);
+  let sl = slotsOf(key);
+  if (!sl.length) return;
+  sl.forEach(s => fill(s));
+  sl[0].scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function openApp(v) {
+  const url = watchUrl(v);
+  try { if (window.AndroidVideo && window.AndroidVideo.open) { window.AndroidVideo.open(url); return; } } catch { /* */ }
+  // appli Android d'avant la 3.61 : la navigation vers un site externe part déjà vers Android (ACTION_VIEW)
+  if (/SplunkApp\//.test(navigator.userAgent)) { location.href = url; return; }
+  window.open(url, "_blank", "noopener");
+}
+async function share(v) {
+  const url = watchUrl(v);
+  try { if (window.AndroidVideo && window.AndroidVideo.share) { window.AndroidVideo.share(url, v.t || ""); return; } } catch { /* */ }
+  if (navigator.share) { try { await navigator.share({ title: v.t || "YouTube", url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(url); ctx.toast(t("copied"), "ok"); } catch { window.prompt("URL", url); }
+}
+function play(btn, v) {
+  const frame = btn.closest(".vd-frame");
+  frame.innerHTML = `<iframe src="${embedUrl(v)}" title="${esc(v.t || "YouTube")}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
+    allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  frame.classList.add("on");
+  // une seule vidéo à la fois : les autres lecteurs ouverts se referment
+  document.querySelectorAll(".vd-frame.on").forEach(f => { if (f !== frame) { const sl = f.closest(".vd-slot"); f.classList.remove("on"); f.innerHTML = ""; if (sl) fill(sl); } });
+}
+function submit(form) {
+  const key = form.dataset.vdForm, id = form.dataset.vdId, slot = form.closest(".vd-slot");
+  const p = parseYt(form.u.value);
+  if (!p) { ctx.toast(t("bad"), "err"); form.u.focus(); return; }
+  let s = p.s;
+  if (form.s.value.trim()) { s = parseTime(form.s.value); if (!Number.isFinite(s)) { ctx.toast(t("badT"), "err"); form.s.focus(); return; } }
+  S = load();
+  const arr = S.m[key] || (S.m[key] = []);
+  const rec = { i: id || rid(), y: p.y, s, t: form.t.value.trim().slice(0, 200) };
+  const at = arr.findIndex(x => x.i === rec.i);
+  if (at >= 0) arr[at] = rec; else arr.push(rec);
+  if (slot) S.w[key] = { l: slot.dataset.vdL || (S.w[key] || {}).l || "", h: slot.dataset.vdH || (S.w[key] || {}).h || "" };
+  save(); editing.delete(key); refresh(key); ctx.toast(t("saved"), "ok");
+}
+function del(ref) {
+  const { k, v } = findV(ref); if (!v || !confirm(t("delQ"))) return;
+  S.m[k] = S.m[k].filter(x => x.i !== v.i);
+  if (!S.m[k].length) { delete S.m[k]; delete S.w[k]; }
+  save(); refresh(k); ctx.toast(t("deleted"), "ok");
+}
+
+function onClick(e) {
+  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel]");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.vdAdd != null || d.vdNew != null) { e.preventDefault(); e.stopPropagation(); return openForm(d.vdAdd ?? d.vdNew, "new"); }
+  if (d.vdCancel != null) { editing.delete(d.vdCancel); return refresh(d.vdCancel); }
+  if (d.vdDel) return del(d.vdDel);
+  const { k, v } = findV(d.vdPlay || d.vdOpen || d.vdShare || d.vdEdit);
+  if (!v) return;
+  if (d.vdPlay) return play(b, v);
+  if (d.vdOpen) return openApp(v);
+  if (d.vdShare) return share(v);
+  if (d.vdEdit) return openForm(k, v.i);
+}
+
+/* ---------- page « Mes vidéos » (#/videos) ---------- */
+export function renderVideos(el) {
+  S = load();
+  const keys = Object.keys(S.m).filter(k => k !== "lib");
+  const total = Object.values(S.m).reduce((a, x) => a + x.length, 0);
+  el.innerHTML = `<section class="panel cy-hero vd-lib-head">
+      <p class="mono kicker">&gt; index=videos | table titre, emplacement</p>
+      <h1>🎬 ${esc(t("libTitle"))}</h1>
+      <p class="muted">${esc(t("libSub"))} ${total} ${esc(t("n"))}.</p>
+      <p class="muted small">${esc(t("hint"))}</p>
+      ${total > 3 ? `<input type="search" id="vd-q" class="vd-q" placeholder="${esc(t("search"))}">` : ""}
+    </section>
+    ${keys.length ? "" : `<p class="panel muted">${esc(t("libNone"))}</p>`}
+    ${keys.map(k => { const w = S.w[k] || {}, hay = [w.l, ...(S.m[k] || []).map(v => v.t)].join(" ").toLowerCase();
+      return `<section class="panel vd-group" data-hay="${esc(hay)}"><div class="vd-ghead"><h2 class="cy-h">${esc(w.l || k)}</h2>${w.h ? `<a class="btn btn-ghost btn-xs" href="${esc(w.h)}">${esc(t("goto"))} →</a>` : ""}</div>
+        ${videoSlot(k, w.l, w.h)}</section>`; }).join("")}
+    <section class="panel vd-group" data-hay="${esc((S.m.lib || []).map(v => v.t).join(" ").toLowerCase())}"><h2 class="cy-h">${esc(t("free"))}</h2>${videoSlot("lib", t("free"), "#/videos")}</section>`;
+  const q = el.querySelector("#vd-q");
+  if (q) q.addEventListener("input", () => { const s = q.value.trim().toLowerCase(); el.querySelectorAll(".vd-group").forEach(g => { g.hidden = !!s && !g.dataset.hay.includes(s); }); });
+  scan();
+}
+
+/* ---------- démarrage ---------- */
+function scan() { const sl = document.querySelectorAll(".vd-slot:not([data-vd-on])"); if (!sl.length) return; S = load(); sl.forEach(fill); }
+let scheduled = false;
+export function initVideos(c) {
+  ctx = c;
+  document.addEventListener("click", onClick, true);
+  document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("form[data-vd-form]"); if (f) { e.preventDefault(); submit(f); } }, true);
+  new MutationObserver(() => { if (scheduled) return; scheduled = true; queueMicrotask(() => { scheduled = false; scan(); }); })
+    .observe(document.body, { childList: true, subtree: true });
+  scan();
+}
+export const _test = { parseYt, parseTime, fmtTime };

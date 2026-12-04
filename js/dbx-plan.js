@@ -1,3 +1,4 @@
+import { videoSlot, videoAddBtn } from "./videos.js";
 // Onglet « Suivi » > cursus Databricks Certified Data Engineer Associate (cours Udemy de Derar Alhussein).
 // Planning CALCULÉ comme le cursus AWS (js/aws-plan.js) : tâches (blocs de vidéos + labs, résumés + QCM MyCertif,
 // examens blancs, révisions) rangées dans les créneaux du rythme choisi. Les cases cochées suivent la tâche (id stable).
@@ -451,8 +452,9 @@ export function createDbxPlan({ getLang, esc, toast, getData, setData, statusOf,
       <div class="aw-tbody"><div class="sv-content"><span class="sv-badge mono aw-t-${x.type}">${esc(typeL(x.type))}</span>${esc(tl(x))} <span class="mono muted small">· ${fmtMin(x.min)}</span></div>
         <div class="muted small">${esc(lang() === "en" ? x.srcEn || x.src : x.src)}</div>
         ${extra ? `<div class="aw-extra">${extra}</div>` : ""}
-        ${note ? `<div class="sv-note-prev mono">${esc(note)}</div>` : ""}</div>
-      <div class="sv-notecell"><button class="btn btn-ghost btn-xs${note ? " on" : ""}" data-aw-note="${i}">${note ? "✎ " + esc(t("note")) : esc(t("addNote"))}</button></div>
+        ${note ? `<div class="sv-note-prev mono">${esc(note)}</div>` : ""}
+        ${videoSlot(`dbx:${x.id}`, `Suivi Databricks · ${tl(x)}`, "#/suivi", true)}</div>
+      <div class="sv-notecell">${videoAddBtn(`dbx:${x.id}`)}<button class="btn btn-ghost btn-xs${note ? " on" : ""}" data-aw-note="${i}">${note ? "✎ " + esc(t("note")) : esc(t("addNote"))}</button></div>
     </div>`;
   }
 

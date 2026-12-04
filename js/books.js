@@ -6,6 +6,7 @@
 // (dossier ignoré par git). Les chapitres ouverts sont gardés dans IndexedDB pour la lecture hors ligne
 // et effacés à la déconnexion. La progression (chapitres lus, meilleur score aux quiz) est gardée sur
 // l'appareil et synchronisée avec la table splunk_book_progress.
+import { videoSlot } from "./videos.js";
 import { idbGet, idbSet, isNetErr, withTimeout } from "./offline.js";
 import * as src from "./doc-files.js";
 import { forEar, codeForEar, SPEECH_V } from "./speech.js";
@@ -1489,6 +1490,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
         </div>
       </header>
       ${trOn ? `<p class="bk-tr-note mono" id="bk-tr-note" role="status">🌐 ${esc(t("trOn"))}</p>` : ""}
+      ${videoSlot(`bk:${b.id}:${n}`, `${pick(b, "title", uiLang())} · ${t("chapter")} ${n} – ${pick(ch, "title", uiLang())}`, `${base}/${n}`)}
       <article class="bk-content" lang="${lang}">${html}</article>
       ${notes ? `<aside class="bk-notes" lang="${lang}"><h3 class="mono">⚑ ${esc(t("notes"))}</h3><p class="muted bk-notes-sub">${esc(t("notesSub"))}</p>${notes}</aside>` : ""}
       <footer class="bk-end panel">

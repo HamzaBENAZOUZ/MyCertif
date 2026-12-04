@@ -1,3 +1,4 @@
+import { videoSlot, videoAddBtn } from "./videos.js";
 // Onglet « Suivi » > cursus AWS : SAA-C03 (Solutions Architect Associate) puis SCS-C03 (Security Specialty).
 // Contrairement au planning Splunk (dates figées), ce planning est CALCULÉ : liste de tâches (sections Udemy,
 // résumés + QCM MyCertif, examens blancs, révisions) rangées dans les créneaux du rythme choisi.
@@ -590,8 +591,9 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
       <div class="aw-tbody"><div class="sv-content"><span class="sv-badge mono aw-t-${x.type}">${esc(typeL(x.type))}</span>${esc(tl(x))} <span class="mono muted small">· ${fmtMin(x.min)}</span></div>
         <div class="muted small">${esc(lang() === "en" ? x.srcEn || x.src : x.src)}</div>
         ${extra ? `<div class="aw-extra">${extra}</div>` : ""}
-        ${note ? `<div class="sv-note-prev mono">${esc(note)}</div>` : ""}</div>
-      <div class="sv-notecell"><button class="btn btn-ghost btn-xs${note ? " on" : ""}" data-aw-note="${i}">${note ? "✎ " + esc(t("note")) : esc(t("addNote"))}</button></div>
+        ${note ? `<div class="sv-note-prev mono">${esc(note)}</div>` : ""}
+        ${videoSlot(`aws:${x.id}`, `Suivi AWS · ${tl(x)}`, "#/suivi", true)}</div>
+      <div class="sv-notecell">${videoAddBtn(`aws:${x.id}`)}<button class="btn btn-ghost btn-xs${note ? " on" : ""}" data-aw-note="${i}">${note ? "✎ " + esc(t("note")) : esc(t("addNote"))}</button></div>
     </div>`;
   }
 
