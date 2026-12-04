@@ -1,6 +1,7 @@
 // Onglet « Suivi » : planning de formation SPLK-1001 → 1002 → 1003 (3 scénarios), progression, examens, budget.
 // L'avancement est gardé sur l'appareil (localStorage, même clé que l'ancien site suivi-splunk) et synchronisé
 // avec la table splunk_suivi de Supabase (une ligne par utilisateur, la version la plus récente gagne).
+import { videoSlot, videoAddBtn } from "./videos.js";
 import { DATA, EN } from "./suivi-data.js";
 
 const SCENS = ["Optimiste", "Réaliste", "Pessimiste"];
@@ -108,6 +109,7 @@ export function normalize(s) {
   if (s.aws && typeof s.aws === "object" && !Array.isArray(s.aws)) out.aws = s.aws;   // cursus AWS (js/aws-plan.js), même ligne Supabase
   if (s.dbx && typeof s.dbx === "object" && !Array.isArray(s.dbx)) out.dbx = s.dbx;   // cursus Databricks (js/dbx-plan.js), même ligne Supabase
   if (s.cyber && typeof s.cyber === "object" && !Array.isArray(s.cyber)) out.cyber = s.cyber;   // onglet Projets (js/cyber.js), même ligne Supabase
+  if (s.videos && typeof s.videos === "object" && !Array.isArray(s.videos)) out.videos = s.videos;   // vidéos référencées (js/videos.js), même ligne Supabase
   if (s.lang === "fr" || s.lang === "en") out.lang = s.lang;   // langue de l'interface du compte (app.js langApply)
   if (s.arch && typeof s.arch === "object" && !Array.isArray(s.arch)) out.arch = s.arch;   // archives de toute l'appli (app.js), synchronisées
   if (s.pos && typeof s.pos === "object" && !Array.isArray(s.pos)) out.pos = s.pos;      // reprise de l'écoute / de la lecture par chapitre (app.js)
@@ -274,8 +276,9 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
           <div class="sv-dur mono">${num(x[3])} ${t("h")}</div>
           <div class="sv-content"><span class="sv-badge mono t-${esc(x[7])}">${esc(typeL(x[7]))}</span>${esc(tx(x[6]))}${late ? `<span class="sv-late mono">${esc(t("late"))}</span>` : ""}</div>
           <div class="sv-sect"><span class="ch-num mono">${esc(x[4])}</span><span class="muted">${esc(tx(x[5]))}</span></div>
-          <div class="sv-notecell"><button class="btn btn-ghost btn-xs${note ? " on" : ""}" data-note="${i}">${note ? "✎ " + esc(t("note")) : esc(t("addNote"))}</button></div>
+          <div class="sv-notecell">${videoAddBtn(`sv:${S.scenario}:${i}`)}<button class="btn btn-ghost btn-xs${note ? " on" : ""}" data-note="${i}">${note ? "✎ " + esc(t("note")) : esc(t("addNote"))}</button></div>
           ${note ? `<div class="sv-note-prev mono">${esc(note)}</div>` : ""}
+          ${videoSlot(`sv:${S.scenario}:${i}`, `Suivi Splunk · ${tx(x[6])}`, "#/suivi", true)}
         </div>`;
       }
       html += `</details>`;

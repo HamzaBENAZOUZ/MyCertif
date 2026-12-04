@@ -5,6 +5,7 @@
    - guide « Valoriser sur mon portfolio » (#/projets/portfolio).
    L'état de l'utilisateur est gardé dans la ligne Supabase du Suivi (clé « cyber »), donc synchronisé entre appareils. */
 import { PROJECTS, GUIDE } from "./cyber-data.js";
+import { videoSlot } from "./videos.js";
 
 const ST_LABEL = ["À faire", "En cours", "Fait"];
 const ST_ICON = ["○", "◐", "✓"];
@@ -85,7 +86,8 @@ export function createCyber({ esc, toast, getData, setData }) {
         <h1>Projets cyber</h1>
         <p class="muted">Des projets pratiques à faire chez toi, étape par étape, avec ce qu'il faut garder pour ton portfolio. ${ps.length} projets, ${done} terminé${done > 1 ? "s" : ""}.</p>
         <div class="cy-actions"><a class="btn btn-primary btn-sm" href="#/projets/portfolio">🎯 Valoriser sur mon portfolio</a>
-        <a class="btn btn-ghost btn-sm" href="#/projets/nouveau">＋ Nouveau projet</a></div>
+        <a class="btn btn-ghost btn-sm" href="#/projets/nouveau">＋ Nouveau projet</a>
+        <a class="btn btn-ghost btn-sm" href="#/videos">🎬 Mes vidéos</a></div>
       </section>
       <div class="cy-grid">${ps.map(card).join("")}</div>`;
   }
@@ -100,6 +102,7 @@ export function createCyber({ esc, toast, getData, setData }) {
         ${p.goal ? `<p>${inline(p.goal)}</p>` : ""}
         <div class="cy-meta mono small muted">${p.level ? `<span>📈 ${esc(p.level)}</span>` : ""}${p.time ? `<span>⏱️ ${esc(p.time)}</span>` : ""}<span>${g.done}/${g.n} étapes · ${g.pct} %</span></div>
         <span class="bar"><span style="width:${g.pct}%"></span></span>
+        ${videoSlot(`cy:${p.id}`, `Projet · ${p.title}`, `#/projets/${encodeURIComponent(p.id)}`)}
         ${p.mine ? `<p class="cy-actions"><button class="btn btn-danger btn-xs" id="cy-del">Supprimer ce projet</button></p>` : ""}
       </section>
       ${p.pre && p.pre.length ? `<section class="panel"><h2 class="mono cy-h">🧰 Prérequis</h2><ul>${p.pre.map(x => `<li>${inline(x)}</li>`).join("")}</ul></section>` : ""}
@@ -109,7 +112,7 @@ export function createCyber({ esc, toast, getData, setData }) {
           return `<li class="cy-step st${v}">
             <div class="cy-step-head"><button class="cy-st" data-st="${esc(s.id)}" title="Changer le statut (à faire → en cours → fait)" aria-label="${ST_LABEL[v]}">${ST_ICON[v]}</button>
               <details${v === 1 ? " open" : ""}><summary><span class="mono small muted">${String(i + 1).padStart(2, "0")}</span> ${esc(s.t)} <span class="cy-st-lab mono">${ST_LABEL[v]}</span></summary>
-              <div class="cy-step-body">${s.d ? rich(s.d) : ""}${s.cmd ? codeBlock(s.cmd, reg(s.cmd)) : ""}</div></details></div>
+              <div class="cy-step-body">${s.d ? rich(s.d) : ""}${s.cmd ? codeBlock(s.cmd, reg(s.cmd)) : ""}${videoSlot(`cy:${p.id}:${s.id}`, `Projet · ${p.title} · étape ${i + 1} – ${s.t}`, `#/projets/${encodeURIComponent(p.id)}`)}</div></details></div>
           </li>`; }).join("")}</ol>
       </section>
       <section class="panel"><h2 class="mono cy-h">📝 Mes notes</h2>

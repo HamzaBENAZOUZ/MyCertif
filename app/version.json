@@ -1,9 +1,9 @@
 {
-  "versionCode": 81,
-  "versionName": "3.60",
+  "versionCode": 82,
+  "versionName": "3.61",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Nouvel onglet Projets : mini projets cyber pas à pas (Strix sans Docker, créer et installer un certificat, certificats post-quantiques), avec statut des étapes, notes, livrables portfolio et guide pour les valoriser. Tu peux aussi ajouter tes propres projets.",
-    "en": "New Projects tab: step-by-step cyber mini projects (Strix without Docker, creating and installing a certificate, post-quantum certificates), with step status, notes, portfolio deliverables and a guide to showcase them. You can also add your own projects."
+    "fr": "Vidéos YouTube référencées : ajoute un lien YouTube (titre, début) dans un chapitre de résumé, une séance du Suivi (bouton 🎬) ou un projet. La vidéo se lit dans l'appli avec le lecteur YouTube officiel, ou s'ouvre dans l'appli de ton choix (« Ouvrir dans une appli »). Page « Mes vidéos » dans Paramètres et Projets.",
+    "en": "Referenced YouTube videos: add a YouTube link (title, start) to a summary chapter, a Suivi session (🎬 button) or a project. Videos play in the app with the official YouTube player, or open in the app of your choice (“Open in an app”). “My videos” page in Settings and Projects."
   }
 }

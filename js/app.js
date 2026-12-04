@@ -12,6 +12,7 @@ import { renderSettings, xpSettings } from "./settings.js";
 import { renderExams, examQuick } from "./exams.js";
 import { certLogo } from "./cert-logos.js";
 import { createCyber } from "./cyber.js";
+import { initVideos, renderVideos, videosRefresh } from "./videos.js";
 
 /** Vrai dans l'application Android (pont vocal AndroidTTS fourni par l'APK). */
 const IN_APP = !!window.AndroidTTS;
@@ -378,13 +379,14 @@ function rerender() {
   if (state.view === "books") return renderBooksView();
   if (state.view === "resumes") return renderResumesView();
   if (state.view === "projets") return cyber().render(app, location.hash);
+  if (state.view === "videos") return renderVideos(app);
   if (state.view === "home") return renderHome();
 }
 
 // ------------------------------------------------------------------ onglet Suivi (planning de formation)
 function suivi() {
   if (!state.suivi) state.suivi = createSuivi({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id,
-    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); if (state.cyber && state.view === "projets") state.cyber.reload(); archApply(); posApply(); langApply(); } });
+    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); if (state.cyber && state.view === "projets") state.cyber.reload(); videosRefresh(); archApply(); posApply(); langApply(); } });
   return state.suivi;
 }
 // Cursus AWS (SAA-C03 puis SCS-C03) : planning calculé, données dans la même ligne Supabase que le suivi Splunk
@@ -459,6 +461,13 @@ function renderSuiviView() {
 function cyber() {
   if (!state.cyber) state.cyber = createCyber({ esc, toast, getData: () => suivi().getExt("cyber"), setData: v => suivi().setExt("cyber", v) });
   return state.cyber;
+}
+// ------------------------------------------------------------------ vidéos référencées (js/videos.js) : page « Mes vidéos » (#/videos)
+function renderVideosView() {
+  stopTimer();
+  state.view = "videos";
+  renderVideos(app);
+  scrollTo(0, 0);
 }
 function renderProjetsView() {
   stopTimer();
@@ -679,6 +688,8 @@ async function showVersion() {
 async function boot() {
   initTV();
   initCast({ getLang, esc, toast, tts: TTS });     // Google TV : téléphone ↔ télé associée (appli Android seulement)
+  // vidéos référencées : même ligne Supabase que le Suivi (clé « videos »)
+  initVideos({ toast, getLang, getData: () => (state.store ? suivi().getExt("videos") : null), setData: v => suivi().setExt("videos", v) });
   checkUpdate();
   showVersion();
   setTheme(currentTheme());
@@ -905,6 +916,7 @@ function route() {
   if (h === "books" || h.startsWith("books/")) return renderBooksView();
   if (h === "resumes" || h.startsWith("resumes/")) return renderResumesView();
   if (h === "projets" || h.startsWith("projets/")) return renderProjetsView();
+  if (h === "videos") return renderVideosView();
   renderHome();
 }
 const go = h => { if (location.hash === `#/${h}`) route(); else location.hash = `#/${h}`; };
