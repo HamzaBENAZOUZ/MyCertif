@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyCertif</string>
+    <string name="listen_channel">Lecture des livres</string>
+    <string name="listen_play">Lecture</string>
+    <string name="listen_pause">Pause</string>
+    <string name="listen_prev">Phrase précédente</string>
+    <string name="listen_next">Phrase suivante</string>
+</resources>

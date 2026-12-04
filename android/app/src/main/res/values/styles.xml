@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#0b0c0e</item>
+        <item name="android:colorPrimaryDark">#0b0c0e</item>
+        <item name="android:colorAccent">#ed0080</item>
+        <item name="android:statusBarColor">#0b0c0e</item>
+        <item name="android:navigationBarColor">#0b0c0e</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+    <!-- lecteur vidéo natif : fond noir, sans barre d'action -->
+    <style name="PlayerTheme" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorAccent">#ed0080</item>
+    </style>
+    <color name="bg">#0b0c0e</color>
+</resources>
