@@ -207,14 +207,22 @@ async function share(v) {
   if (navigator.share) { try { await navigator.share({ title: v.t || "YouTube", url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); ctx.toast(t("copied"), "ok"); } catch { window.prompt("URL", url); }
 }
-/** Toucher une vidéo : "app" = l'ouvrir dans l'appli choisie (LibreTube…), "inapp" = écran vidéo de MyCertif. Réglage de l'appareil. */
+/** Toucher une vidéo : "native" = lecteur LibreTube intégré (APK 3.67+), "inapp" = lecteur YouTube intégré,
+    "app" = l'ouvrir dans l'appli choisie (LibreTube…). Réglage de l'appareil. */
 const TAP_KEY = "mycertif-video-tap";
-export function videoTap() { try { return localStorage.getItem(TAP_KEY) || "app"; } catch { return "app"; } }
-export function setVideoTap(v) { try { localStorage.setItem(TAP_KEY, v === "inapp" ? "inapp" : "app"); } catch { /* */ } }
+export const canNative = () => !!(window.AndroidVideo && window.AndroidVideo.playNative);
+export function videoTap() {
+  let v = null; try { v = localStorage.getItem("mycertif-video-tap2"); } catch { /* */ }
+  if (v === "native" && !canNative()) v = null;
+  return v || (canNative() ? "native" : (() => { try { return localStorage.getItem(TAP_KEY) || "app"; } catch { return "app"; } })());
+}
+export function setVideoTap(v) { try { localStorage.setItem("mycertif-video-tap2", ["native", "inapp", "app"].includes(v) ? v : "native"); } catch { /* */ } }
 export function lastOpen() { try { return JSON.parse(localStorage.getItem("mycertif-video-last")) || null; } catch { return null; } }
 function play(btn, v) {
   // appli choisie (LibreTube par défaut) : la vidéo part directement dans cette appli
-  if (canPickApp() && videoTap() === "app" && videoApp() !== "ask") return openApp(v);
+  const tap = videoTap();
+  if (tap === "native" && canNative()) { try { window.AndroidVideo.playNative(v.y, v.s || 0, v.t || ""); return; } catch { /* */ } }
+  if (canPickApp() && tap === "app" && videoApp() !== "ask") return openApp(v);
   // appli Android 3.64+ : écran vidéo de MyCertif (le lecteur intégré à la page y restait figé)
   try { if (window.AndroidVideo && window.AndroidVideo.play) { window.AndroidVideo.play(v.y, v.s || 0, v.t || ""); return; } } catch { /* */ }
   const frame = btn.closest(".vd-frame");
