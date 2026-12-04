@@ -11,6 +11,7 @@ import { forEar } from "./speech.js";
 import { renderSettings, xpSettings } from "./settings.js";
 import { renderExams, examQuick } from "./exams.js";
 import { certLogo } from "./cert-logos.js";
+import { createCyber } from "./cyber.js";
 
 /** Vrai dans l'application Android (pont vocal AndroidTTS fourni par l'APK). */
 const IN_APP = !!window.AndroidTTS;
@@ -376,13 +377,14 @@ function rerender() {
   if (state.view === "suivi") return renderSuiviView();
   if (state.view === "books") return renderBooksView();
   if (state.view === "resumes") return renderResumesView();
+  if (state.view === "projets") return cyber().render(app, location.hash);
   if (state.view === "home") return renderHome();
 }
 
 // ------------------------------------------------------------------ onglet Suivi (planning de formation)
 function suivi() {
   if (!state.suivi) state.suivi = createSuivi({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id,
-    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); archApply(); posApply(); langApply(); } });
+    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); if (state.cyber && state.view === "projets") state.cyber.reload(); archApply(); posApply(); langApply(); } });
   return state.suivi;
 }
 // Cursus AWS (SAA-C03 puis SCS-C03) : planning calculé, données dans la même ligne Supabase que le suivi Splunk
@@ -451,6 +453,18 @@ function renderSuiviView() {
   if (cur === "aws") awsPlan().render(body);
   else if (cur === "dbx") dbxPlan().render(body);
   else if (cur === "splunk") suivi().render(body);
+}
+// ------------------------------------------------------------------ onglet Projets (mini projets cyber, js/cyber.js)
+// état (statut des étapes, notes, livrables portfolio, projets ajoutés) dans la même ligne Supabase que le Suivi (clé « cyber »)
+function cyber() {
+  if (!state.cyber) state.cyber = createCyber({ esc, toast, getData: () => suivi().getExt("cyber"), setData: v => suivi().setExt("cyber", v) });
+  return state.cyber;
+}
+function renderProjetsView() {
+  stopTimer();
+  state.view = "projets";
+  cyber().render(app, location.hash);
+  scrollTo(0, 0);
 }
 // ------------------------------------------------------------------ onglet Books (livres : lecture, audio, quiz)
 function books() {
@@ -568,11 +582,11 @@ function paintNav() {
   nav.hidden = !logged;
   document.body.classList.toggle("has-nav", logged && state.view !== "quiz");
   document.body.classList.toggle("in-quiz", state.view === "quiz");
-  const cur = ["resumes", "suivi", "history", "books", "settings"].includes(state.view) ? state.view : "home";
+  const cur = ["resumes", "suivi", "projets", "history", "books", "settings"].includes(state.view) ? state.view : "home";
   nav.querySelectorAll("[data-main]").forEach(a => {
     a.setAttribute("aria-current", a.dataset.main === cur ? "page" : "false");
-    const k = { resumes: "nav.sum", home: "nav.train", suivi: "nav.suivi", history: "nav.history", books: "nav.books", settings: "nav.settings" }[a.dataset.main];
-    const lab = a.querySelector("span"); if (lab) lab.textContent = getLang() === "fr" ? { "nav.sum": "Résumé", "nav.train": "Entraînement", "nav.suivi": "Suivi", "nav.history": "Historique", "nav.books": "Books", "nav.settings": "Paramètres" }[k] : { "nav.sum": "Summary", "nav.train": "Practice", "nav.suivi": "Tracker", "nav.history": "History", "nav.books": "Books", "nav.settings": "Settings" }[k];
+    const k = { resumes: "nav.sum", home: "nav.train", suivi: "nav.suivi", projets: "nav.proj", history: "nav.history", books: "nav.books", settings: "nav.settings" }[a.dataset.main];
+    const lab = a.querySelector("span"); if (lab) lab.textContent = getLang() === "fr" ? { "nav.sum": "Résumé", "nav.train": "Entraînement", "nav.suivi": "Suivi", "nav.history": "Historique", "nav.books": "Books", "nav.settings": "Paramètres", "nav.proj": "Projets" }[k] : { "nav.sum": "Summary", "nav.train": "Practice", "nav.suivi": "Tracker", "nav.history": "History", "nav.books": "Books", "nav.settings": "Settings", "nav.proj": "Projects" }[k];
   });
 }
 
@@ -890,6 +904,7 @@ function route() {
   if (h === "suivi") return renderSuiviView();
   if (h === "books" || h.startsWith("books/")) return renderBooksView();
   if (h === "resumes" || h.startsWith("resumes/")) return renderResumesView();
+  if (h === "projets" || h.startsWith("projets/")) return renderProjetsView();
   renderHome();
 }
 const go = h => { if (location.hash === `#/${h}`) route(); else location.hash = `#/${h}`; };

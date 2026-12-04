@@ -1,9 +1,9 @@
 {
-  "versionCode": 80,
-  "versionName": "3.59",
+  "versionCode": 81,
+  "versionName": "3.60",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Databricks : le résumé est beaucoup plus complet (environ 57 000 mots, plus de 6 h d'écoute) et le planning Suivi tient compte de ses nouvelles durées d'écoute et de lecture.",
-    "en": "Databricks: the summary is much more complete (about 57,000 words, over 6 h of listening) and the Suivi planning uses its new listening and reading times."
+    "fr": "Nouvel onglet Projets : mini projets cyber pas à pas (Strix sans Docker, créer et installer un certificat, certificats post-quantiques), avec statut des étapes, notes, livrables portfolio et guide pour les valoriser. Tu peux aussi ajouter tes propres projets.",
+    "en": "New Projects tab: step-by-step cyber mini projects (Strix without Docker, creating and installing a certificate, post-quantum certificates), with step status, notes, portfolio deliverables and a guide to showcase them. You can also add your own projects."
   }
 }

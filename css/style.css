@@ -1392,3 +1392,46 @@ html { overflow-x: hidden; }
 .arch-list .cert-logo { margin-right: 8px; }
 @media (max-width: 560px) { .sv-head-logos .cert-logo { height: 46px !important; } }
 .aw-sh .cert-logo { align-self: center; margin-left: auto; }
+
+/* ============ Onglet Projets : mini projets cyber (js/cyber.js) ============ */
+.cy-hero h1, .cy-head h1 { margin: 4px 0 8px; font-size: 1.6rem; }
+.cy-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+.cy-card { display: flex; flex-direction: column; gap: 8px; color: var(--text); text-decoration: none; transition: border-color .2s, transform .2s; }
+.cy-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+.cy-card h3 { margin: 0; font-size: 1.05rem; }
+.cy-card p { margin: 0; flex: 1; }
+.cy-card-top { display: flex; align-items: center; gap: 8px; }
+.cy-card-top .badge { margin-left: auto; }
+.cy-ico { font-size: 1.6rem; line-height: 1; }
+.cy-badge-todo { color: var(--muted); border-color: var(--line-2); }
+.cy-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; }
+.cy-back { margin: 0 0 12px; }
+.cy-head ~ .panel, .cy-head ~ .scenario { margin-top: 16px; }
+.cy-h { font-size: 1rem; margin: 0 0 10px; }
+.cy-risk ul, .cy-guide ul { margin: 6px 0 10px; padding-left: 1.2rem; }
+.cy-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cy-step { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--opt-bg); }
+.cy-step.st1 { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+.cy-step.st2 { border-color: color-mix(in srgb, var(--green) 50%, transparent); }
+.cy-step-head { display: flex; align-items: flex-start; gap: 10px; }
+.cy-step-head details { flex: 1; min-width: 0; }
+.cy-step summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.cy-step.st2 summary { color: var(--muted); }
+.cy-st { flex: none; width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--line-2); background: transparent; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.cy-step.st1 .cy-st { color: var(--amber); border-color: var(--amber); }
+.cy-step.st2 .cy-st { color: var(--on-green); background: var(--green); border-color: var(--green); }
+.cy-st-lab { font-size: .68rem; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.cy-step.st1 .cy-st-lab { color: var(--amber); }
+.cy-step.st2 .cy-st-lab { color: var(--green); }
+.cy-step-body { padding: 4px 0 6px; }
+.cy-step-body ul { padding-left: 1.2rem; }
+.cy-code { position: relative; margin: 8px 0; }
+.cy-code pre { margin: 0; padding: 12px; padding-top: 30px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); overflow-x: auto; font-size: .78rem; white-space: pre; }
+.cy-code .cy-copy { position: absolute; top: 6px; right: 6px; }
+code { font-family: var(--mono); font-size: .9em; }
+.cy-notes { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--text); font: inherit; resize: vertical; }
+.cy-pf { list-style: none; padding: 0; margin: 6px 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.cy-links { padding-left: 1.2rem; }
+.cy-links li { margin: 4px 0; }
+.cy-wrap pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--sans); font-size: .85rem; }
