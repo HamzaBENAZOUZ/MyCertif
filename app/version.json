@@ -1,9 +1,9 @@
 {
-  "versionCode": 84,
-  "versionName": "3.63",
+  "versionCode": 85,
+  "versionName": "3.64",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Correctif du lecteur vidéo intégré : l'image restait figée alors que le son continuait.",
-    "en": "Embedded video player fix: the picture froze while the sound kept playing."
+    "fr": "Vidéos : la lecture se fait maintenant dans un écran vidéo de MyCertif (lecteur YouTube officiel, plein écran possible, bouton Retour), pour corriger l'image figée.",
+    "en": "Videos now play in a MyCertif video screen (official YouTube player, fullscreen available, Back button) to fix the frozen picture."
   }
 }
