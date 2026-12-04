@@ -1,9 +1,9 @@
 {
-  "versionCode": 86,
-  "versionName": "3.65",
+  "versionCode": 87,
+  "versionName": "3.66",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos : « Ouvrir dans LibreTube » cible l'appli de façon explicite (ouverture ou partage du lien) et Paramètres > Vidéos liste les applis vidéo trouvées sur l'appareil pour choisir la bonne.",
-    "en": "Videos: “Open in LibreTube” targets the app explicitly (open or share the link), and Settings > Videos lists the video apps found on the device so you can pick the right one."
+    "fr": "Vidéos : quand LibreTube est choisi, toucher la vidéo l'ouvre directement dans LibreTube (réglable dans Paramètres > Vidéos : « Lire dans MyCertif » possible). YouTube n'est plus proposé à la place de l'appli choisie, et Paramètres affiche la dernière ouverture.",
+    "en": "Videos: when LibreTube is chosen, tapping a video opens it straight in LibreTube (Settings > Videos can switch to “Play in MyCertif”). YouTube is no longer offered instead of the chosen app, and Settings shows the last open."
   }
 }

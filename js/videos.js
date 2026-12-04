@@ -207,7 +207,14 @@ async function share(v) {
   if (navigator.share) { try { await navigator.share({ title: v.t || "YouTube", url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); ctx.toast(t("copied"), "ok"); } catch { window.prompt("URL", url); }
 }
+/** Toucher une vidéo : "app" = l'ouvrir dans l'appli choisie (LibreTube…), "inapp" = écran vidéo de MyCertif. Réglage de l'appareil. */
+const TAP_KEY = "mycertif-video-tap";
+export function videoTap() { try { return localStorage.getItem(TAP_KEY) || "app"; } catch { return "app"; } }
+export function setVideoTap(v) { try { localStorage.setItem(TAP_KEY, v === "inapp" ? "inapp" : "app"); } catch { /* */ } }
+export function lastOpen() { try { return JSON.parse(localStorage.getItem("mycertif-video-last")) || null; } catch { return null; } }
 function play(btn, v) {
+  // appli choisie (LibreTube par défaut) : la vidéo part directement dans cette appli
+  if (canPickApp() && videoTap() === "app" && videoApp() !== "ask") return openApp(v);
   // appli Android 3.64+ : écran vidéo de MyCertif (le lecteur intégré à la page y restait figé)
   try { if (window.AndroidVideo && window.AndroidVideo.play) { window.AndroidVideo.play(v.y, v.s || 0, v.t || ""); return; } } catch { /* */ }
   const frame = btn.closest(".vd-frame");
@@ -281,7 +288,7 @@ let scheduled = false;
 export function initVideos(c) {
   ctx = c;
   // compte rendu de l'appli Android après « Ouvrir dans … »
-  window.__vdOpened = (pk, how) => { if (how === "chooser" && pk) ctx.toast((ctx.getLang && ctx.getLang() === "en" ? "App not found on this device: " : "Appli introuvable sur cet appareil : ") + pk + (ctx.getLang && ctx.getLang() === "en" ? ". Pick it in Settings > Videos." : ". Choisis-la dans Paramètres > Vidéos."), "err"); };
+  window.__vdOpened = (pk, how) => { try { localStorage.setItem("mycertif-video-last", JSON.stringify({ pk, how, at: Date.now() })); } catch { /* */ } if (how === "chooser" && pk) ctx.toast((ctx.getLang && ctx.getLang() === "en" ? "App not found on this device: " : "Appli introuvable sur cet appareil : ") + pk + (ctx.getLang && ctx.getLang() === "en" ? ". Pick it in Settings > Videos." : ". Choisis-la dans Paramètres > Vidéos."), "err"); };
   document.addEventListener("click", onClick, true);
   document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("form[data-vd-form]"); if (f) { e.preventDefault(); submit(f); } }, true);
   new MutationObserver(() => { if (scheduled) return; scheduled = true; queueMicrotask(() => { scheduled = false; scan(); }); })

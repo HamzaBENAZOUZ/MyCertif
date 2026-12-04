@@ -1,4 +1,4 @@
-import { VIDEO_APPS, videoApp, setVideoApp, canPickApp, appInstalled, detectedApps } from "./videos.js";
+import { VIDEO_APPS, videoApp, setVideoApp, canPickApp, appInstalled, detectedApps, videoTap, setVideoTap, lastOpen } from "./videos.js";
 // Onglet « Paramètres » : voix (téléphone ou voix naturelle téléchargée), lecture à voix haute, mode express,
 // affichage et application. Les réglages de lecture sont ceux de l'onglet Books (mêmes préférences).
 // Voix naturelles : pont AndroidVoice de l'appli (NeuralVoice.java), fichiers sur la branche « voix » du dépôt.
@@ -185,6 +185,8 @@ export function renderSettings(ctx) {
             return `<div class="set-row"><span>${esc(fr() ? "Applis trouvées sur cet appareil" : "Apps found on this device")}</span>${dl.length
               ? `<div class="seg" role="group">${dl.map(o => `<button class="seg-btn mono" data-vpk="${esc(o.p)}" aria-pressed="${o.p === cur || (cur === "libretube" && /^com\.github\.libretube/.test(o.p)) || (cur === "youtube" && o.p === "com.google.android.youtube")}" title="${esc(o.p)}">${esc(o.l)}</button>`).join("")}</div>`
               : `<span class="muted small">${esc(fr() ? "aucune" : "none")}</span>`}</div>`; })()}
+          <div class="set-row"><span>${esc(fr() ? "Quand je touche une vidéo" : "When I tap a video")}</span>${seg("vtap", [["app", fr() ? "Ouvrir dans l'appli choisie" : "Open in the chosen app"], ["inapp", fr() ? "Lire dans MyCertif" : "Play in MyCertif"]], videoTap())}</div>
+          ${(() => { const lo = lastOpen(); return lo ? `<p class="muted small mono">${esc((fr() ? "Dernière ouverture : " : "Last open: ") + (lo.how === "chooser" ? (fr() ? "appli introuvable (" + lo.pk + "), choix d'Android" : "app not found (" + lo.pk + "), Android chooser") : lo.pk + (lo.how === "send" ? (fr() ? " (lien partagé)" : " (shared link)") : "")))}</p>` : ""; })()}
           <div class="set-row" id="set-vapp-other" ${known ? "hidden" : ""}><span>${esc(fr() ? "Identifiant de l'appli Android" : "Android app id")}</span><input type="text" id="set-vapp-pk" class="vd-q" style="max-width:280px" placeholder="com.exemple.video" value="${known ? "" : esc(cur)}"></div>
           <p class="muted small">${esc(!inApp ? (fr() ? "Ce réglage sert dans l'appli Android." : "This setting is used in the Android app.")
             : !canPickApp() ? (fr() ? "Mets l'appli à jour (3.62 ou plus) pour ouvrir directement l'appli choisie." : "Update the app (3.62 or later) to open the chosen app directly.")
@@ -216,6 +218,7 @@ export function renderSettings(ctx) {
       if (v === "other") { app.querySelector("#set-vapp-other").hidden = false; app.querySelectorAll("[data-vapp]").forEach(x => x.setAttribute("aria-pressed", String(x === bt))); app.querySelector("#set-vapp-pk").focus(); return; }
       setVideoApp(v); paint();
     }));
+    app.querySelectorAll("[data-vtap]").forEach(bt => (bt.onclick = () => { setVideoTap(bt.dataset.vtap); paint(); }));
     app.querySelectorAll("[data-vpk]").forEach(bt => (bt.onclick = () => { setVideoApp(bt.dataset.vpk); paint(); }));
     const vpk = app.querySelector("#set-vapp-pk");
     if (vpk) vpk.onchange = () => { const v = vpk.value.trim(); if (/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v)) { setVideoApp(v); ctx.toast(fr() ? "Appli vidéo enregistrée." : "Video app saved.", "ok"); } else if (v) ctx.toast(fr() ? "Identifiant non valide (ex. com.github.libretube)." : "Invalid id (e.g. com.github.libretube).", "err"); };
