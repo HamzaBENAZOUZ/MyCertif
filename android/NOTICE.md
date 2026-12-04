@@ -15,7 +15,7 @@ publié (`app/MyCertif.apk`) est ce dépôt, à la version du même numéro.
 - NewPipeExtractor, version de LibreTube (`com.github.libre-tube:NewPipeExtractor`), GPL-3.0
 - AndroidX Media3 / ExoPlayer, AndroidX Core, Apache-2.0
 - OkHttp, Apache-2.0 ; Protocol Buffers, BSD-3-Clause ; kotlinx.coroutines / kotlinx.serialization, Apache-2.0
-- supabase-js (MIT, `vendor/supabase-LICENSE`), pdf.js (Apache-2.0), JSZip (MIT), Bergamot (MPL-2.0)
+- supabase-js (MIT, `android/vendor/supabase-LICENSE`), pdf.js (Apache-2.0), JSZip (MIT), Bergamot (MPL-2.0)
 
 ## Construction
 `.github/workflows/android-build.yml` : `android/prepare-assets.sh` copie le site dans les assets, puis
