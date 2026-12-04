@@ -1,9 +1,9 @@
 {
-  "versionCode": 83,
-  "versionName": "3.62",
+  "versionCode": 84,
+  "versionName": "3.63",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Le bouton 📲 des vidéos ouvre maintenant directement LibreTube (s'il est installé), sinon Android propose les applis possibles. Choix de l'appli (LibreTube, YouTube, choisir à chaque fois, autre appli) dans Paramètres > Vidéos.",
-    "en": "The 📲 video button now opens LibreTube directly (when installed), otherwise Android lists the possible apps. Pick the app (LibreTube, YouTube, ask every time, other app) in Settings > Videos."
+    "fr": "Correctif du lecteur vidéo intégré : l'image restait figée alors que le son continuait.",
+    "en": "Embedded video player fix: the picture froze while the sound kept playing."
   }
 }
