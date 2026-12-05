@@ -80,7 +80,7 @@ class VideoDownloadService : Service() {
                 if (j == null || j.status == "err") {
                     OfflineVideos.jobs[id] = OfflineVideos.Job()
                     synchronized(this) { pending++ }
-                    queue.trySend(id to i.getStringExtra("title").orEmpty())
+                    queue.trySend(id to i?.getStringExtra("title").orEmpty())
                 }
             }
         }
