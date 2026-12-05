@@ -1,0 +1,4 @@
+sha=8e47272a81694c1f28131c9d03b7c12792c95771
+ref=claude/project-thread-xukmti
+version=3.70
+exit=0
