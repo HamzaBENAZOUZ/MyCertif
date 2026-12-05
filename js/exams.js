@@ -236,18 +236,18 @@ const EXAMS = [
 
 const PRACTICAL = {
   fr: {
-    reg: "// INSCRIPTION",
+    reg: "Inscription",
     regs: [
       ["Splunk", "Crée ton compte sur Cisco CertMetrics (un identifiant Splunk n'est plus nécessaire), puis réserve chez Pearson VUE. Paiement à la réservation ou par voucher, au moins 24 h avant le créneau.", "https://cp.certmetrics.com/cisco/en/login"],
       ["AWS", "Connecte-toi au compte AWS Certification, demande d'abord l'aménagement ESL +30 si tu passes en anglais, puis réserve chez Pearson VUE depuis ce compte.", "https://www.aws.training/certification"],
     ],
     name: "Dans les deux cas, le nom du compte doit être exactement celui de ta pièce d'identité.",
-    where: "// EN CENTRE OU EN LIGNE",
+    where: "En centre ou en ligne",
     whereRows: [
       ["Centre Pearson VUE", "Plusieurs centres en France : recherche de centres sur la page Splunk de Pearson VUE ou depuis le compte AWS. Une pièce d'identité avec photo + une seconde pièce au même nom (Splunk) ; une pièce officielle, carte d'identité européenne acceptée (AWS)."],
       ["En ligne (OnVUE)", "Chez toi, pièce calme, bureau dégagé, webcam. Fais le test système avant le jour J sur le même ordinateur et au même endroit (droits administrateur nécessaires). Si l'ordinateur ne passe pas le jour J, c'est compté comme une absence : examen perdu."],
     ],
-    rules: "// RÈGLES À CONNAÎTRE",
+    rules: "Règles à connaître",
     head: ["", "Splunk", "AWS"],
     ruleRows: [
       ["Report / annulation", "Au moins 48 h avant, sinon examen perdu", "Au moins 24 h avant, 2 reports maximum"],
@@ -259,18 +259,18 @@ const PRACTICAL = {
     ],
   },
   en: {
-    reg: "// REGISTRATION",
+    reg: "Registration",
     regs: [
       ["Splunk", "Create your account on Cisco CertMetrics (a Splunk ID is no longer needed), then book with Pearson VUE. Pay when booking or with a voucher, at least 24 h before the slot.", "https://cp.certmetrics.com/cisco/en/login"],
       ["AWS", "Sign in to the AWS Certification account, request the ESL +30 accommodation first if you take it in English, then book with Pearson VUE from that account.", "https://www.aws.training/certification"],
     ],
     name: "In both cases, the account name must match your ID exactly.",
-    where: "// TEST CENTER OR ONLINE",
+    where: "Test center or online",
     whereRows: [
       ["Pearson VUE test center", "Several centers in France: use the center search on Pearson VUE's Splunk page or from the AWS account. Photo ID + a second ID with the same name (Splunk); a government ID, EU ID card accepted (AWS)."],
       ["Online (OnVUE)", "At home, quiet room, clear desk, webcam. Run the system test before exam day on the same computer and location (admin rights needed). If the computer fails on exam day, it counts as a no-show: the exam is lost."],
     ],
-    rules: "// RULES TO KNOW",
+    rules: "Rules to know",
     head: ["", "Splunk", "AWS"],
     ruleRows: [
       ["Reschedule / cancel", "At least 48 h before, otherwise the fee is lost", "At least 24 h before, 2 reschedules max"],
@@ -303,9 +303,9 @@ const SOURCES = [
 
 const TX = {
   fr: { title: "Examens", sub: "Durée, coût, questions, lieu de passage et règles de chaque examen.", checked: "Vérifié sur les sites officiels le {d}. Revérifie le prix au moment de réserver.",
-    min: "min", q: "questions", pass: "pour réussir", noPass: "score non publié", topics: "Répartition des thèmes", all: "Tous les examens", sources: "// SOURCES", inApp: "Dans l'appli", archShow: "Afficher les certifications archivées ({n})", archHide: "Masquer les certifications archivées", archTag: "archivée" },
+    min: "min", q: "questions", pass: "pour réussir", noPass: "score non publié", topics: "Répartition des thèmes", all: "Tous les examens", sources: "Sources", inApp: "Dans l'appli", archShow: "Afficher les certifications archivées ({n})", archHide: "Masquer les certifications archivées", archTag: "archivée" },
   en: { title: "Exams", sub: "Duration, cost, questions, where to take it and the rules for each exam.", checked: "Checked on official sites on {d}. Check the price again when booking.",
-    min: "min", q: "questions", pass: "to pass", noPass: "score not published", topics: "Topic weights", all: "All exams", sources: "// SOURCES", inApp: "In the app", archShow: "Show archived certifications ({n})", archHide: "Hide archived certifications", archTag: "archived" },
+    min: "min", q: "questions", pass: "to pass", noPass: "score not published", topics: "Topic weights", all: "All exams", sources: "Sources", inApp: "In the app", archShow: "Show archived certifications ({n})", archHide: "Hide archived certifications", archTag: "archived" },
 };
 
 const fmtDate = (d, L) => new Date(d + "T12:00:00").toLocaleDateString(L === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -350,7 +350,7 @@ export function renderExams(ctx) {
     </section>`;
   };
   app.innerHTML = `<section class="exams">
-    <header class="bk-head"><div><p class="kicker mono">// exams</p><h1>${esc(T.title)}</h1><p class="muted">${esc(T.sub)}</p>
+    <header class="bk-head"><div><h1>${esc(T.title)}</h1><p class="muted">${esc(T.sub)}</p>
       <p class="muted small">${esc(T.checked.replace("{d}", fmtDate(CHECKED, L)))}</p></div></header>
     <nav class="seg ex-jump" aria-label="${esc(T.all)}">${list.map(e => `<a class="seg-btn mono" href="#/exams/${e.id}" aria-pressed="${e.id === focus}">${certLogo(e.id, 22)}${esc(e.code)}</a>`).join("")}</nav>
     ${list.map(card).join("")}

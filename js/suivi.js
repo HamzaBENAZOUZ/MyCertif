@@ -223,7 +223,6 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
       <div class="sv-head">
         <div class="sv-ring" style="--p:${Math.round((s.n / s.N) * 100)}"><span class="mono">${Math.round((s.n / s.N) * 100)}%</span></div>
         <div class="sv-head-txt">
-          <p class="mono kicker">&gt; index=formation | stats count by cert</p>
           <h1 class="glitch">${lang() === "fr" ? "Suivi de formation" : "Training tracker"}</h1>
           <p class="muted sv-sub">SPLK-1001 → SPLK-1002 → SPLK-1003 · ${esc(SCEN_LABEL[lang()][S.scenario])} · ${s.n}/${s.N} ${esc(t("sessions"))} <span id="sv-status" class="sv-status mono"></span></p>
         </div>
@@ -323,10 +322,10 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
         ${kpi(t("kNextExam"), nextExam ? esc(nextExam.e.code) : "—", nextExam ? esc(fmtShort(nextExam.d)) : "")}
       </div>
       <div class="sv-grid">
-        <div class="panel sv-span"><h3 class="section-title mono">// ${esc(t("nextTitle"))}</h3>${next}</div>
-        <div class="panel"><h3 class="section-title mono">// ${esc(t("byPhase"))}</h3><div class="sv-tw"><table><thead><tr><th>${esc(t("phase"))}</th><th class="num">${esc(t("sessions"))}</th><th class="num">${esc(t("h"))}</th><th class="num">%</th></tr></thead>
+        <div class="panel sv-span"><h3 class="section-title mono">${esc(t("nextTitle"))}</h3>${next}</div>
+        <div class="panel"><h3 class="section-title mono">${esc(t("byPhase"))}</h3><div class="sv-tw"><table><thead><tr><th>${esc(t("phase"))}</th><th class="num">${esc(t("sessions"))}</th><th class="num">${esc(t("h"))}</th><th class="num">%</th></tr></thead>
           <tbody>${rowsH}<tr class="sv-total"><td>${esc(t("total"))}</td><td class="num">${tot.d}/${tot.n}</td><td class="num">${num(tot.hd)}/${num(tot.h)}</td><td class="num">${pct(tot.hd / tot.h)}</td></tr></tbody></table></div></div>
-        <div class="panel"><h3 class="section-title mono">// ${esc(t("compare"))}</h3><div class="sv-tw"><table><thead><tr><th></th>${SCENS.map(sc => `<th class="num${sc === S.scenario ? " sv-cur" : ""}">${esc(SCEN_LABEL[lang()][sc])}</th>`).join("")}</tr></thead>
+        <div class="panel"><h3 class="section-title mono">${esc(t("compare"))}</h3><div class="sv-tw"><table><thead><tr><th></th>${SCENS.map(sc => `<th class="num${sc === S.scenario ? " sv-cur" : ""}">${esc(SCEN_LABEL[lang()][sc])}</th>`).join("")}</tr></thead>
           <tbody>${EXAMS.map((e, k) => line(t(e.key), c => c.e[k])).join("")}${line(t("cEnd"), c => c.end)}${line(t("cWeeks"), c => c.w)}${line(t("cHours"), c => num(c.H))}${line(t("cAvg"), c => num(c.avg))}</tbody></table></div>
           <p class="muted small">${esc(t("compareNote"))}</p></div>
       </div>

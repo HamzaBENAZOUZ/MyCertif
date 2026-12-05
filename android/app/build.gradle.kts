@@ -9,13 +9,16 @@ plugins {
 // numéro de version passé par le workflow : -PvCode=88 -PvName=3.67
 val vCode = (findProperty("vCode") as String?)?.toInt() ?: 1
 val vName = (findProperty("vName") as String?) ?: "dev"
+// aperçu (-Ppreview=true) : autre identifiant et autre nom, s'installe à côté de MyCertif sans la remplacer
+val preview = (findProperty("preview") as String?) == "true"
 
 android {
     namespace = "com.hamzabenazouz.splunk"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.hamzabenazouz.splunk"
+        applicationId = if (preview) "com.hamzabenazouz.splunk.preview" else "com.hamzabenazouz.splunk"
+        manifestPlaceholders["appLabel"] = if (preview) "MyCertif Aperçu" else "@string/app_name"
         minSdk = 26
         targetSdk = 33
         versionCode = vCode

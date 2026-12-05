@@ -529,7 +529,6 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
         <div class="sv-ring" style="--p:${p}"><span class="mono">${p}%</span></div>
         <div class="sv-head-txt">
           <div class="sv-head-logos">${certLogo("saa", 56, "", false)}${certLogo("scs", 56, "", false)}</div>
-          <p class="mono kicker">&gt; aws certification path --saa-c03 --then scs-c03</p>
           <h1 class="glitch">${esc(t("title"))}</h1>
           <p class="muted sv-sub">SAA-C03 ${e1 ? "· " + esc(fmtShort(e1)) : ""} → SCS-C03 ${e2 ? "· " + esc(fmtShort(e2)) : ""} · ${s.n}/${s.N} ${esc(t("tasks"))}
             <span class="sv-status mono ${st}">${st ? (st === "synced" || st === "local" ? "✓ " : st === "syncing" ? "⟳ " : "⚠ ") + esc(t(st)) : ""}</span></p>
@@ -695,12 +694,12 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
         ${kpi(t("kNext"), nextExam ? esc(EXAMS[nextExam.c].code) : "—", nextExam ? esc(fmtShort(nextExam.d)) + " · " + esc(days === 0 ? t("today") : t("inDays", { n: days })) : "")}
       </div>
       <div class="sv-grid">
-        <div class="panel sv-span"><h3 class="section-title mono">// ${esc(t("nextTitle"))}</h3>${next}</div>
-        <div class="panel"><h3 class="section-title mono">// ${esc(t("ptTitle"))}</h3>
+        <div class="panel sv-span"><h3 class="section-title mono">${esc(t("nextTitle"))}</h3>${next}</div>
+        <div class="panel"><h3 class="section-title mono">${esc(t("ptTitle"))}</h3>
           <div class="aw-charts"><div><p class="mono small">${certLogo("saa", 28)}SAA-C03</p>${ptChart("saa")}</div><div><p class="mono small">${certLogo("scs", 28)}SCS-C03</p>${ptChart("scs")}</div></div>
           <p class="muted small">${esc(t("ptHelp"))}</p></div>
-        <div class="panel"><h3 class="section-title mono">// ${esc(t("chTitle"))}</h3><div class="aw-chips">${chGrid}</div><p class="muted small">${esc(t("chHelp"))}</p></div>
-        <div class="panel sv-span"><h3 class="section-title mono">// ${esc(t("byPhase"))}</h3><div class="sv-tw"><table><thead><tr><th>${esc(t("phase"))}</th><th class="num">${esc(t("tasks"))}</th><th class="num">${esc(t("h"))}</th><th class="num">%</th></tr></thead>
+        <div class="panel"><h3 class="section-title mono">${esc(t("chTitle"))}</h3><div class="aw-chips">${chGrid}</div><p class="muted small">${esc(t("chHelp"))}</p></div>
+        <div class="panel sv-span"><h3 class="section-title mono">${esc(t("byPhase"))}</h3><div class="sv-tw"><table><thead><tr><th>${esc(t("phase"))}</th><th class="num">${esc(t("tasks"))}</th><th class="num">${esc(t("h"))}</th><th class="num">%</th></tr></thead>
           <tbody>${rowsH}<tr class="sv-total"><td>${esc(t("total"))}</td><td class="num">${tot.d}/${tot.n}</td><td class="num">${num(tot.hd / 60)}/${num(tot.h / 60)}</td><td class="num">${pct(tot.hd / tot.h)}</td></tr></tbody></table></div></div>
       </div>`;
   }

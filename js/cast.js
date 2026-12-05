@@ -665,7 +665,7 @@ export function renderTvHome(el, onLogin) {
   let info = {}; try { info = JSON.parse(b.info() || "{}"); } catch { /* */ }
   const phones = (info.phones || []).map(p => p.name || "?");
   el.innerHTML = `<section class="panel cast-home">
-    <p class="mono kicker">&gt; ${esc(t("homeK"))}</p>
+    <p class="kicker">${esc(t("homeK"))}</p>
     <h1>📺 ${esc(t("homeT"))}</h1>
     <p class="cast-home-name"><strong>${esc(info.name || "TV")}</strong> <span class="muted mono">${esc(info.ip || "")}${info.port ? ":" + info.port : ""}</span></p>
     <p>${esc(t("homeTxt"))}</p>

@@ -932,7 +932,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     const [id, nStr, sub] = parts;
     pre = /^#\/?resumes/.test(hash) ? "#/resumes" : "#/books";
     if (!(id && nStr)) leave();
-    root.innerHTML = `<div class="boot"><p class="mono">&gt; books<span class="cursor">_</span></p></div>`;
+    root.innerHTML = `<div class="boot"><p class="muted">…</p></div>`;
     try {
       await loadLib();
       if (!id) return pre === "#/resumes" ? summaries(el) : renderLib();
@@ -993,7 +993,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
         ${books.length >= 6 ? `<input type="search" id="bk-q" class="bk-q" placeholder="🔍 ${esc(t("search"))}" aria-label="${esc(t("search"))}">` : ""}
       </div>` : "";
     root.innerHTML = `<div class="bk-lib">
-      <header class="bk-head"><div><p class="kicker mono">// books</p><h1>${esc(t("lib"))}</h1><p class="muted bk-sub">${esc(t("libSub"))}</p></div></header>
+      <header class="bk-head"><div><h1>${esc(t("lib"))}</h1><p class="muted bk-sub">${esc(t("libSub"))}</p></div></header>
       ${hero}
       ${books.length ? `${tools}<div class="bk-grid" id="bk-grid"></div>` : `<section class="panel"><p class="muted">${esc(t("empty"))}</p></section>`}
       ${store.kind === "supabase" && !store.offline ? `<section class="panel bk-up-cta">
@@ -1168,7 +1168,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
   const sumName = k => { const c = SUM_CERTS.find(x => x.k === k); return c ? c[uiLang()] : t("sumOther"); };
   async function summaries(el) {
     root = el; leave(); setCastAction(null);
-    root.innerHTML = `<div class="boot"><p class="mono">&gt; resumes<span class="cursor">_</span></p></div>`;
+    root.innerHTML = `<div class="boot"><p class="muted">…</p></div>`;
     try { await loadLib(); } catch (e) {
       console.error(e);
       root.innerHTML = `<section class="panel error-panel"><h2 class="mono">${esc(t("loadErr"))}</h2><p>${esc(e.message || String(e))}</p></section>`;
@@ -1221,7 +1221,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
           <a class="btn btn-ghost btn-sm" href="#/resumes/${enc}/${n}">${esc(t("resReadB"))}</a></div></div>`;
     }).filter(Boolean);
     root.innerHTML = `<div class="bk-sum">
-      <section class="hero"><p class="mono kicker">&gt; resumes --lire --ecouter</p><h1>${esc(t("sumTitle"))}</h1>
+      <section class="hero"><h1>${esc(t("sumTitle"))}</h1>
         <p class="muted">${esc(t("sumSub"))}</p></section>
       ${resume.length ? `<section class="sum-res" aria-label="${esc(t("resHead"))}"><h2 class="mono sum-ct">▶ ${esc(t("resHead"))}</h2>
         <p class="muted small">${esc(t("resHeadSub"))}</p>${resume.join("")}</section>` : ""}
@@ -1354,7 +1354,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     const chs = d.chapters;
     root.innerHTML = `<div class="bk-up">
       <p class="bk-crumbs mono"><a class="btn btn-ghost btn-sm bk-back" href="#/books">📚 ${esc(t("backLib"))}</a></p>
-      <header class="bk-head"><div><p class="kicker mono">// import ${esc(d.res.kind)}</p><h1>${esc(t("upTitle"))}</h1>
+      <header class="bk-head"><div><p class="kicker">Import ${esc(d.res.kind)}</p><h1>${esc(t("upTitle"))}</h1>
         <p class="muted bk-sub">${esc(d.picked.file.name)} · ${chs.length} ${esc(t("chapters"))}</p></div></header>
       <section class="panel bk-up-form">
         ${d.res.cover ? `<img class="bk-cover" src="${esc(d.res.cover)}" alt="">` : ""}

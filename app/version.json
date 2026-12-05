@@ -1,9 +1,10 @@
 {
-  "versionCode": 90,
-  "versionName": "3.69",
+  "versionCode": 91,
+  "versionName": "3.70-apple",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Lecteur vidéo : sous-titres affichés en bas, avec position, couleur, fond et taille réglables (bouton « Aa Sous-titres » en haut à droite du lecteur). La vidéo reprend là où tu t'étais arrêté.",
-    "en": "Video player: subtitles shown at the bottom, with adjustable position, colour, background and size (« Aa Sous-titres » button at the top right of the player). Videos resume where you left off."
-  }
+    "fr": "Aperçu du design Apple : police système, couleurs système, barres translucides, ressorts, feuilles qu'on tire au doigt, mouvement réduit respecté.",
+    "en": "Apple design preview: system font and colours, translucent bars, springs, draggable sheets, reduced motion respected."
+  },
+  "preview": true
 }

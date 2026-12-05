@@ -742,7 +742,7 @@ async function start() {
   document.getElementById("user-label").textContent = state.session?.user?.email || "";
   document.getElementById("btn-logout").hidden = state.store.kind === "local";
   state.view = "boot";
-  app.innerHTML = `<div class="boot"><p class="mono">&gt; ${esc(t("boot.load"))}<span class="cursor">_</span></p></div>`;
+  app.innerHTML = `<div class="boot"><p class="muted">${esc(t("boot.load"))}</p></div>`;
   try {
     const { chapters, questions } = await state.store.loadContent();
     state.chapters = chapters;
@@ -931,8 +931,8 @@ function renderLogin(mode = "login") {
   const signup = mode === "signup";
   app.innerHTML = `
   <section class="auth panel">
-    <p class="mono kicker">&gt; ${esc(t("auth.required"))}</p>
-    <h1 class="glitch" data-text="ACCESS CONTROL">ACCESS CONTROL</h1>
+    <p class="kicker">${esc(t("auth.required"))}</p>
+    <h1>MyCertif</h1>
     <p class="muted">${esc(signup ? t("auth.introSignup") : t("auth.introLogin"))}</p>
     <form id="auth-form" class="form">
       <label>${esc(t("auth.email"))}<input type="email" name="email" autocomplete="email" required></label>
@@ -1122,12 +1122,10 @@ function renderHome() {
   const sizes = sec === "ceh" ? [20, 40, 60, 100, 125] : sec === "dbx" ? [15, 30, 45, 60, 100] : [20, 40, 60, 65, 100];
   const defSize = sec === "ceh" ? 125 : sec === "dbx" ? 45 : sec === "guide" ? 60 : 65;   // SPLK-1001 : 60 ; SPLK-1002 et AWS SAA-C03 : 65 ; CEH : 125 ; Databricks DEA : 45
   const SEC_PER_Q = secPerQ(sec);
-  const heroT = "MES CERTIFICATIONS";
-  const kicker = `&gt; mes-certifications:~$ start --exam ${esc(t("sec." + sec)).replace(/ /g, "-")} --lang ${getLang()}`;
+  const heroT = getLang() === "en" ? "My certifications" : "Mes certifications";
   app.innerHTML = `
   <section class="hero">
-    <p class="mono kicker">${kicker}</p>
-    <h1 class="glitch" data-text="${heroT}">${heroT}</h1>
+    <h1>${heroT}</h1>
     ${tabs}
     ${sec === "aws" ? `<div class="hero-logos">${certLogo("saa", 72, "", false)}</div>` : sec === "dbx" ? `<div class="hero-logos">${certLogo("dbx", 72, "", false)}</div>` : ""}
     <p class="muted">${esc(sec === "dbx" ? t("home.subDbx", { n: total, c: SC.length }) : sec === "ceh" ? t("home.subCeh", { n: total, c: SC.length }) : sec === "aws" ? t("home.subAws", { n: total, c: SC.length }) : sec === "practice" ? t("home.subPractice", { n: total }) : t("home.sub", { n: total, c: SC.length }))}</p>
@@ -1605,7 +1603,7 @@ function renderResults() {
   <section class="results">
     <div class="panel score-panel ${pass ? "pass" : "fail"}">
       <p class="mono kicker">${esc(r.label())}</p>
-      <h1 class="glitch" data-text="${pass ? "ACCESS GRANTED" : "ACCESS DENIED"}">${pass ? "ACCESS GRANTED" : "ACCESS DENIED"}</h1>
+      <h1>${pass ? (getLang() === "en" ? "Passed" : "Réussi") : (getLang() === "en" ? "Not yet" : "Pas encore")}</h1>
       <div class="ring" style="--p:${score}"><span class="mono">${score}%</span></div>
       <p class="mono">${esc(t("res.stats", { c: r.correct, t: r.total, time: fmtTime(r.duration), p: PASS }))}</p>
       <p class="muted small mono">${esc(r.saved ? t("res.saved") : t("res.notSaved"))}</p>
