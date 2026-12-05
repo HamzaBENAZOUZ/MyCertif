@@ -2,9 +2,9 @@
    - Un « emplacement » (chapitre de résumé, séance du Suivi, étape d'un projet…) porte une clé stable, ex. « bk:<livre>:<n> ».
      Le module qui l'affiche y met videoSlot(clé, libellé, lien) ; ce module-ci le remplit tout seul (MutationObserver).
    - Chaque vidéo : identifiant YouTube, début (secondes) et titre, saisis par l'utilisateur.
-   - Lecture : lecteur officiel YouTube intégré (youtube-nocookie.com/embed), chargé seulement au clic.
+   - Lecture : lecteur intégré (moteur LibreTube, PlayerActivity) avec sous-titres ; repli lecteur YouTube officiel.
+   - Hors ligne (Android 3.68+) : AndroidVideo.dlStart/dlState/dlCancel/dlDelete/dlList, vidéo + audio + sous-titres.
      « Ouvrir dans une appli » passe l'adresse YouTube à Android (choix de l'appli : YouTube, un fork de LibreTube…).
-     Aucun blocage de pub, aucune extraction de flux.
    - Données dans la ligne Supabase du Suivi (clé « videos »), donc synchronisées entre appareils :
      { v:1, m:{ clé:[{ i, y, s, t }] }, w:{ clé:{ l:libellé, h:lien } }, at }  */
 
@@ -20,7 +20,11 @@ const L = {
     hint: "Le bouton 📲 ouvre la vidéo dans l'appli choisie dans Paramètres > Vidéos (LibreTube par défaut). Si elle n'est pas installée, Android te propose les applis possibles.",
     libTitle: "Mes vidéos", libSub: "Toutes les vidéos que tu as référencées dans l'appli, avec l'endroit où elles sont rangées.",
     libNone: "Aucune vidéo pour l'instant. Ajoute-en depuis un chapitre de résumé, une séance du Suivi ou une étape de projet (bouton 🎬), ou ci-dessous.",
-    free: "Vidéos libres (sans emplacement)", goto: "Y aller", search: "Rechercher une vidéo…", n: "vidéo(s)" },
+    free: "Vidéos libres (sans emplacement)", goto: "Y aller", search: "Rechercher une vidéo…", n: "vidéo(s)",
+    dl: "Hors ligne", dlTip: "Télécharger la vidéo et ses sous-titres pour la regarder sans connexion", dlWait: "En attente", dlOk: "Hors ligne",
+    dlErr: "Réessayer", dlStarted: "Téléchargement lancé (720p max + sous-titres). Suis-le dans la notification.", dlCancelQ: "Annuler le téléchargement ?",
+    dlDelQ: "Supprimer la copie hors ligne de cette vidéo ?", dlDeleted: "Copie hors ligne supprimée.", dlDone: "Vidéo disponible hors ligne.",
+    dlFail: "Téléchargement impossible", subs: "sous-titres", mb: "Mo", offTitle: "Téléchargées sur cet appareil" },
   en: { videos: "Videos", add: "Add a video", all: "All my videos", url: "YouTube link", urlPh: "https://youtu.be/… or https://www.youtube.com/watch?v=…",
     title: "Title (optional)", titlePh: "E.g. Lesson 3 – IAM policies", start: "Start (optional)", startPh: "e.g. 1:23 or 83",
     save: "Save", cancel: "Cancel", edit: "Edit", del: "Delete", delQ: "Remove this video from here?",
@@ -29,7 +33,11 @@ const L = {
     hint: "The 📲 button opens the video in the app chosen in Settings > Videos (LibreTube by default). If it is not installed, Android lists the possible apps.",
     libTitle: "My videos", libSub: "Every video you referenced in the app, with where it is stored.",
     libNone: "No videos yet. Add some from a summary chapter, a Suivi session or a project step (🎬 button), or below.",
-    free: "Free videos (no place)", goto: "Go there", search: "Search videos…", n: "video(s)" },
+    free: "Free videos (no place)", goto: "Go there", search: "Search videos…", n: "video(s)",
+    dl: "Offline", dlTip: "Download the video and its subtitles to watch without a connection", dlWait: "Waiting", dlOk: "Offline",
+    dlErr: "Retry", dlStarted: "Download started (720p max + subtitles). Follow it in the notification.", dlCancelQ: "Cancel the download?",
+    dlDelQ: "Delete the offline copy of this video?", dlDeleted: "Offline copy deleted.", dlDone: "Video available offline.",
+    dlFail: "Download failed", subs: "subtitles", mb: "MB", offTitle: "Downloaded on this device" },
 };
 const t = k => L[ctx && ctx.getLang && ctx.getLang() === "en" ? "en" : "fr"][k];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -120,6 +128,7 @@ function itemHtml(key, v) {
     <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>${v.s ? `<span class="mono small muted">${esc(t("from"))} ${fmtTime(v.s)}</span>` : ""}
       <div class="vd-acts">
         <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(openLabel())}</button>
+        ${canDl() ? dlBtnHtml(v.y) : ""}
         <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${esc(key)}|${esc(v.i)}">↗ ${esc(t("share"))}</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${esc(key)}|${esc(v.i)}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${esc(key)}|${esc(v.i)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
@@ -143,6 +152,7 @@ function fill(slot) {
     ${ed === "new" ? formHtml(key, null) : ""}`;
   const f = slot.querySelector(".vd-form input[name=u]");
   if (f && !f.value) f.focus();
+  if (slot.querySelector(".vd-dl-dl,.vd-dl-queued")) dlWatch();
 }
 /** Redessine les emplacements d'une clé (ou tous), sauf ceux où une vidéo est en lecture. */
 function refresh(key) {
@@ -218,7 +228,59 @@ export function videoTap() {
 }
 export function setVideoTap(v) { try { localStorage.setItem("mycertif-video-tap2", ["native", "inapp", "app"].includes(v) ? v : "native"); } catch { /* */ } }
 export function lastOpen() { try { return JSON.parse(localStorage.getItem("mycertif-video-last")) || null; } catch { return null; } }
+/* ---------- hors ligne (appli Android 3.68+ : vidéo + sous-titres téléchargés, lus par le lecteur intégré) ---------- */
+export const canDl = () => !!(window.AndroidVideo && window.AndroidVideo.dlState);
+export function dlState(y) { try { return JSON.parse(window.AndroidVideo.dlState(y)) || { s: "none" }; } catch { return { s: "none" }; } }
+export function dlList() { try { return JSON.parse(window.AndroidVideo.dlList()) || []; } catch { return []; } }
+function dlLabel(st) {
+  if (st.s === "done") return `✓ ${t("dlOk")}${st.mb ? ` · ${st.mb} ${t("mb")}` : ""}${st.subs ? ` · ${st.subs} ${t("subs")}` : ""}`;
+  if (st.s === "queued") return `⬇ ${t("dlWait")}… ✕`;
+  if (st.s === "dl") return `⬇ ${st.p || 0} % ✕`;
+  if (st.s === "err") return `⬇ ${t("dlErr")}`;
+  return `⬇ ${t("dl")}`;
+}
+function dlBtnHtml(y) {
+  const st = dlState(y);
+  return `<button type="button" class="btn btn-ghost btn-xs vd-dl vd-dl-${st.s}" data-vd-dl="${esc(y)}" data-st="${st.s}" title="${esc(st.s === "err" ? `${t("dlFail")} : ${st.m || ""}` : t("dlTip"))}">${esc(dlLabel(st))}</button>`;
+}
+let dlTimer = 0;
+function dlWatch() {
+  if (dlTimer || !canDl()) return;
+  dlTimer = setInterval(() => {
+    let busy = false;
+    document.querySelectorAll("[data-vd-dl]").forEach(b => {
+      const prev = b.dataset.st, st = dlState(b.dataset.vdDl);
+      if (st.s === "queued" || st.s === "dl") busy = true;
+      if (prev !== st.s || st.s === "dl") {
+        b.textContent = dlLabel(st); b.dataset.st = st.s; b.className = `btn btn-ghost btn-xs vd-dl vd-dl-${st.s}`;
+        if (prev === "dl" && st.s === "done") ctx.toast(t("dlDone"), "ok");
+        if (prev === "dl" && st.s === "err") ctx.toast(`${t("dlFail")} : ${st.m || ""}`, "err");
+      }
+    });
+    if (!busy) { clearInterval(dlTimer); dlTimer = 0; }
+  }, 1500);
+}
+function dlTap(b, v) {
+  const st = dlState(v.y);
+  if (st.s === "done") {
+    if (!confirm(t("dlDelQ"))) return;
+    try { window.AndroidVideo.dlDelete(v.y); } catch { /* */ }
+    ctx.toast(t("dlDeleted"), "ok");
+  } else if (st.s === "queued" || st.s === "dl") {
+    if (!confirm(t("dlCancelQ"))) return;
+    try { window.AndroidVideo.dlCancel(v.y); } catch { /* */ }
+  } else {
+    try { window.AndroidVideo.dlStart(v.y, v.t || ""); } catch { return; }
+    ctx.toast(t("dlStarted"), "ok");
+  }
+  setTimeout(() => { document.querySelectorAll(`[data-vd-dl="${v.y}"]`).forEach(x => { const s2 = dlState(v.y); x.textContent = dlLabel(s2); x.dataset.st = s2.s; x.className = `btn btn-ghost btn-xs vd-dl vd-dl-${s2.s}`; }); dlWatch(); }, 300);
+}
+
 function play(btn, v) {
+  // vidéo téléchargée ou pas de réseau : lecteur intégré (lit la copie hors ligne)
+  if (canNative() && canDl() && (dlState(v.y).s === "done" || navigator.onLine === false)) {
+    try { window.AndroidVideo.playNative(v.y, v.s || 0, v.t || ""); return; } catch { /* */ }
+  }
   // appli choisie (LibreTube par défaut) : la vidéo part directement dans cette appli
   const tap = videoTap();
   if (tap === "native" && canNative()) { try { window.AndroidVideo.playNative(v.y, v.s || 0, v.t || ""); return; } catch { /* */ } }
@@ -254,12 +316,21 @@ function del(ref) {
 }
 
 function onClick(e) {
-  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel]");
+  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel]");
   if (!b) return;
   const d = b.dataset;
+  if (d.vdOffplay) { try { window.AndroidVideo.playNative(d.vdOffplay, 0, d.t || ""); } catch { /* */ } return; }
+  if (d.vdOffdel) {
+    if (!confirm(t("dlDelQ"))) return;
+    try { window.AndroidVideo.dlDelete(d.vdOffdel); } catch { /* */ }
+    ctx.toast(t("dlDeleted"), "ok");
+    const sec = b.closest(".vd-off"), li = b.closest("li"); if (li) li.remove(); if (sec && !sec.querySelector("li")) sec.remove();
+    return refresh();
+  }
   if (d.vdAdd != null || d.vdNew != null) { e.preventDefault(); e.stopPropagation(); return openForm(d.vdAdd ?? d.vdNew, "new"); }
   if (d.vdCancel != null) { editing.delete(d.vdCancel); return refresh(d.vdCancel); }
   if (d.vdDel) return del(d.vdDel);
+  if (d.vdDl) { const it = b.closest(".vd-item"), slot = b.closest(".vd-slot"); const r = findV(`${slot ? slot.dataset.vd : ""}|${it ? it.dataset.vdI : ""}`); return dlTap(b, r.v || { y: d.vdDl, t: "" }); }
   const { k, v } = findV(d.vdPlay || d.vdOpen || d.vdShare || d.vdEdit);
   if (!v) return;
   if (d.vdPlay) return play(b, v);
@@ -269,6 +340,17 @@ function onClick(e) {
 }
 
 /* ---------- page « Mes vidéos » (#/videos) ---------- */
+/** Bloc « Hors ligne » de #/videos : copies téléchargées sur cet appareil (lecture, suppression). */
+function offHtml() {
+  if (!canDl()) return "";
+  const list = dlList();
+  if (!list.length) return "";
+  const mb = list.reduce((a, x) => a + (x.mb || 0), 0);
+  return `<section class="panel vd-group vd-off" data-hay="${esc(list.map(x => x.t).join(" ").toLowerCase())}"><h2 class="cy-h">⬇ ${esc(t("offTitle"))} <span class="muted small">${list.length} · ${Math.round(mb)} ${esc(t("mb"))}</span></h2>
+    <ul class="vd-offl">${list.map(x => `<li><button type="button" class="btn btn-ghost btn-xs" data-vd-offplay="${esc(x.id)}" data-t="${esc(x.t || "")}">▶</button>
+      <span class="vd-offt">${esc(x.t || x.id)}</span><span class="mono small muted">${x.mb} ${esc(t("mb"))}${x.subs ? ` · ${x.subs} ${esc(t("subs"))}` : ""}</span>
+      <button type="button" class="btn btn-ghost btn-xs" data-vd-offdel="${esc(x.id)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button></li>`).join("")}</ul></section>`;
+}
 export function renderVideos(el) {
   S = load();
   const keys = Object.keys(S.m).filter(k => k !== "lib");
@@ -280,6 +362,7 @@ export function renderVideos(el) {
       <p class="muted small">${esc(t("hint"))}</p>
       ${total > 3 ? `<input type="search" id="vd-q" class="vd-q" placeholder="${esc(t("search"))}">` : ""}
     </section>
+    ${offHtml()}
     ${keys.length ? "" : `<p class="panel muted">${esc(t("libNone"))}</p>`}
     ${keys.map(k => { const w = S.w[k] || {}, hay = [w.l, ...(S.m[k] || []).map(v => v.t)].join(" ").toLowerCase();
       return `<section class="panel vd-group" data-hay="${esc(hay)}"><div class="vd-ghead"><h2 class="cy-h">${esc(w.l || k)}</h2>${w.h ? `<a class="btn btn-ghost btn-xs" href="${esc(w.h)}">${esc(t("goto"))} →</a>` : ""}</div>
@@ -298,6 +381,8 @@ export function initVideos(c) {
   // compte rendu de l'appli Android après « Ouvrir dans … »
   window.__vdOpened = (pk, how) => { try { localStorage.setItem("mycertif-video-last", JSON.stringify({ pk, how, at: Date.now() })); } catch { /* */ } if (how === "chooser" && pk) ctx.toast((ctx.getLang && ctx.getLang() === "en" ? "App not found on this device: " : "Appli introuvable sur cet appareil : ") + pk + (ctx.getLang && ctx.getLang() === "en" ? ". Pick it in Settings > Videos." : ". Choisis-la dans Paramètres > Vidéos."), "err"); };
   document.addEventListener("click", onClick, true);
+  // retour du lecteur (téléchargement lancé depuis son bouton ⬇) : état des boutons « Hors ligne » à jour
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && canDl() && document.querySelector("[data-vd-dl]")) refresh(); });
   document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("form[data-vd-form]"); if (f) { e.preventDefault(); submit(f); } }, true);
   new MutationObserver(() => { if (scheduled) return; scheduled = true; queueMicrotask(() => { scheduled = false; scan(); }); })
     .observe(document.body, { childList: true, subtree: true });

@@ -240,6 +240,13 @@ public class MainActivity extends Activity {
     private WebResourceResponse local(Uri u) {
         String host = u.getHost(), path = u.getPath();
         if (host == null || path == null) return null;
+        if ("i.ytimg.com".equals(host) && path.startsWith("/vi/") && path.length() >= 15) {   // miniature d'une vidéo hors ligne
+            java.io.File th = OfflineVideos.INSTANCE.thumb(this, path.substring(4, 15));
+            if (th != null) {
+                try { return new WebResourceResponse("image/jpeg", null, new java.io.FileInputStream(th)); } catch (Exception ignored) { }
+            }
+            return null;
+        }
         if ("cdn.jsdelivr.net".equals(host) && path.startsWith("/npm/@supabase/supabase-js@"))
             return asset("vendor/supabase.js", "text/javascript");
         if (!HOST.equals(host)) return null;
@@ -1101,6 +1108,16 @@ public class MainActivity extends Activity {
                 .putExtra("id", id).putExtra("start", Math.max(0, start)).putExtra("title", title == null ? "" : title);
             runOnUiThread(new Runnable() { @Override public void run() { try { startActivity(i); } catch (Exception ignored) { } } });
         }
+        /** Téléchargement pour la lecture hors ligne (vidéo ≤ 720p + audio + sous-titres), voir VideoDownloadService. */
+        @JavascriptInterface public void dlStart(String id, String title) {
+            if (!VideoActivity.validId(id)) return;
+            askNotifications();
+            VideoDownloadService.Companion.start(MainActivity.this, id, title == null ? "" : title);
+        }
+        @JavascriptInterface public void dlCancel(String id) { VideoDownloadService.Companion.cancel(MainActivity.this, id); }
+        @JavascriptInterface public void dlDelete(String id) { OfflineVideos.INSTANCE.delete(MainActivity.this, id); }
+        @JavascriptInterface public String dlState(String id) { return OfflineVideos.INSTANCE.state(MainActivity.this, id); }
+        @JavascriptInterface public String dlList() { return OfflineVideos.INSTANCE.list(MainActivity.this); }
         /** Vrai si l'appli est installée (déclarée dans <queries> du manifeste pour Android 11+). */
         @JavascriptInterface public boolean has(String pkg) {
             try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }

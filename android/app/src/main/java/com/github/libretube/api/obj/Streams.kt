@@ -12,4 +12,5 @@ data class Streams(
     val muxedStreams: List<PipedStream> = emptyList(),
     val serverAbrStreamingUrl: String? = null,
     val videoPlaybackUstreamerConfig: String? = null,
+    val subtitles: List<Subtitle> = emptyList(),
 )

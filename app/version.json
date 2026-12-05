@@ -1,9 +1,9 @@
 {
-  "versionCode": 88,
-  "versionName": "3.67",
+  "versionCode": 89,
+  "versionName": "3.68",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Lecteur LibreTube intégré : les vidéos référencées se lisent dans MyCertif avec le moteur de LibreTube (sans pub). Si une vidéo ne passe pas, le lecteur YouTube prend le relais. Choix du lecteur dans Paramètres > Vidéos. L'appli Android passe sous licence GPL-3.0.",
-    "en": "Built-in LibreTube player: referenced videos play inside MyCertif with the LibreTube engine (no ads). If a video fails, the YouTube player takes over. Choose the player in Settings > Videos. The Android app is now GPL-3.0."
+    "fr": "Vidéos : sous-titres dans le lecteur intégré (bouton CC, la langue choisie est retenue) et téléchargement hors ligne (bouton ⬇ Hors ligne sur chaque vidéo ou dans le lecteur : vidéo 720p max, audio et sous-titres). Les vidéos téléchargées se lisent sans connexion ; liste et suppression dans Mes vidéos.",
+    "en": "Videos: subtitles in the built-in player (CC button, the chosen language is remembered) and offline download (⬇ Offline button on each video or in the player: video up to 720p, audio and subtitles). Downloaded videos play without a connection; list and delete them in My videos."
   }
 }
