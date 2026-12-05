@@ -1,7 +1,7 @@
 // Onglet « Suivi » : planning de formation SPLK-1001 → 1002 → 1003 (3 scénarios), progression, examens, budget.
 // L'avancement est gardé sur l'appareil (localStorage, même clé que l'ancien site suivi-splunk) et synchronisé
 // avec la table splunk_suivi de Supabase (une ligne par utilisateur, la version la plus récente gagne).
-import { videoSlot, videoAddBtn } from "./videos.js";
+import { videoSlot, videoAddBtn, mergeVideos } from "./videos.js";
 import { DATA, EN } from "./suivi-data.js";
 
 const SCENS = ["Optimiste", "Réaliste", "Pessimiste"];
@@ -95,6 +95,22 @@ function defaultState() {
   return { app: APP_ID, version: 1, startDate: "2026-11-09", scenario: "Réaliste",
     done: { Optimiste: {}, Réaliste: {}, Pessimiste: {} }, notes: { Optimiste: {}, Réaliste: {}, Pessimiste: {} }, exams: {}, rate: 0.86 };
 }
+/**
+ * Fusion de l'état de cet appareil (L) et de celui du compte (R) quand les deux ont changé :
+ * vidéos fusionnées élément par élément, blocs datés (« at ») : le plus récent ; le reste : côté « base ».
+ * Évite qu'un appareil (ex. position de lecture envoyée par la tablette) écrase ce qu'un autre a ajouté.
+ */
+export function mergeState(L, R, base = "local") {
+  const out = { ...(base === "remote" ? R : L) };
+  for (const k of new Set([...Object.keys(L || {}), ...Object.keys(R || {})])) {
+    const a = L ? L[k] : undefined, b = R ? R[k] : undefined;
+    if (k === "videos") { const v = mergeVideos(a, b); if (v) out.videos = v; continue; }
+    if (a && b && typeof a === "object" && typeof b === "object" && typeof a.at === "number" && typeof b.at === "number") out[k] = a.at >= b.at ? a : b;
+    else if (a === undefined) out[k] = b;
+    else if (b === undefined) out[k] = a;
+  }
+  return normalize(out);
+}
 export function normalize(s) {
   const out = defaultState();
   if (!s || typeof s !== "object") return out;
@@ -161,6 +177,16 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
     }, 1000);
   }
   async function push() {
+    // le compte a changé depuis la dernière synchro de cet appareil (autre téléphone, tablette…) : on fusionne d'abord
+    const m0 = meta();
+    const cur = await store.sb.from(TABLE).select("data,updated_at").eq("user_id", userId()).maybeSingle();
+    if (cur.error) throw cur.error;
+    const r = cur.data;
+    if (r && r.data && (Date.parse(r.updated_at) || 0) > (m0.syncedAt || 0)) {
+      const merged = mergeState(S, normalize(r.data), m0.syncedAt ? "local" : "remote");
+      if (JSON.stringify(merged) !== JSON.stringify(S)) { S = merged; wrj(STORE_KEY, S); openWeeks = null; if (root) render(); if (onPulled) onPulled(); }
+      setMeta({ updatedAt: Math.max(Date.now(), (Date.parse(r.updated_at) || 0) + 1) });
+    }
     const at = meta().updatedAt || Date.now();
     const { error } = await store.sb.from(TABLE).upsert({ user_id: userId(), data: { ...S, app: APP_ID, version: 1 }, updated_at: new Date(at).toISOString() }, { onConflict: "user_id" });
     if (error) throw error;
@@ -173,7 +199,13 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
       const { data, error } = await store.sb.from(TABLE).select("data,updated_at").eq("user_id", userId()).maybeSingle();
       if (error) throw error;
       const m = meta(), rAt = data ? Date.parse(data.updated_at) || 0 : 0, dirty = m.updatedAt > (m.syncedAt || 0);
-      if (data && data.data && (!dirty || rAt > m.updatedAt)) {
+      if (data && data.data && dirty && rAt > m.updatedAt) {
+        // les deux côtés ont changé : fusion puis envoi (avant : la version du compte écrasait celle de l'appareil)
+        const next = mergeState(S, normalize(data.data), "remote");
+        if (JSON.stringify(next) !== JSON.stringify(S)) { S = next; wrj(STORE_KEY, S); openWeeks = null; if (root) render(); if (onPulled) onPulled(); }
+        setMeta({ updatedAt: Date.now(), syncedAt: rAt });
+        await push();
+      } else if (data && data.data && !dirty) {
         const next = normalize(data.data);
         if (JSON.stringify(next) !== JSON.stringify(S)) { S = next; wrj(STORE_KEY, S); openWeeks = null; if (root) render(); if (onPulled) onPulled(); if (!quiet) toast(t("pulled"), "ok"); }
         setMeta({ updatedAt: rAt, syncedAt: rAt });

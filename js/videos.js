@@ -82,19 +82,55 @@ const watchUrl = v => `https://www.youtube.com/watch?v=${v.y}${v.s ? `&t=${v.s}s
 const embedUrl = v => `https://www.youtube-nocookie.com/embed/${v.y}?autoplay=1&rel=0&playsinline=1${v.s ? `&start=${v.s}` : ""}`;
 
 /* ---------- état ---------- */
+// u = dernière modification de la vidéo, x = vidéos supprimées { id: date } : servent à fusionner les ajouts
+// faits sur plusieurs appareils du même compte (mergeVideos, appelée par la synchro du Suivi).
+const cleanV = v => { const o = { i: String(v.i || rid()), y: v.y, s: Math.max(0, Math.floor(+v.s || 0)), t: String(v.t || "").slice(0, 200) }; if (+v.u > 0) o.u = Math.floor(+v.u); return o; };
+const X_KEEP = 180 * 864e5;
+function cleanX(x) {
+  const out = {}, min = Date.now() - X_KEEP;
+  if (x && typeof x === "object") for (const k in x) if (+x[k] > min) out[String(k)] = Math.floor(+x[k]);
+  return out;
+}
+/** Fusion de deux états « videos » du même compte (cet appareil + Supabase) : rien n'est perdu, les suppressions suivent. */
+export function mergeVideos(a, b) {
+  const ok = o => o && typeof o === "object" && !Array.isArray(o);
+  if (!ok(a)) return ok(b) ? b : null;
+  if (!ok(b)) return a;
+  const x = cleanX(b.x);
+  for (const [k, t] of Object.entries(cleanX(a.x))) x[k] = Math.max(x[k] || 0, t);
+  const m = {}, w = {}, keys = new Set([...Object.keys(ok(a.m) ? a.m : {}), ...Object.keys(ok(b.m) ? b.m : {})]);
+  for (const k of keys) {
+    const by = new Map();
+    for (const src of [a, b]) {
+      const arr = ok(src.m) && Array.isArray(src.m[k]) ? src.m[k] : [];
+      for (const v of arr) {
+        if (!v || !ID_RE.test(v.y) || !v.i) continue;
+        const c = cleanV(v), cur = by.get(c.i);
+        if (!cur || (c.u || 0) > (cur.u || 0)) by.set(c.i, c);
+      }
+    }
+    const arr = [...by.values()].filter(v => !(x[v.i] && x[v.i] >= (v.u || 0)));
+    if (arr.length) {
+      m[k] = arr;
+      const wa = ok(a.w) && a.w[k], wb = ok(b.w) && b.w[k], ww = wa || wb;
+      if (ww) w[k] = { l: String(ww.l || (wb && wb.l) || ""), h: String(ww.h || (wb && wb.h) || "") };
+    }
+  }
+  return { v: 1, m, w, x, at: Math.max(+a.at || 0, +b.at || 0) };
+}
 function load() {
   const d = ctx && ctx.getData ? ctx.getData() : null, o = d && typeof d === "object" ? d : {};
   const m = {}, w = {};
   if (o.m && typeof o.m === "object") for (const k in o.m) {
-    const arr = Array.isArray(o.m[k]) ? o.m[k].filter(v => v && ID_RE.test(v.y)).map(v => ({ i: String(v.i || rid()), y: v.y, s: Math.max(0, Math.floor(+v.s || 0)), t: String(v.t || "").slice(0, 200) })) : [];
+    const arr = Array.isArray(o.m[k]) ? o.m[k].filter(v => v && ID_RE.test(v.y)).map(cleanV) : [];
     if (arr.length) m[k] = arr;
   }
   if (o.w && typeof o.w === "object") for (const k in o.w) if (m[k] && o.w[k]) w[k] = { l: String(o.w[k].l || ""), h: String(o.w[k].h || "") };
-  return { m, w };
+  return { m, w, x: cleanX(o.x) };
 }
 let S = { m: {}, w: {} };
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-function save() { if (ctx && ctx.setData) ctx.setData({ v: 1, m: S.m, w: S.w, at: Date.now() }); }
+function save() { if (ctx && ctx.setData) ctx.setData({ v: 1, m: S.m, w: S.w, x: S.x || {}, at: Date.now() }); }
 export const videoCount = key => { S = load(); return (S.m[key] || []).length; };
 
 /* ---------- HTML pour les autres modules ---------- */
@@ -302,7 +338,7 @@ function submit(form) {
   if (form.s.value.trim()) { s = parseTime(form.s.value); if (!Number.isFinite(s)) { ctx.toast(t("badT"), "err"); form.s.focus(); return; } }
   S = load();
   const arr = S.m[key] || (S.m[key] = []);
-  const rec = { i: id || rid(), y: p.y, s, t: form.t.value.trim().slice(0, 200) };
+  const rec = { i: id || rid(), y: p.y, s, t: form.t.value.trim().slice(0, 200), u: Date.now() };
   const at = arr.findIndex(x => x.i === rec.i);
   if (at >= 0) arr[at] = rec; else arr.push(rec);
   if (slot) S.w[key] = { l: slot.dataset.vdL || (S.w[key] || {}).l || "", h: slot.dataset.vdH || (S.w[key] || {}).h || "" };
@@ -311,6 +347,7 @@ function submit(form) {
 function del(ref) {
   const { k, v } = findV(ref); if (!v || !confirm(t("delQ"))) return;
   S.m[k] = S.m[k].filter(x => x.i !== v.i);
+  S.x = S.x || {}; S.x[v.i] = Date.now();   // suppression transmise aux autres appareils
   if (!S.m[k].length) { delete S.m[k]; delete S.w[k]; }
   save(); refresh(k); ctx.toast(t("deleted"), "ok");
 }

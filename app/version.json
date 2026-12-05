@@ -1,9 +1,9 @@
 {
-  "versionCode": 90,
-  "versionName": "3.69",
+  "versionCode": 91,
+  "versionName": "3.70",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Lecteur vidéo : sous-titres affichés en bas, avec position, couleur, fond et taille réglables (bouton « Aa Sous-titres » en haut à droite du lecteur). La vidéo reprend là où tu t'étais arrêté.",
-    "en": "Video player: subtitles shown at the bottom, with adjustable position, colour, background and size (« Aa Sous-titres » button at the top right of the player). Videos resume where you left off."
+    "fr": "Vidéos liées au compte sur tous les appareils : les vidéos ajoutées sur un téléphone ou une tablette ne sont plus écrasées par un autre appareil (fusion lors de la synchronisation, suppressions comprises).",
+    "en": "Videos follow your account on every device: videos added on a phone or tablet are no longer overwritten by another device (merged during sync, deletions included)."
   }
 }
