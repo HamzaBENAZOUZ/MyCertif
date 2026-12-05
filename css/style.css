@@ -1477,3 +1477,10 @@ code { font-family: var(--mono); font-size: .9em; }
 .vd-frame.on, .vd-frame.on iframe { transform: none; }
 .panel:has(.vd-frame.on) { background: var(--panel-solid); }
 body:has(.vd-frame.on)::before, body:has(.vd-frame.on)::after, body:has(.vd-frame.on) #matrix { display: none; }
+/* vidéos hors ligne (3.68) */
+.vd-dl-done { color: var(--green); }
+.vd-dl-dl, .vd-dl-queued { color: var(--amber); }
+.vd-dl-err { color: var(--red); }
+.vd-offl { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .35rem; }
+.vd-offl li { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.vd-offt { flex: 1 1 12rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

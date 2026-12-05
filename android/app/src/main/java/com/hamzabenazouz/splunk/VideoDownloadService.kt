@@ -1,0 +1,329 @@
+package com.hamzabenazouz.splunk
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.IBinder
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import com.github.libretube.api.obj.PipedStream
+import com.github.libretube.api.obj.Streams
+import com.github.libretube.api.obj.Subtitle
+import com.github.libretube.player.manifest.Representation
+import com.github.libretube.player.manifest.SabrManifest
+import com.github.libretube.player.parser.PlaybackRequest
+import com.github.libretube.player.parser.SabrClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.time.Duration
+
+/**
+ * Téléchargement des vidéos référencées pour la lecture hors ligne, avec leurs sous-titres.
+ * Même méthode que LibreTube (services/DownloadService, repo/SabrDownloadProvider, RawByteStreamDownloadProvider ;
+ * GPL-3.0) : piste vidéo seule (≤ 720p) + meilleure piste audio + sous-titres, en flux SABR segment par segment,
+ * ou par plages d'octets quand YouTube donne une adresse directe. Une vidéo à la fois, notification de progression.
+ */
+@OptIn(UnstableApi::class)
+class VideoDownloadService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val queue = Channel<Pair<String, String>>(Channel.UNLIMITED)
+    private var pending = 0
+    private lateinit var nm: NotificationManager
+    private var lastNotif = 0L
+
+    private val http: OkHttpClient by lazy {
+        OkHttpClient.Builder().connectTimeout(Duration.ofSeconds(20)).readTimeout(Duration.ofSeconds(30))
+            .retryOnConnectionFailure(true).build()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        nm = getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CH) == null)
+            nm.createNotificationChannel(NotificationChannel(CH, "Téléchargement des vidéos", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+        startForeground(NOTIF, notif("Préparation du téléchargement…", "", -1))
+        scope.launch {
+            for ((id, title) in queue) {
+                try { download(id, title) } catch (e: Throwable) {
+                    Log.w(TAG, "download $id", e)
+                    OfflineVideos.jobs[id]?.let { it.status = "err"; it.msg = e.message ?: e.javaClass.simpleName }
+                }
+                synchronized(this@VideoDownloadService) { pending-- ; if (pending <= 0) { finishAll(); } }
+            }
+        }
+    }
+
+    override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
+        val id = i?.getStringExtra("id").orEmpty()
+        when (i?.action) {
+            A_CANCEL -> OfflineVideos.jobs[id]?.cancelled = true
+            else -> if (VideoActivity.validId(id) && !OfflineVideos.isDone(this, id)) {
+                val j = OfflineVideos.jobs[id]
+                if (j == null || j.status == "err") {
+                    OfflineVideos.jobs[id] = OfflineVideos.Job()
+                    synchronized(this) { pending++ }
+                    queue.trySend(id to i?.getStringExtra("title").orEmpty())
+                }
+            }
+        }
+        synchronized(this) { if (pending <= 0) finishAll() }
+        return START_NOT_STICKY
+    }
+
+    private fun finishAll() {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+
+    // ------------------------------------------------------------------ notification
+    private fun notif(title: String, text: String, pct: Int): Notification {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return Notification.Builder(this, CH)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(title).setContentText(text)
+            .setOnlyAlertOnce(true).setOngoing(true).setContentIntent(open)
+            .setProgress(100, maxOf(0, pct), pct < 0)
+            .build()
+    }
+
+    private fun progress(id: String, title: String, step: String, pct: Int) {
+        val j = OfflineVideos.jobs[id] ?: return
+        j.status = "dl"; j.pct = pct.coerceIn(0, 99)
+        val now = System.currentTimeMillis()
+        if (now - lastNotif > 700) {
+            lastNotif = now
+            nm.notify(NOTIF, notif(title.ifEmpty { "Vidéo" }, "$step · ${j.pct} %", j.pct))
+        }
+    }
+
+    private fun done(title: String, ok: Boolean, msg: String) {
+        nm.notify(NOTIF + 1, Notification.Builder(this, CH)
+            .setSmallIcon(if (ok) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error)
+            .setContentTitle(if (ok) "Disponible hors ligne" else "Téléchargement impossible")
+            .setContentText(if (ok) title else "$title : $msg").setAutoCancel(true).build())
+    }
+
+    private class Cancelled : IOException("annulé")
+
+    // ------------------------------------------------------------------ téléchargement
+    private fun download(id: String, title0: String) {
+        val job = OfflineVideos.jobs[id] ?: return
+        PlayerActivity.initEngine(applicationContext)
+        var title = title0
+        val dir = OfflineVideos.dir(this, id)
+        try {
+            progress(id, title, "Analyse", 0)
+            val streams = PlayerActivity.fetch(id)
+            if (title.isEmpty()) title = streams.title
+            if (streams.isLive) throw IOException("les directs ne se téléchargent pas")
+            val video = pickVideo(streams.videoStreams) ?: throw IOException("aucune piste vidéo")
+            val audio = pickAudio(streams.audioStreams) ?: throw IOException("aucune piste audio")
+
+            dir.deleteRecursively(); dir.mkdirs()
+            val vFile = File(dir, "video." + ext(video.mimeType, "mp4"))
+            val aFile = File(dir, "audio." + ext(audio.mimeType, "m4a"))
+            val vLen = video.contentLength.coerceAtLeast(0)
+            val aLen = audio.contentLength.coerceAtLeast(0)
+            val durMs = streams.duration * 1000
+
+            // vidéo ≈ 80 % de la barre, audio ≈ 18 %, sous-titres le reste
+            fetchStream(id, streams, video, vFile) { b, posMs -> progress(id, title, "Vidéo", (80 * frac(b, vLen, posMs, durMs)).toInt()) }
+            fetchStream(id, streams, audio, aFile) { b, posMs -> progress(id, title, "Audio", 80 + (18 * frac(b, aLen, posMs, durMs)).toInt()) }
+
+            val subs = JSONArray()
+            streams.subtitles.filter { !it.url.isNullOrEmpty() }.take(12).forEachIndexed { n, s ->
+                if (job.cancelled) throw Cancelled()
+                progress(id, title, "Sous-titres", 98)
+                try {
+                    val f = File(dir, "sub_$n." + subExt(s))
+                    get(s.url!!, f)
+                    subs.put(JSONObject().put("f", f.name).put("code", s.code.orEmpty()).put("name", s.name.orEmpty())
+                        .put("auto", s.autoGenerated == true).put("mime", s.mimeType ?: "application/ttml+xml"))
+                } catch (e: IOException) { Log.w(TAG, "subtitle ${s.code}", e) }
+            }
+            try { get("https://i.ytimg.com/vi/$id/hqdefault.jpg", File(dir, "thumb.jpg")) } catch (_: IOException) { }
+
+            val meta = JSONObject().put("id", id).put("title", title).put("duration", streams.duration)
+                .put("video", vFile.name).put("vmime", video.mimeType ?: "").put("height", video.height ?: 0)
+                .put("audio", aFile.name).put("amime", audio.mimeType ?: "").put("subs", subs).put("at", System.currentTimeMillis())
+            File(dir, "meta.json").writeText(meta.toString())
+            OfflineVideos.jobs.remove(id)
+            done(title, true, "")
+        } catch (e: Throwable) {
+            dir.deleteRecursively()
+            if (job.cancelled) { OfflineVideos.jobs.remove(id); return }
+            job.status = "err"; job.msg = e.message ?: e.javaClass.simpleName
+            done(title, false, job.msg)
+        }
+    }
+
+    private fun frac(bytes: Long, len: Long, posMs: Long, durMs: Long): Double = when {
+        len > 0 -> bytes.toDouble() / len
+        durMs > 0 -> posMs.toDouble() / durMs
+        else -> 0.0
+    }.coerceIn(0.0, 1.0)
+
+    /** Piste vidéo seule ≤ 720p, en MP4/H.264 de préférence (lecture matérielle partout). */
+    private fun pickVideo(list: List<PipedStream>): PipedStream? {
+        val ok = list.filter { (it.height ?: 0) in 1..720 }.ifEmpty { list }
+        return ok.sortedWith(compareByDescending<PipedStream> { it.height ?: 0 }
+            .thenByDescending { if (it.mimeType?.startsWith("video/mp4") == true && it.codec?.startsWith("avc") == true) 1 else 0 }
+            .thenByDescending { it.bitrate ?: 0 }).firstOrNull()
+    }
+
+    /** Meilleure piste audio d'origine (pas doublée), M4A de préférence. */
+    private fun pickAudio(list: List<PipedStream>): PipedStream? {
+        val orig = list.filter { (it.audioTrackType == null || it.audioTrackType == "ORIGINAL") && it.isDrc != true }.ifEmpty { list }
+        return orig.sortedWith(compareByDescending<PipedStream> { if (it.mimeType?.startsWith("audio/mp4") == true) 1 else 0 }
+            .thenByDescending { it.bitrate ?: 0 }).firstOrNull()
+    }
+
+    private fun ext(mime: String?, def: String) = when {
+        mime == null -> def
+        mime.contains("webm") -> "webm"
+        mime.startsWith("audio/mp4") -> "m4a"
+        mime.startsWith("video/mp4") -> "mp4"
+        else -> def
+    }
+
+    private fun subExt(s: Subtitle) = when {
+        s.mimeType?.contains("vtt") == true -> "vtt"
+        s.mimeType?.contains("srt") == true || s.mimeType?.contains("subrip") == true -> "srt"
+        else -> "ttml"
+    }
+
+    /** Adresse directe : par plages d'octets ; sinon (ou si refusée) : flux SABR segment par segment. */
+    private fun fetchStream(id: String, streams: Streams, s: PipedStream, out: File, onProgress: (Long, Long) -> Unit) {
+        val url = s.url
+        val sabr = streams.serverAbrStreamingUrl != null && streams.videoPlaybackUstreamerConfig != null && s.itag != null
+        if (url != null && url.startsWith("http")) {
+            try { rangeDownload(id, url, s.contentLength, out, onProgress); return } catch (e: Cancelled) { throw e } catch (e: IOException) {
+                if (!sabr) throw e
+                Log.w(TAG, "direct download failed, SABR", e)
+            }
+        }
+        if (!sabr) throw IOException("aucun flux téléchargeable")
+        sabrDownload(id, streams, s, out, onProgress)
+    }
+
+    private fun rangeDownload(id: String, url: String, len: Long, out: File, onProgress: (Long, Long) -> Unit) {
+        val job = OfflineVideos.jobs[id]
+        out.delete()
+        FileOutputStream(out).use { fo ->
+            var done = 0L
+            val buf = ByteArray(64 * 1024)
+            while (len <= 0 || done < len) {
+                if (job?.cancelled == true) throw Cancelled()
+                val end = if (len > 0) minOf(len - 1, done + CHUNK - 1) else done + CHUNK - 1
+                val req = Request.Builder().url(url).header("Range", "bytes=$done-$end").build()
+                var got = 0L
+                var whole = false
+                var tries = 0
+                while (true) {
+                    try {
+                        http.newCall(req).execute().use { r ->
+                            if (r.code !in 200..299) throw IOException("HTTP ${r.code}")
+                            whole = r.code == 200   // plage ignorée : fichier entier
+                            r.body.byteStream().use { ins ->
+                                while (true) {
+                                    if (job?.cancelled == true) throw Cancelled()
+                                    val n = ins.read(buf)
+                                    if (n < 0) break
+                                    fo.write(buf, 0, n); got += n; done += n
+                                    onProgress(done, 0)
+                                }
+                            }
+                        }
+                        break
+                    } catch (e: Cancelled) { throw e } catch (e: IOException) {
+                        if (++tries >= 3 || got > 0 || e.message?.startsWith("HTTP 4") == true) throw e
+                        Thread.sleep(1500L * tries)
+                    }
+                }
+                if (whole || got == 0L || (len <= 0 && got < CHUNK)) break
+            }
+            if (len > 0 && done < len) throw IOException("téléchargement incomplet")
+        }
+    }
+
+    /** Repris de SabrDownloadProvider (LibreTube) : segment d'initialisation puis segments jusqu'au dernier. */
+    private fun sabrDownload(id: String, streams: Streams, s: PipedStream, out: File, onProgress: (Long, Long) -> Unit) {
+        val job = OfflineVideos.jobs[id]
+        val client = SabrClient(SabrManifest(id, streams))
+        val rep = Representation(s)
+        client.selectFormat(rep)
+        out.delete()
+        FileOutputStream(out).use { fo ->
+            var pos = 0L
+            var bytes = 0L
+            val init = client.getNextSegment(PlaybackRequest.initRequest(rep.formatId(), pos, 1f))
+                ?: throw IOException("SABR : pas de segment d'initialisation")
+            init.data.forEach { fo.write(it); bytes += it.size }
+            var next = init.sequenceNumber + 1
+            var fails = 0
+            while (true) {
+                if (job?.cancelled == true) throw Cancelled()
+                val seg = client.getNextSegment(PlaybackRequest(rep.formatId(), pos, 1f, next, pos, emptyList()))
+                if (seg == null) {
+                    if (++fails >= 4) throw IOException("SABR : segment $next introuvable")
+                    Thread.sleep(1000L * fails); continue
+                }
+                fails = 0
+                seg.data.forEach { fo.write(it); bytes += it.size }
+                next = seg.sequenceNumber + 1
+                pos += seg.duration
+                onProgress(bytes, pos)
+                val end = client.getEndSegmentNumber(rep.formatId())
+                if (end == null || next >= end) break
+            }
+        }
+    }
+
+    private fun get(url: String, out: File) {
+        http.newCall(Request.Builder().url(url).build()).execute().use { r ->
+            if (r.code !in 200..299) throw IOException("HTTP ${r.code}")
+            out.outputStream().use { r.body.byteStream().copyTo(it) }
+        }
+    }
+
+    companion object {
+        private const val TAG = "MyCertifDownload"
+        private const val CH = "video-dl"
+        private const val NOTIF = 7301
+        private const val CHUNK = 10L * 1024 * 1024
+        const val A_START = "start"
+        const val A_CANCEL = "cancel"
+
+        fun start(ctx: Context, id: String, title: String) {
+            if (!VideoActivity.validId(id)) return
+            if (OfflineVideos.jobs[id]?.status.let { it == "queued" || it == "dl" }) return
+            val i = Intent(ctx, VideoDownloadService::class.java).setAction(A_START).putExtra("id", id).putExtra("title", title)
+            ctx.startForegroundService(i)
+        }
+
+        fun cancel(ctx: Context, id: String) {
+            OfflineVideos.jobs[id]?.cancelled = true
+        }
+    }
+}

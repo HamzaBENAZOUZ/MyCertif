@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Écoute d'un livre écran éteint (voiture) : service au premier plan, notification, veille -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -74,6 +75,11 @@
             android:theme="@style/PlayerTheme"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
             android:hardwareAccelerated="true" />
+        <!-- vidéos référencées : téléchargement pour la lecture hors ligne (vidéo + sous-titres) -->
+        <service
+            android:name=".VideoDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <!-- vidéos référencées : lecteur YouTube officiel dans un écran à part (js/videos.js) -->
         <activity
             android:name=".VideoActivity"

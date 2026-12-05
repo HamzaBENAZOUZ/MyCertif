@@ -14,17 +14,32 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
+import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.FileDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.extractor.ExtractorsFactory
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.text.SubtitleExtractor
 import androidx.media3.ui.PlayerView
+import com.github.libretube.api.obj.Subtitle
+import org.json.JSONObject
+import java.io.File
 import com.github.libretube.LibreTubeApp
 import com.github.libretube.api.obj.PipedStream
 import com.github.libretube.api.obj.Streams
@@ -64,6 +79,9 @@ class PlayerActivity : Activity() {
     private var start = 0
     private var title = ""
     private var fellBack = false
+    private var offline = false
+    private lateinit var dlBtn: TextView
+    private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -79,9 +97,19 @@ class PlayerActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             setShowNextButton(false)
             setShowPreviousButton(false)
+            setShowSubtitleButton(true)
             setFullscreenButtonClickListener { full -> setFull(full) }
+            setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> if (::dlBtn.isInitialized) dlBtn.visibility = v })
+            subtitleView?.apply { setUserDefaultStyle(); setUserDefaultTextSize() }
         }
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
+        // téléchargement pour la lecture hors ligne (vidéo + sous-titres), visible avec les commandes
+        dlBtn = TextView(this).apply {
+            setTextColor(Color.WHITE); textSize = 14f; setPadding(28, 18, 28, 18)
+            setBackgroundColor(0x99000000.toInt())
+            setOnClickListener { onDownloadTap() }
+        }
+        root.addView(dlBtn, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, 24, 24, 0) })
         spinner = ProgressBar(this)
         root.addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         status = TextView(this).apply {
@@ -90,7 +118,99 @@ class PlayerActivity : Activity() {
         }
         root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         setContentView(root)
+        refreshDl()
         load()
+    }
+
+    // ------------------------------------------------------------------ hors ligne
+    private fun onDownloadTap() {
+        val st = JSONObject(OfflineVideos.state(this, id)).optString("s")
+        when (st) {
+            "done" -> Toast.makeText(this, if (offline) "Lecture hors ligne (vidéo téléchargée)." else "Déjà disponible hors ligne. Supprime-la depuis la carte de la vidéo.", Toast.LENGTH_LONG).show()
+            "queued", "dl" -> { VideoDownloadService.cancel(this, id); Toast.makeText(this, "Téléchargement annulé.", Toast.LENGTH_SHORT).show() }
+            else -> {
+                if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 13)
+                VideoDownloadService.start(this, id, title)
+                Toast.makeText(this, "Téléchargement lancé (vidéo 720p max + sous-titres).", Toast.LENGTH_SHORT).show()
+            }
+        }
+        ticker.postDelayed({ refreshDl() }, 400)
+    }
+
+    private fun refreshDl() {
+        ticker.removeCallbacksAndMessages(null)
+        val o = JSONObject(OfflineVideos.state(this, id))
+        val busy = o.optString("s") == "queued" || o.optString("s") == "dl"
+        dlBtn.text = when (o.optString("s")) {
+            "done" -> "✓ Hors ligne"
+            "queued" -> "⬇ En attente… ✕"
+            "dl" -> "⬇ ${o.optInt("p")} % ✕"
+            "err" -> "⬇ Réessayer"
+            else -> "⬇ Télécharger"
+        }
+        if (busy) ticker.postDelayed({ refreshDl() }, 1000)
+    }
+
+    private fun playOffline(m: JSONObject) {
+        offline = true
+        val dir = OfflineVideos.dir(this, id)
+        val files: DataSource.Factory = FileDataSource.Factory()
+        val p = newPlayer()
+        val sources = mutableListOf<MediaSource>()
+        for (k in listOf("video", "audio")) {
+            val f = File(dir, m.optString(k))
+            if (m.optString(k).isNotEmpty() && f.isFile)
+                sources += ProgressiveMediaSource.Factory(files).createMediaSource(MediaItem.fromUri(Uri.fromFile(f)))
+        }
+        if (sources.isEmpty()) throw IllegalStateException("fichiers hors ligne absents")
+        val subs = m.optJSONArray("subs")
+        for (i in 0 until (subs?.length() ?: 0)) {
+            val s = subs!!.getJSONObject(i)
+            val f = File(dir, s.optString("f"))
+            if (!f.isFile) continue
+            sources += subtitleSource(files, Uri.fromFile(f), Subtitle(f.path, s.optString("mime"), s.optString("name"), s.optString("code"), s.optBoolean("auto")))
+        }
+        p.setMediaSource(if (sources.size == 1) sources[0] else MergingMediaSource(*sources.toTypedArray()))
+        startPlayback(p)
+    }
+
+    // ------------------------------------------------------------------ sous-titres
+    /** Comme OnlinePlayerService de LibreTube : piste de sous-titres chargée à part, seulement si elle est choisie. */
+    private fun subtitleSource(ds: DataSource.Factory, uri: Uri, sub: Subtitle): MediaSource {
+        val label = (sub.name?.takeIf { it.isNotEmpty() } ?: sub.code ?: "?") + if (sub.autoGenerated == true) " (auto)" else ""
+        val format = Format.Builder()
+            .setSampleMimeType(sub.mimeType?.takeIf { it.isNotEmpty() } ?: MimeTypes.APPLICATION_TTML)
+            .setLanguage(sub.code)
+            .setLabel(label)
+            .setRoleFlags(if (sub.autoGenerated == true) 0 else C.ROLE_FLAG_CAPTION)
+            .build()
+        val parsers = DefaultSubtitleParserFactory()
+        val extractors = ExtractorsFactory { arrayOf(SubtitleExtractor(parsers.create(format), format)) }
+        val factory = ProgressiveMediaSource.Factory(ds, extractors).setLoadOnlySelectedTracks(true)
+        try {
+            // `enableLazyLoadingWithSingleTrack` est privée (même astuce que LibreTube)
+            val m = ProgressiveMediaSource.Factory::class.java.getDeclaredMethod("enableLazyLoadingWithSingleTrack", Int::class.java, Format::class.java)
+            m.isAccessible = true
+            m.invoke(factory, SubtitleExtractor.TRACK_ID, format.buildUpon().setSampleMimeType(MimeTypes.APPLICATION_MEDIA3_CUES)
+                .setCodecs(format.sampleMimeType).setCueReplacementBehavior(parsers.getCueReplacementBehavior(format)).build())
+        } catch (e: Exception) {
+            android.util.Log.w("MyCertifPlayer", "subtitle lazy-loading: $e")
+        }
+        return factory.createMediaSource(MediaItem.fromUri(uri))
+    }
+
+    /** Langue de sous-titres choisie la dernière fois (vide = sous-titres désactivés). */
+    private fun subPref(): String = getSharedPreferences("mycertif_player", MODE_PRIVATE).getString("sub", "").orEmpty()
+
+    private fun saveSubPref(p: TrackSelectionParameters) {
+        val lang = when {
+            p.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT) -> ""
+            else -> p.overrides.values.firstOrNull { it.type == C.TRACK_TYPE_TEXT }?.mediaTrackGroup?.getFormat(0)?.language
+                ?: p.preferredTextLanguages.firstOrNull() ?: return
+        }
+        getSharedPreferences("mycertif_player", MODE_PRIVATE).edit().putString("sub", lang).apply()
     }
 
     private fun setFull(full: Boolean) {
@@ -102,6 +222,10 @@ class PlayerActivity : Activity() {
     }
 
     private fun load() {
+        OfflineVideos.meta(this, id)?.let { m ->
+            if (title.isEmpty()) title = m.optString("title")
+            try { playOffline(m); return } catch (e: Throwable) { android.util.Log.w("MyCertifPlayer", "offline: $e"); offline = false; player?.release(); player = null }
+        }
         scope.launch {
             val streams = try {
                 withContext(Dispatchers.IO) { fetch(id) }
@@ -113,7 +237,7 @@ class PlayerActivity : Activity() {
         }
     }
 
-    private fun play(streams: Streams) {
+    private fun newPlayer(): ExoPlayer {
         val audio = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
         val p = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this)))
@@ -127,25 +251,44 @@ class PlayerActivity : Activity() {
                 if (state == Player.STATE_READY) { spinner.visibility = View.GONE; status.visibility = View.GONE }
             }
             override fun onPlayerError(error: PlaybackException) {
+                if (offline) {
+                    Toast.makeText(this@PlayerActivity, "Fichier hors ligne illisible (${error.errorCodeName}). Supprime-le et télécharge-le à nouveau.", Toast.LENGTH_LONG).show()
+                    return
+                }
                 fallback("lecture : " + error.errorCodeName)
             }
+            override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) { saveSubPref(parameters) }
         })
+        val sub = subPref()
+        if (sub.isNotEmpty()) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setPreferredTextLanguage(sub).build()
+        return p
+    }
+
+    private fun startPlayback(p: ExoPlayer) {
+        if (start > 0) p.seekTo(start * 1000L)
+        p.playWhenReady = true
+        p.prepare()
+    }
+
+    private fun play(streams: Streams) {
+        val p = newPlayer()
+        val web: DataSource.Factory = DefaultDataSource.Factory(this)
+        val subs = streams.subtitles.filter { !it.url.isNullOrEmpty() }.map { subtitleSource(web, it.url!!.toUri(), it) }
+        fun withSubs(main: MediaSource) = if (subs.isEmpty()) main else MergingMediaSource(main, *subs.toTypedArray())
         when {
             // SABR, comme LibreTube (pas pour les directs)
             !streams.isLive && streams.serverAbrStreamingUrl != null && streams.videoPlaybackUstreamerConfig != null -> {
                 val item = MediaItem.Builder().setUri(streams.serverAbrStreamingUrl.toUri())
                     .setMimeType("application/vnd.yt-ump").build()
-                p.setMediaSource(SabrMediaSource.Factory(SabrManifest(id, streams)).createMediaSource(item))
+                p.setMediaSource(withSubs(SabrMediaSource.Factory(SabrManifest(id, streams)).createMediaSource(item)))
             }
             streams.hls != null -> {
                 val item = MediaItem.Builder().setUri(streams.hls.toUri()).build()
-                p.setMediaSource(HlsMediaSource.Factory(DefaultDataSource.Factory(this)).createMediaSource(item))
+                p.setMediaSource(withSubs(HlsMediaSource.Factory(web).createMediaSource(item)))
             }
             else -> throw IllegalStateException("aucun flux lisible")
         }
-        if (start > 0) p.seekTo(start * 1000L)
-        p.playWhenReady = true
-        p.prepare()
+        startPlayback(p)
     }
 
     /** Lecteur YouTube intégré (VideoActivity) quand le lecteur LibreTube n'y arrive pas. */
@@ -161,6 +304,7 @@ class PlayerActivity : Activity() {
     override fun onPause() { super.onPause(); player?.pause() }
     override fun onDestroy() {
         scope.cancel()
+        ticker.removeCallbacksAndMessages(null)
         player?.release(); player = null
         super.onDestroy()
     }
@@ -191,6 +335,7 @@ class PlayerActivity : Activity() {
                 muxedStreams = r.videoStreams.map { it.toPiped() },
                 serverAbrStreamingUrl = r.serverAbrStreamingUrl,
                 videoPlaybackUstreamerConfig = r.ustreamerConfig,
+                subtitles = r.subtitles.map { Subtitle(it.content, it.format?.mimeType, it.displayLanguageName, it.languageTag, it.isAutoGenerated) },
             )
         }
 
