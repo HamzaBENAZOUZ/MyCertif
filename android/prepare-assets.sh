@@ -7,7 +7,7 @@ SITE=..
 A=app/src/main/assets
 rm -rf "$A/site" "$A/vendor"; mkdir -p "$A/site/js" "$A/site/css" "$A/site/assets" "$A/vendor"
 cp "$SITE/index.html" "$A/site/"
-cp "$SITE/css/style.css" "$A/site/css/"
+cp "$SITE"/css/*.css "$A/site/css/"
 for f in "$SITE"/js/*.js; do [ "$(basename "$f")" = config.js ] || cp "$f" "$A/site/js/"; done
 mkdir -p "$A/site/vendor/pdfjs" "$A/site/vendor/jszip" "$A/site/vendor/bergamot/worker"
 cp "$SITE"/vendor/pdfjs/pdf.min.mjs "$SITE"/vendor/pdfjs/pdf.worker.min.mjs "$A/site/vendor/pdfjs/"

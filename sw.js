@@ -1,13 +1,12 @@
 // Service worker du mode hors ligne : fichiers du site en cache, réseau d'abord (les mises à jour arrivent
 // tout de suite quand on est connecté), cache si le réseau ne répond pas. Les données (Supabase) ne passent
 // pas par ici : elles sont gardées dans IndexedDB par js/store.js.
-const CACHE = "splunk-site-v57";
+const CACHE = "splunk-site-v58";
 const FILES = [
-  "./", "index.html", "css/style.css", "js/app.js", "js/store.js", "js/i18n.js", "js/offline.js", "js/matrix.js",
+  "./", "index.html", "css/style.css", "css/apple.css", "js/app.js", "js/store.js", "js/i18n.js", "js/offline.js", "js/motion.js",
   "js/config.js", "js/suivi.js", "js/suivi-data.js", "js/aws-plan.js", "js/dbx-plan.js", "js/books.js", "js/doc-files.js", "js/doc-import.js", "js/tv.js", "js/speech.js", "js/cast.js", "js/settings.js", "js/exams.js", "js/cert-logos.js", "js/cyber.js", "js/cyber-data.js", "js/videos.js", "assets/favicon.svg", "assets/certs/aws-saa.png", "assets/certs/aws-scs.png", "assets/certs/databricks.png",
   "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs", "vendor/jszip/jszip.min.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js",
-  "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;500;600&display=swap",
 ];
 const CACHED_HOSTS = [self.location.host, "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 

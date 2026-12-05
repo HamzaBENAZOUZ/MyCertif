@@ -24,11 +24,11 @@ jobs:
       - name: Build
         id: build
         run: |
-          VC=$(jq -r .versionCode app/version.json); VN=$(jq -r .versionName app/version.json)
+          VC=$(jq -r .versionCode app/version.json); VN=$(jq -r .versionName app/version.json); PV=$(jq -r '.preview // false' app/version.json)
           echo "vn=$VN" >> "$GITHUB_OUTPUT"
           android/prepare-assets.sh
           set +e
-          (cd android && gradle --no-daemon assembleRelease -PvCode="$VC" -PvName="$VN" --stacktrace) > build.log 2>&1
+          (cd android && gradle --no-daemon assembleRelease -PvCode="$VC" -PvName="$VN" -Ppreview="$PV" --stacktrace) > build.log 2>&1
           echo "code=$?" >> "$GITHUB_OUTPUT"
           tail -60 build.log
       - name: Publish to ci-out

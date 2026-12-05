@@ -6,12 +6,11 @@
   <title>MyCertif</title>
   <meta name="description" content="MyCertif : QCM, livres et suivi pour préparer les certifications Splunk (SPLK-1001, SPLK-1002) , AWS Certified Solutions Architect – Associate (SAA-C03), EC-Council Certified Ethical Hacker (CEH) et Databricks Certified Data Engineer Associate.">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0b0c0e">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/apple.css">
   <script>
     // Applique le thème avant l'affichage (évite un flash).
     (function () {
@@ -28,15 +27,13 @@
   </script>
 </head>
 <body>
-  <canvas id="matrix" aria-hidden="true"></canvas>
-  <div class="scanlines" aria-hidden="true"></div>
 
   <header class="topbar">
     <a href="#/" class="brand" data-nav="home">
       <span class="brand-lock">
         <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><path d="M12.2 19.6 9.6 28l3.6-1.6 2.2 3.1 2-6.9M19.8 19.6l2.6 8.4-3.6-1.6-2.2 3.1-2-6.9" fill="currentColor" opacity=".85"/><circle cx="16" cy="13" r="8.6" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M12.2 13.2l2.6 2.6 5-5.2" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </span>
-      <span class="brand-text">My<span class="accent">://</span>Certif</span>
+      <span class="brand-text">MyCertif</span>
       <span id="app-ver" class="brand-ver mono" hidden></span>
     </a>
     <div class="topbar-right">
@@ -66,7 +63,7 @@
 
   <main id="app" class="container">
     <div class="boot">
-      <p class="mono">&gt; boot<span class="cursor">_</span></p>
+      <p class="muted">Chargement…</p>
     </div>
   </main>
 
@@ -77,7 +74,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="js/config.js"></script>
-  <script src="js/matrix.js"></script>
+  <script src="js/motion.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

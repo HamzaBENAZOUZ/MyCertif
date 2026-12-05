@@ -356,7 +356,6 @@ export function renderVideos(el) {
   const keys = Object.keys(S.m).filter(k => k !== "lib");
   const total = Object.values(S.m).reduce((a, x) => a + x.length, 0);
   el.innerHTML = `<section class="panel cy-hero vd-lib-head">
-      <p class="mono kicker">&gt; index=videos | table titre, emplacement</p>
       <h1>🎬 ${esc(t("libTitle"))}</h1>
       <p class="muted">${esc(t("libSub"))} ${total} ${esc(t("n"))}.</p>
       <p class="muted small">${esc(t("hint"))}</p>

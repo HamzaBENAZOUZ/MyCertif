@@ -82,7 +82,6 @@ export function createCyber({ esc, toast, getData, setData }) {
     const ps = all();
     const done = ps.filter(p => progress(p).state === 2).length;
     root.innerHTML = `<section class="panel cy-hero">
-        <p class="mono kicker">&gt; mini_projets --cyber</p>
         <h1>Projets cyber</h1>
         <p class="muted">Des projets pratiques à faire chez toi, étape par étape, avec ce qu'il faut garder pour ton portfolio. ${ps.length} projets, ${done} terminé${done > 1 ? "s" : ""}.</p>
         <div class="cy-actions"><a class="btn btn-primary btn-sm" href="#/projets/portfolio">🎯 Valoriser sur mon portfolio</a>
@@ -151,7 +150,7 @@ export function createCyber({ esc, toast, getData, setData }) {
 
   function renderGuide() {
     root.innerHTML = `<p class="cy-back"><a href="#/projets" class="btn btn-ghost btn-sm">← Projets</a></p>
-      <section class="panel cy-head"><p class="mono kicker">&gt; portfolio --build</p><h1>Valoriser mes projets sur mon portfolio</h1>
+      <section class="panel cy-head"><h1>Valoriser mes projets sur mon portfolio</h1>
         <p class="muted">Comment transformer chaque mini projet en preuve de compétence : write-up, GitHub, captures, LinkedIn, CV et entretien.</p></section>
       ${GUIDE.map(s => `<section class="panel cy-guide"><h2 class="mono cy-h">${esc(s.h)}</h2>${rich(s.text)}</section>`).join("")}
       <section class="panel cy-guide"><h2 class="mono cy-h">9. Modèle de README pour chaque dépôt</h2>${codeBlock(README, reg(README), true)}</section>

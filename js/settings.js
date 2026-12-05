@@ -36,7 +36,7 @@ export function setFontScale(v) {
 const TX = {
   fr: {
     title: "Paramètres", sub: "Voix, lecture à voix haute, mode express et affichage.",
-    voice: "// VOIX", voiceDesc: "Choisis pour chaque langue la voix du téléphone ou une voix naturelle hors ligne. Le choix vaut pour les livres, les QCM, le mode express et Android Auto.",
+    voice: "Voix", voiceDesc: "Choisis pour chaque langue la voix du téléphone ou une voix naturelle hors ligne. Le choix vaut pour les livres, les QCM, le mode express et Android Auto.",
     fr: "Français", en: "Anglais", native: "Voix du téléphone", neural: "Voix naturelle", nameFr: "Siwis (féminine, France)", nameEn: "Kristin (féminine, États-Unis)",
     dl: "Télécharger ({mb} Mo)", dling: "Téléchargement… {p} %", cancel: "Annuler", rm: "Supprimer", rmConfirm: "Supprimer la voix naturelle {l} ? Elle pourra être téléchargée de nouveau.",
     installed: "Installée sur le téléphone ({mb} Mo)", notInst: "Pas encore téléchargée", tryV: "🔊 Essayer",
@@ -46,21 +46,21 @@ const TX = {
     lic: "Voix libres Piper : Siwis (CC BY 4.0), Kristin (domaine public). Moteur sherpa-onnx (Apache 2.0) et espeak-ng (GPL 3.0).",
     sample: "Bonjour ! Voici la voix qui lira tes livres et tes questions. Le D N S de Route 53 traduit les noms de domaine.",
     sampleEn: "Hello! This is the voice that will read your books and questions. Amazon Route 53 is a highly available DNS service.",
-    read: "// LECTURE À VOIX HAUTE", speed: "Vitesse de la voix", gap: "Pause entre les phrases", none: "aucune",
+    read: "Lecture à voix haute", speed: "Vitesse de la voix", gap: "Pause entre les phrases", none: "aucune",
     chain: "Enchaîner automatiquement le chapitre suivant", awake: "Garder l'écran allumé pendant l'écoute",
     carAuto: "Android Auto : préparer tous les livres et cours automatiquement", carFr: "Android Auto : lire en français les chapitres en anglais", carFrDesc: "La voiture traduit le chapitre pendant l'écoute (traducteur du téléphone si Android en a un, sinon Google en ligne : le texte du chapitre lui est envoyé). Une fois traduit, le chapitre est gardé et se relit sans réseau.",
     carAutoDesc: "Dans la voiture : Livres (chaque livre et ses chapitres) et Certifications (chaque chapitre en quiz audio). Mis à jour à chaque ouverture de l'appli.",
-    xp: "// MODE EXPRESS", xpWait: "Temps pour répondre", xpNext: "Attente avant la question suivante",
-    disp: "// AFFICHAGE", lang: "Langue de l'interface", theme: "Thème", dark: "Sombre", light: "Clair",
+    xp: "Mode express", xpWait: "Temps pour répondre", xpNext: "Attente avant la question suivante",
+    disp: "Affichage", lang: "Langue de l'interface", theme: "Thème", dark: "Sombre", light: "Clair",
     font: "Taille du texte", fontDesc: "Agrandit ou réduit tout le texte de l'application (sur ce téléphone, cette tablette ou cette télé).",
     fonts: ["Petite", "Normale", "Grande", "Très grande", "Énorme"], fontPrev: "Aperçu : voici la taille des questions et des livres.",
     bfont: "Taille du texte des livres", bfontDesc: "Agrandit seulement le texte des livres, pas l'appli. Aussi réglable dans le livre (A− / A+, ⚙ ou Aa) ou en pinçant l'écran.",
     sumArch: "Résumés archivés", sumArchDesc: "Les cours archivés depuis l'onglet Résumé sont masqués de cet onglet (rien n'est supprimé, la progression est gardée).", sumRestore: "Désarchiver", sumNone: "Aucun cours archivé.", sumRestored: "« {c} » est de retour dans l'onglet Résumé.",
-    app: "// APPLICATION", ver: "Version", check: "Vérifier les mises à jour", upToDate: "L'application est à jour.", site: "site web",
+    app: "Application", ver: "Version", check: "Vérifier les mises à jour", upToDate: "L'application est à jour.", site: "site web",
   },
   en: {
     title: "Settings", sub: "Voices, reading aloud, express mode and display.",
-    voice: "// VOICES", voiceDesc: "For each language, choose the phone's voice or an offline natural voice. The choice applies to books, quizzes, express mode and Android Auto.",
+    voice: "Voices", voiceDesc: "For each language, choose the phone's voice or an offline natural voice. The choice applies to books, quizzes, express mode and Android Auto.",
     fr: "French", en: "English", native: "Phone voice", neural: "Natural voice", nameFr: "Siwis (female, France)", nameEn: "Kristin (female, United States)",
     dl: "Download ({mb} MB)", dling: "Downloading… {p}%", cancel: "Cancel", rm: "Delete", rmConfirm: "Delete the {l} natural voice? You can download it again later.",
     installed: "Installed on the phone ({mb} MB)", notInst: "Not downloaded yet", tryV: "🔊 Try",
@@ -70,17 +70,17 @@ const TX = {
     lic: "Free Piper voices: Siwis (CC BY 4.0), Kristin (public domain). sherpa-onnx engine (Apache 2.0) and espeak-ng (GPL 3.0).",
     sample: "Bonjour ! Voici la voix qui lira tes livres et tes questions. Le D N S de Route 53 traduit les noms de domaine.",
     sampleEn: "Hello! This is the voice that will read your books and questions. Amazon Route 53 is a highly available DNS service.",
-    read: "// READING ALOUD", speed: "Voice speed", gap: "Pause between sentences", none: "none",
+    read: "Reading aloud", speed: "Voice speed", gap: "Pause between sentences", none: "none",
     chain: "Automatically continue with the next chapter", awake: "Keep the screen on while listening",
     carAuto: "Android Auto: prepare all books and courses automatically", carFr: "Android Auto: read English chapters in French", carFrDesc: "The car translates the chapter while you listen (the phone's translator if Android has one, otherwise Google online: the chapter's text is sent to it). Once translated, the chapter is kept and plays again without network.",
     carAutoDesc: "In the car: Books (each book and its chapters) and Certifications (each chapter as an audio quiz). Updated every time the app opens.",
-    xp: "// EXPRESS MODE", xpWait: "Time to answer", xpNext: "Wait before the next question",
-    disp: "// DISPLAY", lang: "Interface language", theme: "Theme", dark: "Dark", light: "Light",
+    xp: "Express mode", xpWait: "Time to answer", xpNext: "Wait before the next question",
+    disp: "Display", lang: "Interface language", theme: "Theme", dark: "Dark", light: "Light",
     font: "Text size", fontDesc: "Makes all the text in the app bigger or smaller (on this phone, tablet or TV).",
     fonts: ["Small", "Normal", "Large", "Extra large", "Huge"], fontPrev: "Preview: this is the size of questions and books.",
     bfont: "Book text size", bfontDesc: "Makes only the books' text bigger, not the app. Also adjustable inside a book (A− / A+, ⚙ or Aa) or by pinching the screen.",
     sumArch: "Archived summaries", sumArchDesc: "Courses archived from the Summaries tab are hidden there (nothing is deleted, progress is kept).", sumRestore: "Unarchive", sumNone: "No archived course.", sumRestored: "“{c}” is back in the Summaries tab.",
-    app: "// APPLICATION", ver: "Version", check: "Check for updates", upToDate: "The app is up to date.", site: "website",
+    app: "Application", ver: "Version", check: "Check for updates", upToDate: "The app is up to date.", site: "website",
   },
 };
 const DL_MB = 58;   // taille d'une voix (le moteur, 8 Mo, est téléchargé avec la première)
@@ -128,10 +128,10 @@ export function renderSettings(ctx) {
     readSt();
     const xp = xpSettings();
     app.innerHTML = `<section class="settings">
-      <header class="bk-head"><div><p class="kicker mono">// settings</p><h1>${esc(T("title"))}</h1><p class="muted">${esc(T("sub"))}</p></div></header>
+      <header class="bk-head"><div><h1>${esc(T("title"))}</h1><p class="muted">${esc(T("sub"))}</p></div></header>
 
       ${ctx.offline ? `<section class="panel set-sec" id="set-off">
-        <h3 class="mono">✈️ ${esc(fr() ? "// HORS LIGNE" : "// OFFLINE")}</h3>
+        <h3 class="mono">✈️ ${esc(fr() ? "Hors ligne" : "Offline")}</h3>
         <p class="muted" id="set-off-st">…</p>
         <button class="btn btn-primary btn-sm" id="set-off-dl" ${ctx.offline.offline() ? "disabled" : ""}>📥 ${esc(fr() ? "Tout télécharger sur l'appareil" : "Download everything to the device")}</button>
         <p class="muted small">${esc(fr() ? "Questions, résumés, livres importés et progression. Le mode autonome (sans Internet) s'active dans Entraînement, encadré Hors ligne." : "Questions, summaries, imported books and progress. Standalone mode (no Internet) is turned on in Practice, Offline box.")}</p>
