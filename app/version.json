@@ -1,9 +1,9 @@
 {
-  "versionCode": 89,
-  "versionName": "3.68",
+  "versionCode": 90,
+  "versionName": "3.69",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos : sous-titres dans le lecteur intégré (bouton CC, la langue choisie est retenue) et téléchargement hors ligne (bouton ⬇ Hors ligne sur chaque vidéo ou dans le lecteur : vidéo 720p max, audio et sous-titres). Les vidéos téléchargées se lisent sans connexion ; liste et suppression dans Mes vidéos.",
-    "en": "Videos: subtitles in the built-in player (CC button, the chosen language is remembered) and offline download (⬇ Offline button on each video or in the player: video up to 720p, audio and subtitles). Downloaded videos play without a connection; list and delete them in My videos."
+    "fr": "Lecteur vidéo : sous-titres affichés en bas, avec position, couleur, fond et taille réglables (bouton « Aa Sous-titres » en haut à droite du lecteur). La vidéo reprend là où tu t'étais arrêté.",
+    "en": "Video player: subtitles shown at the bottom, with adjustable position, colour, background and size (« Aa Sous-titres » button at the top right of the player). Videos resume where you left off."
   }
 }

@@ -36,7 +36,12 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.extractor.text.SubtitleExtractor
+import androidx.media3.common.text.Cue
+import androidx.media3.common.text.CueGroup
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
+import android.widget.LinearLayout
 import com.github.libretube.api.obj.Subtitle
 import org.json.JSONObject
 import java.io.File
@@ -81,6 +86,8 @@ class PlayerActivity : Activity() {
     private var fellBack = false
     private var offline = false
     private lateinit var dlBtn: TextView
+    private lateinit var bar: LinearLayout
+    private var resumed = false
     private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun onCreate(state: Bundle?) {
@@ -99,17 +106,21 @@ class PlayerActivity : Activity() {
             setShowPreviousButton(false)
             setShowSubtitleButton(true)
             setFullscreenButtonClickListener { full -> setFull(full) }
-            setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> if (::dlBtn.isInitialized) dlBtn.visibility = v })
-            subtitleView?.apply { setUserDefaultStyle(); setUserDefaultTextSize() }
+            setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> if (::bar.isInitialized) bar.visibility = v })
         }
+        applySubStyle()
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
-        // téléchargement pour la lecture hors ligne (vidéo + sous-titres), visible avec les commandes
-        dlBtn = TextView(this).apply {
-            setTextColor(Color.WHITE); textSize = 14f; setPadding(28, 18, 28, 18)
+        // boutons en haut à droite, visibles avec les commandes : style des sous-titres, téléchargement hors ligne
+        bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun chip(label: String, click: () -> Unit) = TextView(this).apply {
+            text = label; setTextColor(Color.WHITE); textSize = 14f; setPadding(28, 18, 28, 18)
             setBackgroundColor(0x99000000.toInt())
-            setOnClickListener { onDownloadTap() }
+            setOnClickListener { click() }
         }
-        root.addView(dlBtn, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, 24, 24, 0) })
+        bar.addView(chip("Aa Sous-titres") { subStyleDialog() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
+        dlBtn = chip("⬇ Télécharger") { onDownloadTap() }
+        bar.addView(dlBtn)
+        root.addView(bar, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, 24, 24, 0) })
         spinner = ProgressBar(this)
         root.addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         status = TextView(this).apply {
@@ -174,6 +185,86 @@ class PlayerActivity : Activity() {
         }
         p.setMediaSource(if (sources.size == 1) sources[0] else MergingMediaSource(*sources.toTypedArray()))
         startPlayback(p)
+    }
+
+    // ------------------------------------------------------------------ style des sous-titres (réglages gardés)
+    private val prefs by lazy { getSharedPreferences("mycertif_player", MODE_PRIVATE) }
+    private val positions = arrayOf("En bas" to "bottom", "Un peu plus haut" to "mid", "En haut" to "top", "Comme sur YouTube" to "orig")
+    private val colors = arrayOf("Blanc" to Color.WHITE, "Jaune" to 0xFFFFEB3B.toInt(), "Cyan" to 0xFF4DD0E1.toInt(), "Vert" to 0xFF8BC34A.toInt(),
+        "Orange" to 0xFFFFA21F.toInt(), "Rose" to 0xFFFF2E93.toInt())
+    private val backs = arrayOf("Fond noir semi-transparent" to 0x99000000.toInt(), "Fond noir" to Color.BLACK, "Sans fond (contour)" to Color.TRANSPARENT)
+    private val sizes = arrayOf("Petite" to 0.045f, "Normale" to 0.0533f, "Grande" to 0.065f, "Très grande" to 0.08f)
+
+    private fun subStyleDialog() {
+        val pos = prefs.getString("sub_pos", "bottom")
+        val col = prefs.getInt("sub_color", Color.WHITE)
+        val bg = prefs.getInt("sub_bg", 0x99000000.toInt())
+        val size = prefs.getFloat("sub_size", 0.0533f)
+        val items = arrayOf(
+            "Position : " + (positions.firstOrNull { it.second == pos }?.first ?: "En bas"),
+            "Couleur : " + (colors.firstOrNull { it.second == col }?.first ?: "Blanc"),
+            "Fond : " + (backs.firstOrNull { it.second == bg }?.first ?: "Fond noir semi-transparent"),
+            "Taille : " + (sizes.firstOrNull { it.second == size }?.first ?: "Normale"),
+            "Activer ou choisir la langue (bouton CC)")
+        android.app.AlertDialog.Builder(this).setTitle("Sous-titres").setItems(items) { _, w ->
+            when (w) {
+                0 -> pick("Position", positions.map { it.first }, positions.indexOfFirst { it.second == pos }) { prefs.edit().putString("sub_pos", positions[it].second).apply() }
+                1 -> pick("Couleur", colors.map { it.first }, colors.indexOfFirst { it.second == col }) { prefs.edit().putInt("sub_color", colors[it].second).apply() }
+                2 -> pick("Fond", backs.map { it.first }, backs.indexOfFirst { it.second == bg }) { prefs.edit().putInt("sub_bg", backs[it].second).apply() }
+                3 -> pick("Taille", sizes.map { it.first }, sizes.indexOfFirst { it.second == size }) { prefs.edit().putFloat("sub_size", sizes[it].second).apply() }
+                else -> view.showController()
+            }
+        }.show()
+    }
+
+    private fun pick(title: String, labels: List<String>, cur: Int, save: (Int) -> Unit) {
+        android.app.AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(labels.toTypedArray(), cur) { d, w ->
+            save(w); applySubStyle(); d.dismiss(); subStyleDialog()
+        }.show()
+    }
+
+    private fun applySubStyle() {
+        val sv: SubtitleView = view.subtitleView ?: return
+        val bg = prefs.getInt("sub_bg", 0x99000000.toInt())
+        sv.setApplyEmbeddedStyles(false)       // les couleurs et la police de YouTube ne remplacent pas le choix
+        sv.setApplyEmbeddedFontSizes(false)
+        sv.setStyle(CaptionStyleCompat(prefs.getInt("sub_color", Color.WHITE), bg, Color.TRANSPARENT,
+            if (bg == Color.TRANSPARENT) CaptionStyleCompat.EDGE_TYPE_OUTLINE else CaptionStyleCompat.EDGE_TYPE_NONE, Color.BLACK, null))
+        sv.setFractionalTextSize(prefs.getFloat("sub_size", 0.0533f))
+        player?.let { sv.setCues(placeCues(it.currentCues.cues)) }
+    }
+
+    /** Les sous-titres YouTube arrivent souvent placés en haut : on les replace à la position choisie. */
+    private fun placeCues(cues: List<Cue>): List<Cue> {
+        val pos = prefs.getString("sub_pos", "bottom")
+        if (pos == "orig") return cues
+        val line = when (pos) { "top" -> 0.06f; "mid" -> 0.78f; else -> 0.92f }
+        val anchor = if (pos == "top") Cue.ANCHOR_TYPE_START else Cue.ANCHOR_TYPE_END
+        // plusieurs lignes affichées en même temps : empilées dans l'ordre, la dernière à la position choisie
+        val n = cues.size
+        return cues.mapIndexed { i, c ->
+            if (c.bitmap != null) c else c.buildUpon()
+                .setLine(if (pos == "top") line + i * 0.07f else line - (n - 1 - i) * 0.07f, Cue.LINE_TYPE_FRACTION)
+                .setLineAnchor(anchor)
+                .setPosition(0.5f).setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE)
+                .setTextAlignment(android.text.Layout.Alignment.ALIGN_CENTER)
+                .setSize(0.9f)
+                .build()
+        }
+    }
+
+    // ------------------------------------------------------------------ reprise de lecture
+    private fun resumeAt(): Long = getSharedPreferences("mycertif_resume", MODE_PRIVATE).getLong(id, 0L)
+
+    private fun saveResume() {
+        val p = player ?: return
+        if (!resumed) return
+        val pos = p.currentPosition
+        val dur = p.duration
+        val ed = getSharedPreferences("mycertif_resume", MODE_PRIVATE).edit()
+        // presque finie (ou tout début) : la prochaine fois, on repart du début / du début référencé
+        if (pos < 10_000 || (dur > 0 && pos > dur - 20_000) || p.playbackState == Player.STATE_ENDED) ed.remove(id) else ed.putLong(id, pos)
+        ed.apply()
     }
 
     // ------------------------------------------------------------------ sous-titres
@@ -258,6 +349,9 @@ class PlayerActivity : Activity() {
                 fallback("lecture : " + error.errorCodeName)
             }
             override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) { saveSubPref(parameters) }
+            // après la mise à jour faite par PlayerView (écouteur ajouté avant) : position choisie
+            override fun onCues(cueGroup: CueGroup) { view.subtitleView?.setCues(placeCues(cueGroup.cues)) }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if (!isPlaying) saveResume() }
         })
         val sub = subPref()
         if (sub.isNotEmpty()) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setPreferredTextLanguage(sub).build()
@@ -265,7 +359,14 @@ class PlayerActivity : Activity() {
     }
 
     private fun startPlayback(p: ExoPlayer) {
-        if (start > 0) p.seekTo(start * 1000L)
+        // reprise là où la vidéo s'était arrêtée (si c'est après le début référencé)
+        val last = resumeAt()
+        if (last > start * 1000L + 5_000) {
+            p.seekTo(last)
+            val sec = last / 1000
+            Toast.makeText(this, "Reprise à " + (if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)), Toast.LENGTH_SHORT).show()
+        } else if (start > 0) p.seekTo(start * 1000L)
+        resumed = true
         p.playWhenReady = true
         p.prepare()
     }
@@ -301,8 +402,9 @@ class PlayerActivity : Activity() {
         finish()
     }
 
-    override fun onPause() { super.onPause(); player?.pause() }
+    override fun onPause() { super.onPause(); player?.pause(); saveResume() }
     override fun onDestroy() {
+        saveResume()
         scope.cancel()
         ticker.removeCallbacksAndMessages(null)
         player?.release(); player = null
