@@ -1118,6 +1118,43 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void dlDelete(String id) { OfflineVideos.INSTANCE.delete(MainActivity.this, id); }
         @JavascriptInterface public String dlState(String id) { return OfflineVideos.INSTANCE.state(MainActivity.this, id); }
         @JavascriptInterface public String dlList() { return OfflineVideos.INSTANCE.list(MainActivity.this); }
+        /** Vidéos d'une playlist YouTube (NewPipeExtractor, en arrière-plan) : réponse dans window.__vdPl(liste, json). */
+        @JavascriptInterface public void playlist(final String list) {
+            if (list == null || !PlaylistFetch.INSTANCE.getLIST().matches(list)) return;
+            new Thread(new Runnable() { @Override public void run() {
+                String out;
+                try { out = PlaylistFetch.INSTANCE.fetch(MainActivity.this, list, 500); }
+                catch (Throwable e) {
+                    String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    try { out = new org.json.JSONObject().put("ok", false).put("m", m.length() > 200 ? m.substring(0, 200) : m).toString(); }
+                    catch (Exception x) { out = "{\"ok\":false}"; }
+                }
+                final String js = "window.__vdPl&&window.__vdPl(" + org.json.JSONObject.quote(list) + "," + org.json.JSONObject.quote(out) + ")";
+                runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript(js, null); } });
+            } }, "playlist").start();
+        }
+        /** Lecture d'une playlist dans le lecteur intégré, à partir de la vidéo n° index ; la suivante démarre toute seule. */
+        @JavascriptInterface public void playQueue(String idsJson, String titlesJson, int index) {
+            final ArrayList<String> ids = new ArrayList<>(), titles = new ArrayList<>();
+            try {
+                org.json.JSONArray a = new org.json.JSONArray(idsJson), b = new org.json.JSONArray(titlesJson == null ? "[]" : titlesJson);
+                for (int k = 0; k < a.length() && ids.size() < 500; k++) {
+                    String id = a.optString(k);
+                    if (!VideoActivity.validId(id)) continue;
+                    ids.add(id); titles.add(b.optString(k, ""));
+                }
+            } catch (Exception e) { return; }
+            if (ids.isEmpty()) return;
+            int at = Math.max(0, Math.min(index, ids.size() - 1));
+            final Intent i = new Intent(MainActivity.this, PlayerActivity.class)
+                .putExtra("id", ids.get(at)).putExtra("start", 0).putExtra("title", titles.get(at))
+                .putStringArrayListExtra("queue", ids).putStringArrayListExtra("qtitles", titles).putExtra("qi", at);
+            runOnUiThread(new Runnable() { @Override public void run() { try { startActivity(i); } catch (Exception ignored) { } } });
+        }
+        /** Dernière vidéo d'une playlist ouverte dans le lecteur intégré : JSON { y, at } ou "". */
+        @JavascriptInterface public String queueLast() {
+            return getSharedPreferences("mycertif_queue", MODE_PRIVATE).getString("last", "");
+        }
         /** Vrai si l'appli est installée (déclarée dans <queries> du manifeste pour Android 11+). */
         @JavascriptInterface public boolean has(String pkg) {
             try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }

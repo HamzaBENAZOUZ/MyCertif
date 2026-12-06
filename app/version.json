@@ -1,9 +1,9 @@
 {
-  "versionCode": 91,
-  "versionName": "3.70",
+  "versionCode": 92,
+  "versionName": "3.71",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos liées au compte sur tous les appareils : les vidéos ajoutées sur un téléphone ou une tablette ne sont plus écrasées par un autre appareil (fusion lors de la synchronisation, suppressions comprises).",
-    "en": "Videos follow your account on every device: videos added on a phone or tablet are no longer overwritten by another device (merged during sync, deletions included)."
+    "fr": "Onglet Projets : section « Vidéos de formation » en haut, pour tes vidéos et playlists YouTube, chacune rangée dans une formation (celles des formations archivées sont archivées aussi). Playlists lues à la suite dans le lecteur intégré, « Tout hors ligne ». Sous-titres vérifiés : s'ils n'apparaissent pas, le lecteur passe aux sous-titres générés automatiquement (et propose « Français traduit »).",
+    "en": "Projets tab: « Course videos » section at the top for your YouTube videos and playlists, each filed under a course (videos of archived courses are archived too). Playlists play one after another in the built-in player, « All offline ». Subtitles are checked: if they do not show, the player switches to auto-generated ones (and offers « Français traduit »)."
   }
 }

@@ -386,7 +386,7 @@ function rerender() {
 // ------------------------------------------------------------------ onglet Suivi (planning de formation)
 function suivi() {
   if (!state.suivi) state.suivi = createSuivi({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id,
-    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); if (state.cyber && state.view === "projets") state.cyber.reload(); videosRefresh(); archApply(); posApply(); langApply(); } });
+    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); if (state.cyber && state.view === "projets") state.cyber.reload(); archApply(); videosRefresh(); posApply(); langApply(); } });
   return state.suivi;
 }
 // Cursus AWS (SAA-C03 puis SCS-C03) : planning calculé, données dans la même ligne Supabase que le suivi Splunk
@@ -461,6 +461,24 @@ function renderSuiviView() {
 function cyber() {
   if (!state.cyber) state.cyber = createCyber({ esc, toast, getData: () => suivi().getExt("cyber"), setData: v => suivi().setExt("cyber", v) });
   return state.cyber;
+}
+// ------------------------------------------------------------------ vidéos de formation (haut de l'onglet Projets, js/videos.js)
+// Chaque vidéo ou playlist ajoutée est rangée dans une formation ; une formation est archivée si sa certification
+// (Entraînement) ou son parcours (Suivi) l'est : ses vidéos sont alors archivées aussi (masquées, rien n'est supprimé).
+const FORMATIONS = [
+  { k: "splk1001", s: "SPLK-1001", l: "SPLK-1001 · Splunk Core Certified User", sec: "guide", cur: "splunk" },
+  { k: "splk1002", s: "SPLK-1002", l: "SPLK-1002 · Splunk Core Certified Power User", sec: "practice", cur: "splunk" },
+  { k: "splk1003", s: "SPLK-1003", l: "SPLK-1003 · Splunk Enterprise Certified Admin", cur: "splunk" },
+  { k: "saa", s: "AWS SAA", l: "AWS SAA-C03 · Solutions Architect – Associate", sec: "aws", logo: "saa" },
+  { k: "scs", s: "AWS SCS", l: "AWS SCS-C03 · Security – Specialty", cur: "aws", logo: "scs" },
+  { k: "ceh", s: "CEH", l: "CEH · Certified Ethical Hacker", sec: "ceh" },
+  { k: "dbx", s: "Databricks", l: "Databricks · Data Engineer Associate", sec: "dbx", cur: "dbx", logo: "dbx" },
+  { k: "cyber", s: "Cyber / autre", l: "Projets cyber et autres" },
+];
+function formations() {
+  const ca = cursusArch();
+  return FORMATIONS.map(f => ({ k: f.k, s: f.s, l: f.l, logo: f.logo ? certLogo(f.logo, 20, "vd-flogo") : "",
+    arch: (!!f.sec && isArchived(f.sec)) || (!!f.cur && ca.includes(f.cur)) }));
 }
 // ------------------------------------------------------------------ vidéos référencées (js/videos.js) : page « Mes vidéos » (#/videos)
 function renderVideosView() {
@@ -689,7 +707,7 @@ async function boot() {
   initTV();
   initCast({ getLang, esc, toast, tts: TTS });     // Google TV : téléphone ↔ télé associée (appli Android seulement)
   // vidéos référencées : même ligne Supabase que le Suivi (clé « videos »)
-  initVideos({ toast, getLang, getData: () => (state.store ? suivi().getExt("videos") : null), setData: v => suivi().setExt("videos", v) });
+  initVideos({ toast, getLang, formations, getData: () => (state.store ? suivi().getExt("videos") : null), setData: v => suivi().setExt("videos", v) });
   checkUpdate();
   showVersion();
   setTheme(currentTheme());

@@ -23,6 +23,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
@@ -89,13 +91,30 @@ class PlayerActivity : Activity() {
     private lateinit var bar: LinearLayout
     private var resumed = false
     private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
+    // playlist (js/videos.js) : vidéos suivantes, lancées toutes seules à la fin de celle-ci
+    private var queue: ArrayList<String> = arrayListOf()
+    private var qtitles: ArrayList<String> = arrayListOf()
+    private var qi = 0
+    // vérification des sous-titres : une piste choisie qui n'affiche rien est remplacée par une piste générée automatiquement
+    private val subCheck = android.os.Handler(android.os.Looper.getMainLooper())
+    private var cueSeen = false
+    private var silentMs = 0L
+    private var wantChecked = false
+    private var noSubSaid = false
+    private var curText: String? = null
+    private val triedText = HashSet<String>()
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         id = intent.getStringExtra("id").orEmpty()
         start = maxOf(0, intent.getIntExtra("start", 0))
         title = intent.getStringExtra("title").orEmpty()
+        queue = intent.getStringArrayListExtra("queue") ?: arrayListOf()
+        qtitles = intent.getStringArrayListExtra("qtitles") ?: arrayListOf()
+        qi = intent.getIntExtra("qi", 0).coerceIn(0, maxOf(0, queue.size - 1))
         if (!VideoActivity.validId(id)) { finish(); return }
+        if (queue.size > 1) getSharedPreferences("mycertif_queue", MODE_PRIVATE).edit()
+            .putString("last", JSONObject().put("y", id).put("at", System.currentTimeMillis()).toString()).apply()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         initEngine(applicationContext)
 
@@ -120,17 +139,99 @@ class PlayerActivity : Activity() {
         bar.addView(chip("Aa Sous-titres") { subStyleDialog() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
         dlBtn = chip("⬇ Télécharger") { onDownloadTap() }
         bar.addView(dlBtn)
+        if (queue.size > 1) {
+            if (qi > 0) bar.addView(chip("⏮") { goQueue(qi - 1) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = 16 })
+            bar.addView(chip("${qi + 1}/${queue.size}") { queueDialog() }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = 16 })
+            if (qi < queue.size - 1) bar.addView(chip("⏭ Suivante") { goQueue(qi + 1) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = 16 })
+        }
         root.addView(bar, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, 24, 24, 0) })
         spinner = ProgressBar(this)
         root.addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         status = TextView(this).apply {
             setTextColor(Color.WHITE); textSize = 15f; setPadding(32, 32, 32, 32)
-            text = if (title.isNotEmpty()) title else "Chargement de la vidéo…"
+            text = (if (queue.size > 1) "${qi + 1}/${queue.size} · " else "") + (if (title.isNotEmpty()) title else "Chargement de la vidéo…")
         }
         root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         setContentView(root)
         refreshDl()
         load()
+    }
+
+    // ------------------------------------------------------------------ playlist
+    private fun goQueue(n: Int) {
+        if (n !in queue.indices || isFinishing) return
+        saveResume()
+        startActivity(Intent(this, PlayerActivity::class.java).putExtra("id", queue[n]).putExtra("start", 0)
+            .putExtra("title", qtitles.getOrNull(n).orEmpty()).putStringArrayListExtra("queue", queue)
+            .putStringArrayListExtra("qtitles", qtitles).putExtra("qi", n))
+        finish()
+    }
+
+    private fun queueDialog() {
+        val labels = queue.indices.map { "${it + 1}. " + (qtitles.getOrNull(it)?.takeIf { t -> t.isNotEmpty() } ?: queue[it]) }
+        android.app.AlertDialog.Builder(this).setTitle("Playlist").setSingleChoiceItems(labels.toTypedArray(), qi) { d, w ->
+            d.dismiss(); if (w != qi) goQueue(w)
+        }.show()
+    }
+
+    // ------------------------------------------------------------------ sous-titres vérifiés
+    private fun selectedText(p: Player): Tracks.Group? = p.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
+    private fun textKey(g: Tracks.Group) = g.mediaTrackGroup.getFormat(0).let { "${it.language}|${it.label}" }
+
+    /** Toutes les 2 s pendant la lecture : sous-titres voulus mais absents, ou piste choisie qui n'affiche rien depuis 40 s. */
+    private val checkSubs = object : Runnable {
+        override fun run() {
+            val p = player ?: return
+            if (p.isPlaying && p.playbackState == Player.STATE_READY) {
+                val g = selectedText(p)
+                val want = subPref()
+                if (g == null) {
+                    if (want.isNotEmpty() && !wantChecked) {
+                        wantChecked = true
+                        pickAuto(p, want, "Sous-titres « $want » introuvables : sous-titres générés automatiquement.")
+                    }
+                } else if (!cueSeen) {
+                    silentMs += 2000
+                    if (silentMs >= 40_000) {
+                        silentMs = 0
+                        triedText.add(textKey(g))
+                        pickAuto(p, g.mediaTrackGroup.getFormat(0).language ?: want,
+                            "Les sous-titres n'apparaissent pas : passage aux sous-titres générés automatiquement.")
+                    }
+                }
+            }
+            subCheck.postDelayed(this, 2000)
+        }
+    }
+
+    /** Choisit la meilleure piste générée automatiquement (même langue, puis traduction automatique, puis autre). */
+    private fun pickAuto(p: Player, lang: String, msg: String) {
+        val l = lang.substringBefore('-').lowercase()
+        val groups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT && it.isSupported && textKey(it) !in triedText }
+        fun score(g: Tracks.Group): Int {
+            val f = g.mediaTrackGroup.getFormat(0)
+            val same = f.language?.substringBefore('-')?.lowercase() == l
+            val auto = f.label?.contains("(auto)") == true
+            val tr = f.label?.contains("traduit") == true
+            return when {
+                same && auto && !tr -> 0
+                same && tr -> 1
+                same -> 2
+                f.language?.startsWith("fr") == true && tr -> 3
+                auto -> 4
+                else -> 5
+            }
+        }
+        val best = groups.minByOrNull { score(it) }
+        if (best == null) {
+            if (!noSubSaid) { noSubSaid = true; Toast.makeText(this, "Aucun sous-titre disponible pour cette vidéo, même généré automatiquement.", Toast.LENGTH_LONG).show() }
+            return
+        }
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .setOverrideForType(TrackSelectionOverride(best.mediaTrackGroup, 0))
+            .build()
+        Toast.makeText(this, msg + " (" + (best.mediaTrackGroup.getFormat(0).label ?: "?") + ")", Toast.LENGTH_LONG).show()
     }
 
     // ------------------------------------------------------------------ hors ligne
@@ -340,6 +441,7 @@ class PlayerActivity : Activity() {
         p.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_READY) { spinner.visibility = View.GONE; status.visibility = View.GONE }
+                if (state == Player.STATE_ENDED && qi < queue.size - 1) goQueue(qi + 1)
             }
             override fun onPlayerError(error: PlaybackException) {
                 if (offline) {
@@ -350,7 +452,16 @@ class PlayerActivity : Activity() {
             }
             override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) { saveSubPref(parameters) }
             // après la mise à jour faite par PlayerView (écouteur ajouté avant) : position choisie
-            override fun onCues(cueGroup: CueGroup) { view.subtitleView?.setCues(placeCues(cueGroup.cues)) }
+            override fun onCues(cueGroup: CueGroup) {
+                if (cueGroup.cues.isNotEmpty()) cueSeen = true
+                view.subtitleView?.setCues(placeCues(cueGroup.cues))
+            }
+            override fun onTracksChanged(tracks: Tracks) {
+                // nouvelle piste de sous-titres : on la vérifie à son tour
+                val g = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
+                val k = g?.let { textKey(it) }
+                if (k != curText) { curText = k; cueSeen = false; silentMs = 0 }
+            }
             override fun onIsPlayingChanged(isPlaying: Boolean) { if (!isPlaying) saveResume() }
         })
         val sub = subPref()
@@ -369,6 +480,8 @@ class PlayerActivity : Activity() {
         resumed = true
         p.playWhenReady = true
         p.prepare()
+        subCheck.removeCallbacksAndMessages(null)
+        subCheck.postDelayed(checkSubs, 4000)
     }
 
     private fun play(streams: Streams) {
@@ -407,6 +520,7 @@ class PlayerActivity : Activity() {
         saveResume()
         scope.cancel()
         ticker.removeCallbacksAndMessages(null)
+        subCheck.removeCallbacksAndMessages(null)
         player?.release(); player = null
         super.onDestroy()
     }
@@ -437,8 +551,20 @@ class PlayerActivity : Activity() {
                 muxedStreams = r.videoStreams.map { it.toPiped() },
                 serverAbrStreamingUrl = r.serverAbrStreamingUrl,
                 videoPlaybackUstreamerConfig = r.ustreamerConfig,
-                subtitles = r.subtitles.map { Subtitle(it.content, it.format?.mimeType, it.displayLanguageName, it.languageTag, it.isAutoGenerated) },
+                subtitles = withTranslated(r.subtitles.map { Subtitle(it.content, it.format?.mimeType, it.displayLanguageName, it.languageTag, it.isAutoGenerated) }),
             )
+        }
+
+        /**
+         * Pas de sous-titres en français : piste « Français traduit » générée par YouTube (traduction automatique, paramètre tlang)
+         * à partir des sous-titres automatiques de la vidéo. Mise en premier pour être aussi téléchargée hors ligne.
+         */
+        fun withTranslated(subs: List<Subtitle>, lang: String = "fr", name: String = "Français traduit"): List<Subtitle> {
+            if (subs.isEmpty() || subs.any { it.code?.lowercase()?.startsWith(lang) == true }) return subs
+            val base = subs.firstOrNull { it.autoGenerated == true && !it.url.isNullOrEmpty() } ?: subs.firstOrNull { !it.url.isNullOrEmpty() } ?: return subs
+            val u = base.url!!
+            if (u.contains("tlang=")) return subs
+            return listOf(Subtitle(u + (if (u.contains('?')) "&" else "?") + "tlang=" + lang, base.mimeType, name, lang, true)) + subs
         }
 
         private fun VideoStream.toPiped() = PipedStream(

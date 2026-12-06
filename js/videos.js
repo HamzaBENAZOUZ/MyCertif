@@ -24,7 +24,15 @@ const L = {
     dl: "Hors ligne", dlTip: "Télécharger la vidéo et ses sous-titres pour la regarder sans connexion", dlWait: "En attente", dlOk: "Hors ligne",
     dlErr: "Réessayer", dlStarted: "Téléchargement lancé (720p max + sous-titres). Suis-le dans la notification.", dlCancelQ: "Annuler le téléchargement ?",
     dlDelQ: "Supprimer la copie hors ligne de cette vidéo ?", dlDeleted: "Copie hors ligne supprimée.", dlDone: "Vidéo disponible hors ligne.",
-    dlFail: "Téléchargement impossible", subs: "sous-titres", mb: "Mo", offTitle: "Téléchargées sur cet appareil" },
+    dlFail: "Téléchargement impossible", subs: "sous-titres", mb: "Mo", offTitle: "Téléchargées sur cet appareil",
+    url2: "Lien YouTube (vidéo ou playlist)", urlPh2: "https://www.youtube.com/playlist?list=… ou https://youtu.be/…",
+    kindPl: "Toute la playlist", kindV: "Seulement cette vidéo", form: "Formation", formPh: "Choisir la formation…", formNeed: "Choisis la formation de cette vidéo.",
+    arch: "archivée", pl: "Playlist", plN: "{n} vidéos", plPlay: "Lire", plResume: "Reprendre ({n})", plList: "Vidéos", plSync: "Actualiser la liste",
+    plDl: "Tout hors ligne", plDlQ: "Télécharger les {n} vidéos de la playlist (720p max + sous-titres) ? Ça peut prendre de la place.", plDlNone: "Toutes les vidéos sont déjà hors ligne ou en cours.",
+    plLoading: "Lecture de la playlist…", plOk: "Playlist à jour : {n} vidéos.", plFail: "Playlist illisible", plWait: "La liste des vidéos s'affichera après une actualisation depuis l'appli Android.",
+    fTitle: "Vidéos de formation", fSub: "{v} vidéo(s) et {p} playlist(s), rangées par formation. Celles des formations archivées sont archivées avec elles.",
+    fAdd: "Vidéo ou playlist", fAll: "Toutes", fNone: "Ajoute ici les vidéos et playlists YouTube de tes formations : choisis la formation à chaque ajout. Lecture dans le lecteur intégré, sous-titres et hors ligne compris.",
+    fArchShow: "Afficher les vidéos des formations archivées ({n})", fArchHide: "Masquer les vidéos des formations archivées" },
   en: { videos: "Videos", add: "Add a video", all: "All my videos", url: "YouTube link", urlPh: "https://youtu.be/… or https://www.youtube.com/watch?v=…",
     title: "Title (optional)", titlePh: "E.g. Lesson 3 – IAM policies", start: "Start (optional)", startPh: "e.g. 1:23 or 83",
     save: "Save", cancel: "Cancel", edit: "Edit", del: "Delete", delQ: "Remove this video from here?",
@@ -37,7 +45,15 @@ const L = {
     dl: "Offline", dlTip: "Download the video and its subtitles to watch without a connection", dlWait: "Waiting", dlOk: "Offline",
     dlErr: "Retry", dlStarted: "Download started (720p max + subtitles). Follow it in the notification.", dlCancelQ: "Cancel the download?",
     dlDelQ: "Delete the offline copy of this video?", dlDeleted: "Offline copy deleted.", dlDone: "Video available offline.",
-    dlFail: "Download failed", subs: "subtitles", mb: "MB", offTitle: "Downloaded on this device" },
+    dlFail: "Download failed", subs: "subtitles", mb: "MB", offTitle: "Downloaded on this device",
+    url2: "YouTube link (video or playlist)", urlPh2: "https://www.youtube.com/playlist?list=… or https://youtu.be/…",
+    kindPl: "The whole playlist", kindV: "Only this video", form: "Course", formPh: "Pick the course…", formNeed: "Pick the course this video belongs to.",
+    arch: "archived", pl: "Playlist", plN: "{n} videos", plPlay: "Play", plResume: "Resume ({n})", plList: "Videos", plSync: "Refresh the list",
+    plDl: "All offline", plDlQ: "Download the {n} videos of the playlist (720p max + subtitles)? It may take space.", plDlNone: "Every video is already offline or downloading.",
+    plLoading: "Reading the playlist…", plOk: "Playlist updated: {n} videos.", plFail: "Playlist unreadable", plWait: "The video list appears after a refresh from the Android app.",
+    fTitle: "Course videos", fSub: "{v} video(s) and {p} playlist(s), grouped by course. Videos of archived courses are archived with them.",
+    fAdd: "Video or playlist", fAll: "All", fNone: "Add the YouTube videos and playlists of your courses here: pick the course each time. Played in the built-in player, with subtitles and offline.",
+    fArchShow: "Show videos of archived courses ({n})", fArchHide: "Hide videos of archived courses" },
 };
 const t = k => L[ctx && ctx.getLang && ctx.getLang() === "en" ? "en" : "fr"][k];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -78,13 +94,44 @@ export function parseYt(input) {
   const s = parseTime(tv);
   return { y, s: Number.isFinite(s) ? s : 0 };
 }
-const watchUrl = v => `https://www.youtube.com/watch?v=${v.y}${v.s ? `&t=${v.s}s` : ""}`;
+/** Lien collé → { y, s, p } : vidéo (y, début s) et/ou playlist (p) ; sinon null. */
+const PL_RE = /^[A-Za-z0-9_-]{10,64}$/;
+export function parseLink(input) {
+  const raw = String(input ?? "").trim();
+  if (!raw) return null;
+  if (ID_RE.test(raw)) return { y: raw, s: 0, p: null };
+  if (/^(PL|OL|UU|FL|LL)[A-Za-z0-9_-]{8,62}$/.test(raw)) return { y: null, s: 0, p: raw };
+  let u;
+  try { u = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : "https://" + raw); } catch { return null; }
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+  const list = /^(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(host) ? u.searchParams.get("list") : null;
+  const p = list && PL_RE.test(list) ? list : null;
+  const v = parseYt(raw);
+  if (!v && !p) return null;
+  return { y: v ? v.y : null, s: v ? v.s : 0, p };
+}
+const watchUrl = v => v.p ? `https://www.youtube.com/playlist?list=${v.p}`
+  : `https://www.youtube.com/watch?v=${v.y}${v.l ? `&list=${v.l}` : ""}${v.s ? `&t=${v.s}s` : ""}`;
 const embedUrl = v => `https://www.youtube-nocookie.com/embed/${v.y}?autoplay=1&rel=0&playsinline=1${v.s ? `&start=${v.s}` : ""}`;
 
 /* ---------- état ---------- */
 // u = dernière modification de la vidéo, x = vidéos supprimées { id: date } : servent à fusionner les ajouts
 // faits sur plusieurs appareils du même compte (mergeVideos, appelée par la synchro du Suivi).
-const cleanV = v => { const o = { i: String(v.i || rid()), y: v.y, s: Math.max(0, Math.floor(+v.s || 0)), t: String(v.t || "").slice(0, 200) }; if (+v.u > 0) o.u = Math.floor(+v.u); return o; };
+// playlist : { i, p, t, y (1re vidéo), by, n, it:[{ y, t, d }] } ; la liste « it » vient de l'appli Android (NewPipeExtractor)
+const cleanIt = a => (Array.isArray(a) ? a : []).filter(x => x && ID_RE.test(x.y)).slice(0, 500)
+  .map(x => ({ y: x.y, t: String(x.t || "").slice(0, 200), d: Math.max(0, Math.floor(+x.d || 0)) }));
+const validV = v => !!v && (ID_RE.test(v.y) || (typeof v.p === "string" && PL_RE.test(v.p)));
+const cleanV = v => {
+  const o = { i: String(v.i || rid()), y: v.y, s: Math.max(0, Math.floor(+v.s || 0)), t: String(v.t || "").slice(0, 200) };
+  if (typeof v.p === "string" && PL_RE.test(v.p)) {
+    o.p = v.p; o.s = 0; o.it = cleanIt(v.it);
+    if (o.it.length) o.y = o.it[0].y; else if (!ID_RE.test(o.y || "")) delete o.y;
+    if (v.by) o.by = String(v.by).slice(0, 120);
+    if (+v.n > 0) o.n = Math.floor(+v.n);
+  }
+  if (+v.u > 0) o.u = Math.floor(+v.u);
+  return o;
+};
 const X_KEEP = 180 * 864e5;
 function cleanX(x) {
   const out = {}, min = Date.now() - X_KEEP;
@@ -104,7 +151,7 @@ export function mergeVideos(a, b) {
     for (const src of [a, b]) {
       const arr = ok(src.m) && Array.isArray(src.m[k]) ? src.m[k] : [];
       for (const v of arr) {
-        if (!v || !ID_RE.test(v.y) || !v.i) continue;
+        if (!validV(v) || !v.i) continue;
         const c = cleanV(v), cur = by.get(c.i);
         if (!cur || (c.u || 0) > (cur.u || 0)) by.set(c.i, c);
       }
@@ -122,7 +169,7 @@ function load() {
   const d = ctx && ctx.getData ? ctx.getData() : null, o = d && typeof d === "object" ? d : {};
   const m = {}, w = {};
   if (o.m && typeof o.m === "object") for (const k in o.m) {
-    const arr = Array.isArray(o.m[k]) ? o.m[k].filter(v => v && ID_RE.test(v.y)).map(cleanV) : [];
+    const arr = Array.isArray(o.m[k]) ? o.m[k].filter(validV).map(cleanV) : [];
     if (arr.length) m[k] = arr;
   }
   if (o.w && typeof o.w === "object") for (const k in o.w) if (m[k] && o.w[k]) w[k] = { l: String(o.w[k].l || ""), h: String(o.w[k].h || "") };
@@ -145,17 +192,25 @@ export function videoAddBtn(key) {
 
 /* ---------- rendu d'un emplacement ---------- */
 function formHtml(key, v) {
+  // section « Vidéos de formation » (clé « pj » = ajout, « pj:<formation> » = formation) : la formation est choisie à chaque fois
+  const withF = key === "pj" || key.startsWith("pj:"), curF = key.startsWith("pj:") ? key.slice(3) : "";
+  const pl = parseLink(v ? watchUrl(v) : "");
   return `<form class="vd-form" data-vd-form="${esc(key)}" data-vd-id="${esc(v ? v.i : "")}">
-    <label><span class="mono small">${esc(t("url"))}</span><input type="url" name="u" required inputmode="url" placeholder="${esc(t("urlPh"))}" value="${esc(v ? watchUrl(v) : "")}"></label>
+    <label><span class="mono small">${esc(t("url2"))}</span><input type="url" name="u" required inputmode="url" placeholder="${esc(t("urlPh2"))}" value="${esc(v ? watchUrl(v) : "")}"></label>
+    <div class="vd-kind"${pl && pl.p && pl.y ? "" : " hidden"}><label class="sv-chk"><input type="radio" name="k" value="p" checked> ${esc(t("kindPl"))}</label>
+      <label class="sv-chk"><input type="radio" name="k" value="v"> ${esc(t("kindV"))}</label></div>
+    ${withF ? `<label><span class="mono small">${esc(t("form"))}</span><select name="f" required><option value="">${esc(t("formPh"))}</option>
+      ${formations().filter(f => !f.arch || f.k === curF).map(f => `<option value="${esc(f.k)}"${f.k === curF ? " selected" : ""}>${esc(f.l)}${f.arch ? ` (${esc(t("arch"))})` : ""}</option>`).join("")}</select></label>` : ""}
     <div class="vd-form-row">
       <label><span class="mono small">${esc(t("title"))}</span><input type="text" name="t" maxlength="200" placeholder="${esc(t("titlePh"))}" value="${esc(v ? v.t : "")}"></label>
-      <label class="vd-start"><span class="mono small">${esc(t("start"))}</span><input type="text" name="s" inputmode="numeric" placeholder="${esc(t("startPh"))}" value="${v && v.s ? fmtTime(v.s) : ""}"></label>
+      <label class="vd-start"${v && v.p ? " hidden" : ""}><span class="mono small">${esc(t("start"))}</span><input type="text" name="s" inputmode="numeric" placeholder="${esc(t("startPh"))}" value="${v && v.s ? fmtTime(v.s) : ""}"></label>
     </div>
     <div class="vd-form-acts"><button class="btn btn-primary btn-sm" type="submit">${esc(t("save"))}</button><button class="btn btn-ghost btn-sm" type="button" data-vd-cancel="${esc(key)}">${esc(t("cancel"))}</button></div>
   </form>`;
 }
 function itemHtml(key, v) {
   if (editing.get(key) === v.i) return formHtml(key, v);
+  if (v.p) return plHtml(key, v);
   const name = v.t || `YouTube · ${v.y}`;
   return `<div class="vd-item" data-vd-i="${esc(v.i)}">
     <div class="vd-frame"><button type="button" class="vd-thumb" data-vd-play="${esc(key)}|${esc(v.i)}" aria-label="${esc(t("play"))} : ${esc(name)}">
@@ -164,7 +219,7 @@ function itemHtml(key, v) {
     <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>${v.s ? `<span class="mono small muted">${esc(t("from"))} ${fmtTime(v.s)}</span>` : ""}
       <div class="vd-acts">
         <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(openLabel())}</button>
-        ${canDl() ? dlBtnHtml(v.y) : ""}
+        ${canDl() ? dlBtnHtml(v.y, v.t) : ""}
         <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${esc(key)}|${esc(v.i)}">↗ ${esc(t("share"))}</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${esc(key)}|${esc(v.i)}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${esc(key)}|${esc(v.i)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
@@ -188,11 +243,17 @@ function fill(slot) {
     ${ed === "new" ? formHtml(key, null) : ""}`;
   const f = slot.querySelector(".vd-form input[name=u]");
   if (f && !f.value) f.focus();
+  for (const v of items) if (v.p && !(v.it || []).length && !plTried.has(v.p)) { plTried.add(v.p); plSync(v.p, true); }
   if (slot.querySelector(".vd-dl-dl,.vd-dl-queued")) dlWatch();
 }
 /** Redessine les emplacements d'une clé (ou tous), sauf ceux où une vidéo est en lecture. */
 function refresh(key) {
   S = load();
+  const fs = document.getElementById("vd-fsec");
+  if (fs && (!key || key === "pj" || key.startsWith("pj:"))) {
+    const a = document.activeElement;
+    if (key || !(fs.querySelector("iframe") || (a && fs.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))) fsecFill(fs);
+  }
   document.querySelectorAll(".vd-slot").forEach(sl => { if ((!key || sl.dataset.vd === key) && !sl.querySelector("iframe")) fill(sl); });
   document.querySelectorAll("[data-vd-add]").forEach(b => {
     if (key && b.dataset.vdAdd !== key) return;
@@ -275,9 +336,9 @@ function dlLabel(st) {
   if (st.s === "err") return `⬇ ${t("dlErr")}`;
   return `⬇ ${t("dl")}`;
 }
-function dlBtnHtml(y) {
+function dlBtnHtml(y, title = "") {
   const st = dlState(y);
-  return `<button type="button" class="btn btn-ghost btn-xs vd-dl vd-dl-${st.s}" data-vd-dl="${esc(y)}" data-st="${st.s}" title="${esc(st.s === "err" ? `${t("dlFail")} : ${st.m || ""}` : t("dlTip"))}">${esc(dlLabel(st))}</button>`;
+  return `<button type="button" class="btn btn-ghost btn-xs vd-dl vd-dl-${st.s}" data-vd-dl="${esc(y)}" data-t="${esc(title)}" data-st="${st.s}" title="${esc(st.s === "err" ? `${t("dlFail")} : ${st.m || ""}` : t("dlTip"))}">${esc(dlLabel(st))}</button>`;
 }
 let dlTimer = 0;
 function dlWatch() {
@@ -323,26 +384,50 @@ function play(btn, v) {
   if (canPickApp() && tap === "app" && videoApp() !== "ask") return openApp(v);
   // appli Android 3.64+ : écran vidéo de MyCertif (le lecteur intégré à la page y restait figé)
   try { if (window.AndroidVideo && window.AndroidVideo.play) { window.AndroidVideo.play(v.y, v.s || 0, v.t || ""); return; } } catch { /* */ }
-  const frame = btn.closest(".vd-frame");
-  frame.innerHTML = `<iframe src="${embedUrl(v)}" title="${esc(v.t || "YouTube")}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
+  iframeIn(btn, embedUrl(v), v.t);
+}
+function iframeIn(btn, src, title) {
+  const frame = btn.closest(".vd-frame") || (btn.closest(".vd-item") || document).querySelector(".vd-frame");
+  if (!frame) return;
+  frame.innerHTML = `<iframe src="${src}" title="${esc(title || "YouTube")}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
     allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   frame.classList.add("on");
   // une seule vidéo à la fois : les autres lecteurs ouverts se referment
   document.querySelectorAll(".vd-frame.on").forEach(f => { if (f !== frame) { const sl = f.closest(".vd-slot"); f.classList.remove("on"); f.innerHTML = ""; if (sl) fill(sl); } });
 }
 function submit(form) {
-  const key = form.dataset.vdForm, id = form.dataset.vdId, slot = form.closest(".vd-slot");
-  const p = parseYt(form.u.value);
+  const key0 = form.dataset.vdForm, id = form.dataset.vdId, slot = form.closest(".vd-slot");
+  const p = parseLink(form.u.value);
   if (!p) { ctx.toast(t("bad"), "err"); form.u.focus(); return; }
+  const asPl = !!p.p && (!p.y || !form.k || form.k.value !== "v");
+  if (!asPl && !p.y) { ctx.toast(t("bad"), "err"); form.u.focus(); return; }
+  let key = key0;
+  if (form.f) {
+    if (!form.f.value) { ctx.toast(t("formNeed"), "err"); form.f.focus(); return; }
+    key = "pj:" + form.f.value;
+  }
   let s = p.s;
-  if (form.s.value.trim()) { s = parseTime(form.s.value); if (!Number.isFinite(s)) { ctx.toast(t("badT"), "err"); form.s.focus(); return; } }
+  if (!asPl && form.s.value.trim()) { s = parseTime(form.s.value); if (!Number.isFinite(s)) { ctx.toast(t("badT"), "err"); form.s.focus(); return; } }
   S = load();
+  const now = Date.now(), old = id ? Object.entries(S.m).map(([k, a]) => [k, a.find(x => x.i === id)]).find(x => x[1]) : null;
+  const title = form.t.value.trim().slice(0, 200);
+  const rec = asPl
+    ? cleanV({ ...(old && old[1].p === p.p ? old[1] : {}), i: id || rid(), p: p.p, t: title, u: now })
+    : { i: id || rid(), y: p.y, s, t: title, u: now };
+  // changement de formation : retiré de l'ancienne (la suppression suit sur les autres appareils, la nouvelle version est plus récente)
+  if (old && old[0] !== key) {
+    S.m[old[0]] = S.m[old[0]].filter(x => x.i !== id);
+    if (!S.m[old[0]].length) { delete S.m[old[0]]; delete S.w[old[0]]; }
+    S.x = S.x || {}; S.x[id] = now - 1;
+  }
   const arr = S.m[key] || (S.m[key] = []);
-  const rec = { i: id || rid(), y: p.y, s, t: form.t.value.trim().slice(0, 200), u: Date.now() };
   const at = arr.findIndex(x => x.i === rec.i);
   if (at >= 0) arr[at] = rec; else arr.push(rec);
-  if (slot) S.w[key] = { l: slot.dataset.vdL || (S.w[key] || {}).l || "", h: slot.dataset.vdH || (S.w[key] || {}).h || "" };
-  save(); editing.delete(key); refresh(key); ctx.toast(t("saved"), "ok");
+  if (form.f) { const f = formations().find(x => x.k === form.f.value); S.w[key] = { l: `${t("fTitle")} · ${f ? f.l : form.f.value}`, h: "#/projets" }; }
+  else if (slot) S.w[key] = { l: slot.dataset.vdL || (S.w[key] || {}).l || "", h: slot.dataset.vdH || (S.w[key] || {}).h || "" };
+  save(); editing.delete(key0); editing.delete(key); refresh(key0); if (key !== key0) refresh(key);
+  ctx.toast(t("saved"), "ok");
+  if (asPl && !(rec.it || []).length) { plTried.add(rec.p); plSync(rec.p); }
 }
 function del(ref) {
   const { k, v } = findV(ref); if (!v || !confirm(t("delQ"))) return;
@@ -353,9 +438,20 @@ function del(ref) {
 }
 
 function onClick(e) {
-  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel]");
+  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch]");
   if (!b) return;
   const d = b.dataset;
+  if (d.vdFadd != null) { editing.set("pj", "new"); refresh("pj"); const u = document.querySelector('#vd-fsec form[data-vd-form="pj"] input[name=u]'); if (u) { u.focus(); u.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
+  if (d.vdFf != null) { try { localStorage.setItem(FF_KEY, d.vdFf); } catch { /* */ } return refresh("pj"); }
+  if (d.vdFarch != null) { showArch = !showArch; return refresh("pj"); }
+  if (d.vdPlitem) { const [k, i, n] = d.vdPlitem.split("|"), r = findV(`${k}|${i}`); return r.v && plPlay(b, r.v, +n); }
+  if (d.vdPlplay || d.vdPllist || d.vdPlsync || d.vdPldl) {
+    const r = findV(d.vdPlplay || d.vdPllist || d.vdPlsync || d.vdPldl); if (!r.v) return;
+    if (d.vdPlplay) return plPlay(b, r.v);
+    if (d.vdPllist) { if (plOpen.has(r.v.i)) plOpen.delete(r.v.i); else plOpen.add(r.v.i); return refresh(r.k); }
+    if (d.vdPlsync) return plSync(r.v.p);
+    return plDlAll(r.v);
+  }
   if (d.vdOffplay) { try { window.AndroidVideo.playNative(d.vdOffplay, 0, d.t || ""); } catch { /* */ } return; }
   if (d.vdOffdel) {
     if (!confirm(t("dlDelQ"))) return;
@@ -367,13 +463,141 @@ function onClick(e) {
   if (d.vdAdd != null || d.vdNew != null) { e.preventDefault(); e.stopPropagation(); return openForm(d.vdAdd ?? d.vdNew, "new"); }
   if (d.vdCancel != null) { editing.delete(d.vdCancel); return refresh(d.vdCancel); }
   if (d.vdDel) return del(d.vdDel);
-  if (d.vdDl) { const it = b.closest(".vd-item"), slot = b.closest(".vd-slot"); const r = findV(`${slot ? slot.dataset.vd : ""}|${it ? it.dataset.vdI : ""}`); return dlTap(b, r.v || { y: d.vdDl, t: "" }); }
+  if (d.vdDl) { const it = b.closest(".vd-item"), slot = b.closest(".vd-slot"); const r = findV(`${slot ? slot.dataset.vd : ""}|${it ? it.dataset.vdI : ""}`); return dlTap(b, r.v && !r.v.p && r.v.y === d.vdDl ? r.v : { y: d.vdDl, t: d.t || "" }); }
   const { k, v } = findV(d.vdPlay || d.vdOpen || d.vdShare || d.vdEdit);
   if (!v) return;
   if (d.vdPlay) return play(b, v);
   if (d.vdOpen) return openApp(v);
   if (d.vdShare) return share(v);
   if (d.vdEdit) return openForm(k, v.i);
+}
+
+/* ---------- playlists ---------- */
+const plOpen = new Set(), plTried = new Set(), plPending = new Set();
+const PLK = "mycertif-pl-last";
+/** Vrai si l'appli Android sait lire le contenu d'une playlist (APK 3.71+). */
+export const canPl = () => !!(window.AndroidVideo && window.AndroidVideo.playlist);
+const durTxt = d => (d > 0 ? fmtTime(d) : "");
+/** Dernière vidéo lue de la playlist (choisie ici ou atteinte par l'enchaînement du lecteur intégré) : index, ou -1. */
+function plLast(v) {
+  let o = {}; try { o = JSON.parse(localStorage.getItem(PLK)) || {}; } catch { /* */ }
+  const r = o[v.p] || {}; let idx = Number.isInteger(r.i) ? r.i : -1;
+  try {
+    const q = window.AndroidVideo && window.AndroidVideo.queueLast ? JSON.parse(window.AndroidVideo.queueLast() || "null") : null;
+    if (q && q.at > (r.at || 0)) { const k = (v.it || []).findIndex(x => x.y === q.y); if (k >= 0) idx = k; }
+  } catch { /* */ }
+  return Math.min(idx, (v.it || []).length - 1);
+}
+function plSetLast(v, i) {
+  let o = {}; try { o = JSON.parse(localStorage.getItem(PLK)) || {}; } catch { /* */ }
+  o[v.p] = { i, at: Date.now() };
+  try { localStorage.setItem(PLK, JSON.stringify(o)); } catch { /* */ }
+}
+function plSync(p, quiet = false) {
+  if (!canPl() || plPending.has(p)) return;
+  plPending.add(p);
+  try { window.AndroidVideo.playlist(p); } catch { plPending.delete(p); return; }
+  if (!quiet) ctx.toast(t("plLoading"), "ok");
+  document.querySelectorAll(`[data-vd-plsync]`).forEach(b => { if (b.dataset.p === p) b.classList.add("vd-spin"); });
+}
+function plDone(p, json) {
+  plPending.delete(p);
+  let r = null; try { r = JSON.parse(json); } catch { /* */ }
+  if (!r || !r.ok) { ctx.toast(`${t("plFail")}${r && r.m ? " : " + r.m : ""}`, "err"); return refresh(); }
+  S = load(); let hit = 0;
+  for (const k in S.m) S.m[k] = S.m[k].map(v => {
+    if (v.p !== p) return v;
+    hit++;
+    return cleanV({ ...v, t: v.t || r.t, by: r.by, n: r.n, it: r.it, u: Date.now() });
+  });
+  if (hit) { save(); ctx.toast(t("plOk").replace("{n}", (r.it || []).length), "ok"); }
+  refresh();
+}
+function plHtml(key, v) {
+  const it = v.it || [], n = it.length, last = plLast(v), name = v.t || `${t("pl")} · ${v.p}`, ref = `${esc(key)}|${esc(v.i)}`;
+  const open = plOpen.has(v.i);
+  return `<div class="vd-item vd-pl" data-vd-i="${esc(v.i)}">
+    <div class="vd-frame"><button type="button" class="vd-thumb" data-vd-plplay="${ref}" aria-label="${esc(t("play"))} : ${esc(name)}">
+      ${v.y ? `<img src="https://i.ytimg.com/vi/${v.y}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+      <span class="vd-playico" aria-hidden="true">▶</span><span class="vd-plbadge mono">☰ ${n ? esc(t("plN").replace("{n}", n)) : esc(t("pl"))}</span></button></div>
+    <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>
+      <span class="mono small muted">${esc(t("pl"))}${v.by ? " · " + esc(v.by) : ""}${n ? " · " + esc(t("plN").replace("{n}", n)) : ""}</span>
+      ${!n && !canPl() ? `<span class="small muted">${esc(t("plWait"))}</span>` : ""}
+      <div class="vd-acts">
+        <button type="button" class="btn btn-primary btn-xs" data-vd-plplay="${ref}">▶ ${esc(last > 0 ? t("plResume").replace("{n}", `${last + 1}/${n}`) : t("plPlay"))}</button>
+        ${n ? `<button type="button" class="btn btn-ghost btn-xs${open ? " on" : ""}" data-vd-pllist="${ref}" aria-expanded="${open}">☰ ${esc(t("plList"))}</button>` : ""}
+        ${canDl() && n ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-pldl="${ref}">⬇ ${esc(t("plDl"))}</button>` : ""}
+        ${canPl() ? `<button type="button" class="btn btn-ghost btn-xs${plPending.has(v.p) ? " vd-spin" : ""}" data-vd-plsync="${ref}" data-p="${esc(v.p)}" title="${esc(t("plSync"))}" aria-label="${esc(t("plSync"))}">↻</button>` : ""}
+        <button type="button" class="btn btn-ghost btn-xs" data-vd-open="${ref}" title="${esc(openLabel())}" aria-label="${esc(openLabel())}">📲</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${ref}" title="${esc(t("share"))}" aria-label="${esc(t("share"))}">↗</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${ref}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${ref}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
+      </div>
+      ${open && n ? `<ol class="vd-pll">${it.map((x, k) => `<li class="${k === last ? "on" : ""}">
+        <button type="button" class="btn btn-ghost btn-xs" data-vd-plitem="${ref}|${k}" aria-label="${esc(t("play"))} : ${esc(x.t)}">▶</button>
+        <span class="vd-pllt"><span class="mono small muted">${k + 1}.</span> ${esc(x.t || x.y)}</span><span class="mono small muted">${durTxt(x.d)}</span>
+        ${canDl() ? dlBtnHtml(x.y, x.t) : ""}</li>`).join("")}</ol>` : ""}
+    </div></div>`;
+}
+/** Lecture d'une playlist : lecteur intégré qui enchaîne les vidéos (APK 3.71+), sinon comme une vidéo seule ; sur le site, lecteur YouTube. */
+function plPlay(btn, v, idx) {
+  const it = v.it || [];
+  if (idx == null) idx = Math.max(0, plLast(v));
+  idx = Math.max(0, Math.min(idx, Math.max(0, it.length - 1)));
+  if (it.length) plSetLast(v, idx);
+  const cur = it[idx] ? { y: it[idx].y, s: 0, t: it[idx].t, l: v.p } : null;
+  if (!cur && window.AndroidVideo) { if (canPl()) return plSync(v.p); return openApp(v); }
+  const tap = videoTap(), off = cur && canDl() && (dlState(cur.y).s === "done" || navigator.onLine === false);
+  if (cur && canNative() && (tap === "native" || off)) {
+    try { if (window.AndroidVideo.playQueue) { window.AndroidVideo.playQueue(JSON.stringify(it.map(x => x.y)), JSON.stringify(it.map(x => x.t || "")), idx); return refresh(); } } catch { /* */ }
+    try { window.AndroidVideo.playNative(cur.y, 0, cur.t || ""); return; } catch { /* */ }
+  }
+  if (cur && canPickApp() && tap === "app" && videoApp() !== "ask") return openApp(cur);
+  if (cur) { try { if (window.AndroidVideo && window.AndroidVideo.play) { window.AndroidVideo.play(cur.y, 0, cur.t || ""); return; } } catch { /* */ } }
+  // site : lecteur YouTube qui enchaîne toute la playlist
+  iframeIn(btn, `https://www.youtube-nocookie.com/embed/videoseries?list=${v.p}&index=${idx}&autoplay=1&rel=0&playsinline=1`, v.t);
+  const frame = (btn.closest(".vd-item") || document).querySelector(".vd-frame.on");
+  if (frame && btn.closest(".vd-pll")) frame.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function plDlAll(v) {
+  const todo = (v.it || []).filter(x => dlState(x.y).s !== "done" && dlState(x.y).s !== "dl" && dlState(x.y).s !== "queued");
+  if (!todo.length) return ctx.toast(t("plDlNone"), "ok");
+  if (!confirm(t("plDlQ").replace("{n}", todo.length))) return;
+  for (const x of todo) { try { window.AndroidVideo.dlStart(x.y, x.t || ""); } catch { /* */ } }
+  ctx.toast(t("dlStarted"), "ok");
+  plOpen.add(v.i);
+  setTimeout(() => { refresh(); dlWatch(); }, 400);
+}
+
+/* ---------- section « Vidéos de formation » (haut de l'onglet Projets) ---------- */
+// formations fournies par app.js : [{ k, l, arch, logo }] ; clé des vidéos : « pj:<formation> »
+const FF_KEY = "mycertif-vd-ff";
+let showArch = false;
+const formations = () => { try { return (ctx && ctx.formations && ctx.formations()) || []; } catch { return []; } };
+const fArch = k => { const f = formations().find(x => x.k === k); return !!(f && f.arch); };
+/** Place la section dans el (vide) et la remplit ; rappelée à chaque changement. */
+export function mountFormationVideos(el) { if (!el) return; el.id = "vd-fsec"; el.classList.add("panel", "vd-fsec"); S = load(); fsecFill(el); }
+function fsecFill(sec) {
+  const F = formations(), cnt = f => (S.m["pj:" + f.k] || []).length;
+  const act = F.filter(f => !f.arch && cnt(f)), arch = F.filter(f => f.arch && cnt(f));
+  const nArch = arch.reduce((a, f) => a + cnt(f), 0);
+  let ff = ""; try { ff = localStorage.getItem(FF_KEY) || ""; } catch { /* */ }
+  const pool = showArch ? [...act, ...arch] : act;
+  if (ff && !pool.some(f => f.k === ff)) ff = "";
+  const shown = pool.filter(f => !ff || f.k === ff);
+  const vis = act.flatMap(f => S.m["pj:" + f.k]), nP = vis.filter(v => v.p).length, nV = vis.length - nP;
+  const adding = editing.get("pj") === "new";
+  sec.innerHTML = `<div class="vd-fhead"><div><p class="mono kicker">&gt; videos --formation</p><h2>🎬 ${esc(t("fTitle"))}</h2>
+      <p class="muted small">${esc(t("fSub").replace("{v}", nV).replace("{p}", nP))}</p></div>
+      ${adding ? "" : `<button type="button" class="btn btn-primary btn-sm" data-vd-fadd>＋ ${esc(t("fAdd"))}</button>`}</div>
+    ${adding ? formHtml("pj", null) : ""}
+    ${pool.length > 1 ? `<div class="vd-chips" role="group">${[{ k: "", l: t("fAll"), n: pool.reduce((a, f) => a + cnt(f), 0) }, ...pool.map(f => ({ ...f, n: cnt(f) }))]
+      .map(f => `<button type="button" class="seg-btn" data-vd-ff="${esc(f.k)}" aria-pressed="${f.k === ff}">${f.logo || ""}${esc(f.s || f.l)} <span class="muted">${f.n}</span></button>`).join("")}</div>` : ""}
+    ${!act.length && !adding ? `<p class="muted">${esc(t("fNone"))}</p>` : ""}
+    ${shown.map(f => `<div class="vd-fgroup${f.arch ? " vd-farch" : ""}"><h3 class="vd-fh">${f.logo || ""}<span>${esc(f.l)}</span> <span class="muted small">${cnt(f)}</span>${f.arch ? ` <span class="mono small muted">🗄️ ${esc(t("arch"))}</span>` : ""}</h3>
+      ${videoSlot("pj:" + f.k, `${t("fTitle")} · ${f.l}`, "#/projets", true)}</div>`).join("")}
+    ${nArch ? `<p><button type="button" class="btn btn-ghost btn-xs" data-vd-farch>🗄️ ${esc(showArch ? t("fArchHide") : t("fArchShow").replace("{n}", nArch))}</button></p>` : ""}`;
+  if (adding) { const u = sec.querySelector("input[name=u]"); if (u && !u.value) u.focus(); }
 }
 
 /* ---------- page « Mes vidéos » (#/videos) ---------- */
@@ -390,8 +614,9 @@ function offHtml() {
 }
 export function renderVideos(el) {
   S = load();
-  const keys = Object.keys(S.m).filter(k => k !== "lib");
-  const total = Object.values(S.m).reduce((a, x) => a + x.length, 0);
+  const hid = k => k.startsWith("pj:") && fArch(k.slice(3));   // formations archivées : leurs vidéos le sont aussi
+  const keys = Object.keys(S.m).filter(k => k !== "lib" && !hid(k));
+  const total = Object.entries(S.m).filter(([k]) => !hid(k)).reduce((a, [, x]) => a + x.length, 0);
   el.innerHTML = `<section class="panel cy-hero vd-lib-head">
       <p class="mono kicker">&gt; index=videos | table titre, emplacement</p>
       <h1>🎬 ${esc(t("libTitle"))}</h1>
@@ -420,6 +645,15 @@ export function initVideos(c) {
   document.addEventListener("click", onClick, true);
   // retour du lecteur (téléchargement lancé depuis son bouton ⬇) : état des boutons « Hors ligne » à jour
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && canDl() && document.querySelector("[data-vd-dl]")) refresh(); });
+  window.__vdPl = plDone;
+  document.addEventListener("input", e => {
+    const u = e.target; if (!u || u.name !== "u" || !u.form || !u.form.dataset.vdForm) return;
+    const p = parseLink(u.value), k = u.form.querySelector(".vd-kind"), st = u.form.querySelector(".vd-start");
+    if (k) k.hidden = !(p && p.p && p.y);
+    const pl = p && p.p && (!p.y || !u.form.k || u.form.k.value !== "v");
+    if (st) st.hidden = !!pl;
+  }, true);
+  document.addEventListener("change", e => { const r = e.target; if (r && r.name === "k" && r.form && r.form.dataset.vdForm) { const st = r.form.querySelector(".vd-start"); if (st) st.hidden = r.value !== "v"; } }, true);
   document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("form[data-vd-form]"); if (f) { e.preventDefault(); submit(f); } }, true);
   new MutationObserver(() => { if (scheduled) return; scheduled = true; queueMicrotask(() => { scheduled = false; scan(); }); })
     .observe(document.body, { childList: true, subtree: true });
