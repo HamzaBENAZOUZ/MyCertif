@@ -5,7 +5,7 @@
    - guide « Valoriser sur mon portfolio » (#/projets/portfolio).
    L'état de l'utilisateur est gardé dans la ligne Supabase du Suivi (clé « cyber »), donc synchronisé entre appareils. */
 import { PROJECTS, GUIDE } from "./cyber-data.js";
-import { videoSlot } from "./videos.js";
+import { videoSlot, mountFormationVideos } from "./videos.js";
 
 const ST_LABEL = ["À faire", "En cours", "Fait"];
 const ST_ICON = ["○", "◐", "✓"];
@@ -81,7 +81,9 @@ export function createCyber({ esc, toast, getData, setData }) {
   function renderList() {
     const ps = all();
     const done = ps.filter(p => progress(p).state === 2).length;
-    root.innerHTML = `<section class="panel cy-hero">
+    // en haut : les vidéos et playlists ajoutées par l'utilisateur, rangées par formation (js/videos.js)
+    root.innerHTML = `<section id="vd-fsec"></section>
+      <section class="panel cy-hero">
         <p class="mono kicker">&gt; mini_projets --cyber</p>
         <h1>Projets cyber</h1>
         <p class="muted">Des projets pratiques à faire chez toi, étape par étape, avec ce qu'il faut garder pour ton portfolio. ${ps.length} projets, ${done} terminé${done > 1 ? "s" : ""}.</p>
@@ -90,6 +92,7 @@ export function createCyber({ esc, toast, getData, setData }) {
         <a class="btn btn-ghost btn-sm" href="#/videos">🎬 Mes vidéos</a></div>
       </section>
       <div class="cy-grid">${ps.map(card).join("")}</div>`;
+    mountFormationVideos(root.querySelector("#vd-fsec"));
   }
 
   function renderProject(p) {
@@ -189,7 +192,7 @@ export function createCyber({ esc, toast, getData, setData }) {
   /* données reçues d'un autre appareil : on réaffiche sauf si l'utilisateur écrit une note */
   function reload() {
     if (!root || !root.isConnected) return;
-    const a = document.activeElement; if (a && root.contains(a) && (a.tagName === "TEXTAREA" || a.tagName === "INPUT")) return;
+    const a = document.activeElement; if (a && root.contains(a) && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT")) return;
     const y = scrollY; render(root, location.hash); scrollTo(0, y);
   }
   return { render, reload, detach: () => { root = null; } };

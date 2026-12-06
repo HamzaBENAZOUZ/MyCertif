@@ -1484,3 +1484,31 @@ body:has(.vd-frame.on)::before, body:has(.vd-frame.on)::after, body:has(.vd-fram
 .vd-offl { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .35rem; }
 .vd-offl li { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .vd-offt { flex: 1 1 12rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Vidéos de formation (haut de l'onglet Projets) et playlists ---- */
+.vd-fsec { margin-bottom: 16px; }
+.vd-fhead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.vd-fhead h2 { margin: 2px 0 4px; font-size: 1.35rem; }
+.vd-fhead p { margin: 0; }
+.vd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.vd-chips .seg-btn { border: 1px solid var(--line-2); border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; }
+.vd-chips .seg-btn + .seg-btn { border-left: 1px solid var(--line-2); }
+.vd-flogo { height: 20px; width: auto; vertical-align: middle; }
+.vd-fgroup { margin-top: 14px; }
+.vd-fgroup .vd-slot { margin: 6px 0 0; }
+.vd-fgroup .vd-h { display: none; }
+.vd-farch { opacity: .75; }
+.vd-fh { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
+.vd-form select { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--text); font: inherit; }
+.vd-kind { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.vd-kind label { flex-direction: row !important; align-items: center; flex: 0 0 auto !important; }
+.vd-plbadge { position: absolute; right: 0; top: 0; bottom: 0; width: 34%; display: flex; align-items: center; justify-content: center; text-align: center;
+  background: rgba(0, 0, 0, .72); color: #fff; font-size: .78rem; padding: 4px; }
+.vd-pll { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; max-height: 360px; overflow: auto; }
+.vd-pll li { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 8px; }
+.vd-pll li.on { background: color-mix(in srgb, var(--cyan) 14%, transparent); }
+.vd-pllt { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+.vd-spin { animation: vd-spin 1s linear infinite; }
+@keyframes vd-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vd-spin { animation: none; opacity: .6; } }
+.vd-form [hidden], .vd-form[hidden] { display: none !important; }
