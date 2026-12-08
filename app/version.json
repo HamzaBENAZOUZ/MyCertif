@@ -1,9 +1,9 @@
 {
-  "versionCode": 96,
-  "versionName": "3.75",
+  "versionCode": 97,
+  "versionName": "3.76",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Téléchargement hors ligne : la voix et les sous-titres sont choisis par défaut dans la langue de l'appli (français si l'appli est en français), sinon en anglais. « Tout hors ligne » d'une playlist prend aussi la voix dans la langue de l'appli.",
-    "en": "Offline download: voice and subtitles default to the app language (French when the app is in French), else English. A playlist's « All offline » also takes the voice in the app language."
+    "fr": "Sauvegarde des vidéos dans ton dépôt GitHub privé (Paramètres > Vidéos) : bouton ☁ sur chaque vidéo et « Tout sur GitHub » pour une playlist. Par défaut, c'est GitHub qui télécharge la vidéo lui-même (sans passer par ton téléphone) ; le lecteur intégré lit ensuite la vidéo directement depuis ta sauvegarde, sur tous tes appareils.",
+    "en": "Back up videos to your private GitHub repository (Settings > Videos): ☁ button on each video and « All to GitHub » for a playlist. By default GitHub downloads the video itself (not via your phone); the built-in player then plays it straight from your backup on all your devices."
   }
 }

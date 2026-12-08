@@ -1139,6 +1139,34 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setLang(String l) {
             if (l != null && l.matches("[a-z]{2}")) getSharedPreferences("mycertif_player", MODE_PRIVATE).edit().putString("lang", l).apply();
         }
+        // ---- sauvegarde des vidéos dans un dépôt GitHub privé (GhBackup)
+        @JavascriptInterface public String ghConf() { return GhBackup.INSTANCE.conf(MainActivity.this); }
+        /** Jeton vide = inchangé, « - » = effacé. */
+        @JavascriptInterface public void ghSet(String repo, String token) { GhBackup.INSTANCE.set(MainActivity.this, repo == null ? "" : repo, token); }
+        @JavascriptInterface public void ghTest() { ghAsync("__vdGhTest", 0); }
+        @JavascriptInterface public void ghList() { ghAsync("__vdGhList", 1); }
+        @JavascriptInterface public String ghState(String id) { return GhBackup.INSTANCE.state(id); }
+        @JavascriptInterface public void ghUp(String id, String title, String audio) {
+            askNotifications();
+            VideoDownloadService.Companion.upload(MainActivity.this, id, title == null ? "" : title, audio);
+        }
+        @JavascriptInterface public void ghRuns() { ghAsync("__vdGhRuns", 2); }
+        /** Envoi par GitHub (le workflow du dépôt télécharge la vidéo lui-même) : réponse dans window.__vdGhSrv(id, json). */
+        @JavascriptInterface public void ghServer(final String id, final String title, final String langs) {
+            if (!VideoActivity.validId(id)) return;
+            new Thread(new Runnable() { @Override public void run() {
+                final String out = GhBackup.INSTANCE.server(MainActivity.this, id, title == null ? "" : title, langs == null ? "fr,en" : langs);
+                final String js = "window.__vdGhSrv&&window.__vdGhSrv(" + org.json.JSONObject.quote(id) + "," + org.json.JSONObject.quote(out) + ")";
+                runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript(js, null); } });
+            } }, "gh-server").start();
+        }
+        private void ghAsync(final String cb, final int what) {
+            new Thread(new Runnable() { @Override public void run() {
+                final String out = what == 0 ? GhBackup.INSTANCE.test(MainActivity.this) : what == 1 ? GhBackup.INSTANCE.list(MainActivity.this) : GhBackup.INSTANCE.runs(MainActivity.this);
+                final String js = "window." + cb + "&&window." + cb + "(" + org.json.JSONObject.quote(out) + ")";
+                runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript(js, null); } });
+            } }, "gh").start();
+        }
         @JavascriptInterface public void dlCancel(String id) { VideoDownloadService.Companion.cancel(MainActivity.this, id); }
         @JavascriptInterface public void dlDelete(String id) { OfflineVideos.INSTANCE.delete(MainActivity.this, id); }
         @JavascriptInterface public String dlState(String id) { return OfflineVideos.INSTANCE.state(MainActivity.this, id); }
