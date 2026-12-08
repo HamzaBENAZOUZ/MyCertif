@@ -253,6 +253,9 @@ class PlayerActivity : Activity() {
     }
 
     /** Voix et sous-titres à télécharger, choisis quand la vidéo en propose plusieurs. */
+    /** Langue de l'appli puis anglais (choix par défaut des voix et sous-titres). */
+    private fun prefLangs(): List<String> = (prefs.getString("lang", "fr") ?: "fr").let { if (it == "en") listOf("en") else listOf(it, "en") }
+
     private fun chooseAndDownload() {
         Toast.makeText(this, "Analyse de la vidéo…", Toast.LENGTH_SHORT).show()
         scope.launch {
@@ -268,7 +271,12 @@ class PlayerActivity : Activity() {
             fun pickSubs(audio: String?) {
                 if (ns <= 1) return go(audio, null)
                 val labels = (0 until ns).map { subs!!.getJSONObject(it).let { x -> x.optString("l") + if (x.optBoolean("spoken")) " · langue parlée" else "" } }
-                val checked = BooleanArray(ns) { true }
+                // par défaut : sous-titres dans la langue de l'appli, sinon en anglais (manuels, puis auto, puis traduits)
+                val sl = (0 until ns).map { subs!!.getJSONObject(it) }
+                fun rank(x: JSONObject, l: String) = if (x.optString("code").substringBefore('-').lowercase() != l) 99
+                    else if (x.optBoolean("tr")) 2 else if (x.optBoolean("auto")) 1 else 0
+                val best = prefLangs().firstNotNullOfOrNull { l -> sl.indices.filter { rank(sl[it], l) < 99 }.minByOrNull { rank(sl[it], l) } }
+                val checked = BooleanArray(ns) { it == best }
                 android.app.AlertDialog.Builder(this@PlayerActivity).setTitle("Sous-titres à télécharger")
                     .setMultiChoiceItems(labels.toTypedArray(), checked) { _, w, c -> checked[w] = c }
                     .setPositiveButton("Télécharger") { _, _ -> go(audio, (0 until ns).filter { checked[it] }.map { subs!!.getJSONObject(it).optString("k") }) }
@@ -276,8 +284,10 @@ class PlayerActivity : Activity() {
             }
             if (na <= 1) return@launch pickSubs(null)
             val labels = (0 until na).map { audios!!.getJSONObject(it).optString("l") }
+            val al = (0 until na).map { audios!!.getJSONObject(it).optString("lang") }
+            val def = prefLangs().firstNotNullOfOrNull { l -> al.indexOf(l).takeIf { it >= 0 } } ?: 0
             android.app.AlertDialog.Builder(this@PlayerActivity).setTitle("Voix à télécharger")
-                .setSingleChoiceItems(labels.toTypedArray(), 0) { d, w -> d.dismiss(); pickSubs(audios!!.getJSONObject(w).optString("k")) }
+                .setSingleChoiceItems(labels.toTypedArray(), def) { d, w -> d.dismiss(); pickSubs(audios!!.getJSONObject(w).optString("k")) }
                 .setNegativeButton("Annuler", null).show()
         }
     }

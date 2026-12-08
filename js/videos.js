@@ -385,9 +385,14 @@ function dlRefreshBtns(y) {
 }
 
 /* ---------- choix de la voix et des sous-titres avant le téléchargement ---------- */
+/** Langue de l'appli puis anglais : choix par défaut de la voix et des sous-titres. */
+const prefLangs = () => { const l = ctx && ctx.getLang && ctx.getLang() === "en" ? "en" : "fr"; return l === "en" ? ["en"] : [l, "en"]; };
+const lg = c => String(c || "").split("-")[0].toLowerCase();
+function setNativeLang() { try { if (window.AndroidVideo && window.AndroidVideo.setLang) window.AndroidVideo.setLang(prefLangs()[0]); } catch { /* */ } }
 const dlAsking = new Map();   // id YouTube -> vidéo en attente des choix
 function dlAsk(v) {
   if (dlAsking.has(v.y)) return;
+  setNativeLang();
   dlAsking.set(v.y, v);
   ctx.toast(t("dlAnalyse"), "ok");
   try { window.AndroidVideo.dlOptions(v.y); } catch { dlAsking.delete(v.y); }
@@ -407,13 +412,18 @@ function dlOptDone(y, json) {
   if (!o || !o.ok) { ctx.toast(`${t("dlFail")}${o && o.m ? " : " + o.m : ""}`, "err"); return; }
   const au = o.audios || [], su = o.subs || [];
   if (au.length <= 1 && su.length <= 1) return dlGo(v, "", null);
+  const P = prefLangs();
+  const aDef = (P.map(l => au.findIndex(a => lg(a.lang) === l)).find(i => i >= 0)) ?? 0;
+  const rank = (x, l) => (lg(x.code) !== l ? 99 : x.tr ? 2 : x.auto ? 1 : 0);
+  let sDef = -1;
+  for (const l of P) { let b = -1; su.forEach((x, i) => { if (rank(x, l) < 99 && (b < 0 || rank(x, l) < rank(su[b], l))) b = i; }); if (b >= 0) { sDef = b; break; } }
   const d = document.createElement("dialog");
   d.className = "vd-dlg";
   d.innerHTML = `<form method="dialog" class="vd-dlgf">
     <h3>⬇ ${esc(t("dlChoose"))}</h3><p class="muted small">${esc(v.t || o.t || "")}</p>
-    ${au.length > 1 ? `<fieldset><legend class="mono small">${esc(t("dlVoice"))}</legend>${au.map((a, i) => `<label class="sv-chk"><input type="radio" name="a" value="${esc(a.k)}"${i === 0 ? " checked" : ""}> ${esc(a.l)}</label>`).join("")}</fieldset>` : ""}
+    ${au.length > 1 ? `<fieldset><legend class="mono small">${esc(t("dlVoice"))}</legend>${au.map((a, i) => `<label class="sv-chk"><input type="radio" name="a" value="${esc(a.k)}"${i === aDef ? " checked" : ""}> ${esc(a.l)}</label>`).join("")}</fieldset>` : ""}
     ${su.length ? `<fieldset><legend class="mono small">${esc(t("dlSubs"))} <button type="button" class="btn btn-ghost btn-xs" data-all="1">${esc(t("dlAll"))}</button> <button type="button" class="btn btn-ghost btn-xs" data-all="0">${esc(t("dlNone"))}</button></legend>
-      <div class="vd-dlgsubs">${su.map(x => `<label class="sv-chk"><input type="checkbox" name="s" value="${esc(x.k)}" checked> ${esc(x.l)}${x.spoken ? ` <span class="muted small">· ${esc(t("dlSpoken"))}</span>` : ""}</label>`).join("")}</div></fieldset>` : ""}
+      <div class="vd-dlgsubs">${su.map((x, i) => `<label class="sv-chk"><input type="checkbox" name="s" value="${esc(x.k)}"${i === sDef ? " checked" : ""}> ${esc(x.l)}${x.spoken ? ` <span class="muted small">· ${esc(t("dlSpoken"))}</span>` : ""}</label>`).join("")}</div></fieldset>` : ""}
     <div class="vd-form-acts"><button class="btn btn-primary btn-sm" value="ok">${esc(t("dlGo"))}</button><button class="btn btn-ghost btn-sm" value="no">${esc(t("cancel"))}</button></div>
   </form>`;
   document.body.appendChild(d);
@@ -631,7 +641,9 @@ function plDlAll(v) {
   const todo = (v.it || []).filter(x => dlState(x.y).s !== "done" && dlState(x.y).s !== "dl" && dlState(x.y).s !== "queued");
   if (!todo.length) return ctx.toast(t("plDlNone"), "ok");
   if (!confirm(t("plDlQ").replace("{n}", todo.length))) return;
-  for (const x of todo) { try { window.AndroidVideo.dlStart(x.y, x.t || ""); } catch { /* */ } }
+  // voix dans la langue de l'appli (sinon anglais, sinon d'origine), tous les sous-titres
+  setNativeLang();
+  for (const x of todo) { try { if (window.AndroidVideo.dlStart2) window.AndroidVideo.dlStart2(x.y, x.t || "", "lang:" + prefLangs().join(","), null); else window.AndroidVideo.dlStart(x.y, x.t || ""); } catch { /* */ } }
   ctx.toast(t("dlStarted"), "ok");
   plOpen.add(v.i);
   setTimeout(() => { refresh(); dlWatch(); }, 400);
@@ -715,6 +727,7 @@ export function initVideos(c) {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && canDl() && document.querySelector("[data-vd-dl]")) refresh(); });
   window.__vdPl = plDone;
   window.__vdDlOpt = dlOptDone;
+  setNativeLang();
   document.addEventListener("input", e => {
     const u = e.target; if (!u || u.name !== "u" || !u.form || !u.form.dataset.vdForm) return;
     const p = parseLink(u.value), k = u.form.querySelector(".vd-kind"), st = u.form.querySelector(".vd-start");

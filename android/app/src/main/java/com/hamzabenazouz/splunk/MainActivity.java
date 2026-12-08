@@ -1135,6 +1135,10 @@ public class MainActivity extends Activity {
             askNotifications();
             VideoDownloadService.Companion.start(MainActivity.this, id, title == null ? "" : title, audio, subs);
         }
+        /** Langue de l'appli (fr/en) : voix et sous-titres proposés par défaut au téléchargement depuis le lecteur. */
+        @JavascriptInterface public void setLang(String l) {
+            if (l != null && l.matches("[a-z]{2}")) getSharedPreferences("mycertif_player", MODE_PRIVATE).edit().putString("lang", l).apply();
+        }
         @JavascriptInterface public void dlCancel(String id) { VideoDownloadService.Companion.cancel(MainActivity.this, id); }
         @JavascriptInterface public void dlDelete(String id) { OfflineVideos.INSTANCE.delete(MainActivity.this, id); }
         @JavascriptInterface public String dlState(String id) { return OfflineVideos.INSTANCE.state(MainActivity.this, id); }
