@@ -1114,6 +1114,27 @@ public class MainActivity extends Activity {
             askNotifications();
             VideoDownloadService.Companion.start(MainActivity.this, id, title == null ? "" : title);
         }
+        /** Voix et sous-titres proposés pour le téléchargement (en arrière-plan) : réponse dans window.__vdDlOpt(id, json). */
+        @JavascriptInterface public void dlOptions(final String id) {
+            if (!VideoActivity.validId(id)) return;
+            new Thread(new Runnable() { @Override public void run() {
+                String out;
+                try { PlayerActivity.Companion.initEngine(getApplicationContext()); out = VideoDownloadService.Companion.options(id); }
+                catch (Throwable e) {
+                    String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    try { out = new org.json.JSONObject().put("ok", false).put("m", m.length() > 200 ? m.substring(0, 200) : m).toString(); }
+                    catch (Exception x) { out = "{\"ok\":false}"; }
+                }
+                final String js = "window.__vdDlOpt&&window.__vdDlOpt(" + org.json.JSONObject.quote(id) + "," + org.json.JSONObject.quote(out) + ")";
+                runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript(js, null); } });
+            } }, "dl-options").start();
+        }
+        /** Téléchargement avec la voix (clé de piste audio, "" = originale) et les sous-titres choisis (JSON des clés, null = tous). */
+        @JavascriptInterface public void dlStart2(String id, String title, String audio, String subs) {
+            if (!VideoActivity.validId(id)) return;
+            askNotifications();
+            VideoDownloadService.Companion.start(MainActivity.this, id, title == null ? "" : title, audio, subs);
+        }
         @JavascriptInterface public void dlCancel(String id) { VideoDownloadService.Companion.cancel(MainActivity.this, id); }
         @JavascriptInterface public void dlDelete(String id) { OfflineVideos.INSTANCE.delete(MainActivity.this, id); }
         @JavascriptInterface public String dlState(String id) { return OfflineVideos.INSTANCE.state(MainActivity.this, id); }
