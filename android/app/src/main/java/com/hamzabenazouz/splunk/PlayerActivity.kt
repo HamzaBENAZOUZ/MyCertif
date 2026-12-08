@@ -59,6 +59,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
@@ -192,7 +194,7 @@ class PlayerActivity : Activity() {
                     }
                 } else if (!cueSeen) {
                     silentMs += 2000
-                    if (silentMs >= 40_000) {
+                    if (silentMs >= 20_000) {
                         silentMs = 0
                         triedText.add(textKey(g))
                         pickAuto(p, g.mediaTrackGroup.getFormat(0).language ?: want,
@@ -434,8 +436,28 @@ class PlayerActivity : Activity() {
                 return@launch fallback("extraction : " + (e.message ?: e.javaClass.simpleName))
             }
             if (title.isEmpty()) title = streams.title
-            try { play(streams) } catch (e: Throwable) { fallback("lecture : " + (e.message ?: e.javaClass.simpleName)) }
+            // sous-titres téléchargés et vérifiés d'abord : une piste vide (réponse YouTube sans texte) n'est pas proposée
+            status.text = (if (queue.size > 1) "${qi + 1}/${queue.size} · " else "") + "Sous-titres…"
+            val local = try { withContext(Dispatchers.IO) { prefetchSubs(streams.subtitles) } } catch (e: Throwable) { null }
+            if (local != null && local.isEmpty() && streams.subtitles.isNotEmpty())
+                Toast.makeText(this@PlayerActivity, "YouTube n'a renvoyé aucun sous-titre lisible pour cette vidéo.", Toast.LENGTH_LONG).show()
+            try { play(if (local == null) streams else streams.copy(subtitles = local)) } catch (e: Throwable) { fallback("lecture : " + (e.message ?: e.javaClass.simpleName)) }
         }
+    }
+
+    /** Chaque piste récupérée en parallèle (10 s max) et gardée dans le cache de l'appli ; renvoie les pistes lisibles (adresse file://). */
+    private suspend fun prefetchSubs(list: List<Subtitle>): List<Subtitle> = kotlinx.coroutines.coroutineScope {
+        val dir = File(cacheDir, "subs/$id").apply { deleteRecursively(); mkdirs() }
+        list.filter { !it.url.isNullOrEmpty() }.mapIndexed { n, sub ->
+            async(Dispatchers.IO) {
+                kotlinx.coroutines.withTimeoutOrNull(10_000) {
+                    val got = SubFetch.text(sub.url!!, sub.mimeType) ?: return@withTimeoutOrNull null
+                    val f = File(dir, "s$n." + if (got.second.contains("vtt")) "vtt" else "ttml")
+                    f.writeText(got.first)
+                    sub.copy(url = Uri.fromFile(f).toString(), mimeType = got.second)
+                }
+            }
+        }.awaitAll().filterNotNull()
     }
 
     private fun newPlayer(): ExoPlayer {

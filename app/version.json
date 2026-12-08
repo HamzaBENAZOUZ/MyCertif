@@ -3,7 +3,7 @@
   "versionName": "3.72",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos hors ligne : les sous-titres de la langue parlée de la vidéo sont téléchargés en premier (vérifiés, nouvel essai si YouTube renvoie un fichier vide, traduction automatique si besoin) et s'affichent par défaut à la lecture hors ligne.",
-    "en": "Offline videos: subtitles in the video's spoken language are downloaded first (checked, retried if YouTube returns an empty file, auto-translated if needed) and shown by default during offline playback."
+    "fr": "Sous-titres fiables : le lecteur intégré télécharge et vérifie chaque piste avant la lecture (une piste vide n'est plus proposée) et bascule plus vite sur une autre si rien ne s'affiche. Hors ligne : tous les sous-titres disponibles sont téléchargés, ceux de la langue parlée de la vidéo en premier, et s'affichent par défaut.",
+    "en": "Reliable subtitles: the built-in player downloads and checks each track before playback (empty tracks are no longer offered) and switches faster if nothing shows. Offline: every available subtitle is downloaded, the video's spoken language first, and shown by default."
   }
 }
