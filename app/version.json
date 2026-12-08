@@ -1,9 +1,9 @@
 {
-  "versionCode": 95,
-  "versionName": "3.74",
+  "versionCode": 96,
+  "versionName": "3.75",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Playlists en grand : la playlist occupe toute la largeur, avec la liste des vidéos à côté (miniatures, durées, titres complets, vidéo en cours mise en avant, hors ligne vidéo par vidéo), la progression et la durée totale.",
-    "en": "Bigger playlists: the playlist uses the full width, with the video list beside it (thumbnails, durations, full titles, current video highlighted, per-video offline), progress and total duration."
+    "fr": "Téléchargement hors ligne : la voix et les sous-titres sont choisis par défaut dans la langue de l'appli (français si l'appli est en français), sinon en anglais. « Tout hors ligne » d'une playlist prend aussi la voix dans la langue de l'appli.",
+    "en": "Offline download: voice and subtitles default to the app language (French when the app is in French), else English. A playlist's « All offline » also takes the voice in the app language."
   }
 }
