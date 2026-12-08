@@ -1,4 +1,4 @@
-import { VIDEO_APPS, videoApp, setVideoApp, canPickApp, appInstalled, detectedApps, videoTap, setVideoTap, lastOpen, canNative } from "./videos.js";
+import { VIDEO_APPS, videoApp, setVideoApp, canPickApp, appInstalled, detectedApps, videoTap, setVideoTap, lastOpen, canNative, ghSettingsHtml, ghSettingsBind } from "./videos.js";
 // Onglet « Paramètres » : voix (téléphone ou voix naturelle téléchargée), lecture à voix haute, mode express,
 // affichage et application. Les réglages de lecture sont ceux de l'onglet Books (mêmes préférences).
 // Voix naturelles : pont AndroidVoice de l'appli (NeuralVoice.java), fichiers sur la branche « voix » du dépôt.
@@ -192,6 +192,7 @@ export function renderSettings(ctx) {
             : !canPickApp() ? (fr() ? "Mets l'appli à jour (3.62 ou plus) pour ouvrir directement l'appli choisie." : "Update the app (3.62 or later) to open the chosen app directly.")
             : (lt ? (fr() ? "LibreTube est installé sur cet appareil. " : "LibreTube is installed on this device. ") : (fr() ? "LibreTube n'est pas détecté sur cet appareil. " : "LibreTube is not detected on this device. "))
               + (fr() ? "Si l'appli choisie n'est pas installée, Android propose les applis possibles. Réglage propre à cet appareil." : "If the chosen app is not installed, Android lists the possible apps. Setting kept on this device."))}</p>`; })()}
+        ${ghSettingsHtml()}
       </section>
 
       <section class="panel set-sec">
@@ -221,6 +222,7 @@ export function renderSettings(ctx) {
     app.querySelectorAll("[data-vtap]").forEach(bt => (bt.onclick = () => { setVideoTap(bt.dataset.vtap); paint(); }));
     app.querySelectorAll("[data-vpk]").forEach(bt => (bt.onclick = () => { setVideoApp(bt.dataset.vpk); paint(); }));
     const vpk = app.querySelector("#set-vapp-pk");
+    ghSettingsBind(app);
     if (vpk) vpk.onchange = () => { const v = vpk.value.trim(); if (/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v)) { setVideoApp(v); ctx.toast(fr() ? "Appli vidéo enregistrée." : "Video app saved.", "ok"); } else if (v) ctx.toast(fr() ? "Identifiant non valide (ex. com.github.libretube)." : "Invalid id (e.g. com.github.libretube).", "err"); };
     if (ctx.offline) {
       ctx.offline.info().then(x => { const el = app.querySelector("#set-off-st"); if (el) el.textContent = x; }).catch(() => {});

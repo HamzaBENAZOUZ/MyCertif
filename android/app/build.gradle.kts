@@ -60,6 +60,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.9.2")
     implementation("androidx.media3:media3-exoplayer-dash:1.9.2")
     implementation("androidx.media3:media3-ui:1.9.2")
+    implementation("androidx.media3:media3-datasource-okhttp:1.9.2")
     implementation("com.github.libre-tube:NewPipeExtractor:894ae97")
     implementation("com.google.protobuf:protobuf-javalite:4.33.5")
     implementation("com.google.protobuf:protobuf-kotlin-lite:4.33.5")

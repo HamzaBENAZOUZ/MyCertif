@@ -338,6 +338,36 @@ class PlayerActivity : Activity() {
         startPlayback(p)
     }
 
+    /** Copie sauvegardée sur GitHub : mêmes fichiers que hors ligne, lus par l'API (jeton) avec OkHttp. */
+    private fun playGitHub(m: JSONObject, urls: Map<String, String>) {
+        if (title.isEmpty()) title = m.optString("title")
+        val ds: DataSource.Factory = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(GhBackup.http)
+            .setDefaultRequestProperties(mapOf("Accept" to "application/octet-stream"))
+        val p = newPlayer()
+        val sources = mutableListOf<MediaSource>()
+        for (k in listOf("video", "audio")) {
+            val u = urls[m.optString(k)] ?: continue
+            sources += ProgressiveMediaSource.Factory(ds).createMediaSource(MediaItem.fromUri(u))
+        }
+        if (sources.isEmpty()) throw IllegalStateException("fichiers absents de la sauvegarde")
+        val subs = m.optJSONArray("subs")
+        val codes = mutableListOf<String>()
+        for (i in 0 until (subs?.length() ?: 0)) {
+            val x = subs!!.getJSONObject(i)
+            val u = urls[x.optString("f")] ?: continue
+            codes += x.optString("code").substringBefore('-').lowercase()
+            sources += subtitleSource(ds, u.toUri(), Subtitle(u, x.optString("mime"), x.optString("name"), x.optString("code"), x.optBoolean("auto")))
+        }
+        p.setMediaSource(if (sources.size == 1) sources[0] else MergingMediaSource(*sources.toTypedArray()))
+        val pref = subPref().substringBefore('-').lowercase()
+        val spoken = m.optString("spoken").substringBefore('-').lowercase()
+        val want = if (pref.isNotEmpty() && pref in codes) pref else spoken.takeIf { it in codes } ?: codes.firstOrNull()
+        if (want != null) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(want).build()
+        Toast.makeText(this, "Lecture depuis ta sauvegarde GitHub.", Toast.LENGTH_SHORT).show()
+        startPlayback(p)
+    }
+
     // ------------------------------------------------------------------ style des sous-titres (réglages gardés)
     private val prefs by lazy { getSharedPreferences("mycertif_player", MODE_PRIVATE) }
     private val positions = arrayOf("En bas" to "bottom", "Un peu plus haut" to "mid", "En haut" to "top", "Comme sur YouTube" to "orig")
@@ -469,6 +499,14 @@ class PlayerActivity : Activity() {
             try { playOffline(m); return } catch (e: Throwable) { android.util.Log.w("MyCertifPlayer", "offline: $e"); offline = false; player?.release(); player = null }
         }
         scope.launch {
+            // sauvegarde GitHub (dépôt privé) : lue directement, sans passer par YouTube
+            if (GhBackup.configured(this@PlayerActivity)) {
+                val gh = try { withContext(Dispatchers.IO) { GhBackup.remote(this@PlayerActivity, id) } } catch (e: Throwable) { android.util.Log.w("MyCertifPlayer", "github: $e"); null }
+                if (gh != null) {
+                    try { playGitHub(gh.first, gh.second); return@launch }
+                    catch (e: Throwable) { android.util.Log.w("MyCertifPlayer", "github play: $e"); player?.release(); player = null }
+                }
+            }
             val streams = try {
                 withContext(Dispatchers.IO) { fetch(id) }
             } catch (e: Throwable) {

@@ -1,0 +1,108 @@
+# MyCertif workflow v1 — installé par l'appli MyCertif (Paramètres > Vidéos > Sauvegarde GitHub).
+# Télécharge une vidéo YouTube (720p max, voix et sous-titres choisis) directement sur GitHub et l'enregistre
+# dans une Release « v-<id> » de ce dépôt privé, dans le format lu par le lecteur intégré de MyCertif.
+# Usage personnel uniquement : garder ce dépôt privé.
+name: MyCertif video
+run-name: video ${{ inputs.id }}
+on:
+  workflow_dispatch:
+    inputs:
+      id: { description: "Identifiant YouTube", required: true }
+      title: { description: "Titre", required: false, default: "" }
+      langs: { description: "Langues préférées (voix et sous-titres), ex. fr,en", required: false, default: "fr,en" }
+permissions:
+  contents: write
+concurrency:
+  group: video-${{ inputs.id }}
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      VID: ${{ inputs.id }}
+      VTITLE: ${{ inputs.title }}
+      LANGS: ${{ inputs.langs }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Outils
+        run: |
+          [[ "$VID" =~ ^[A-Za-z0-9_-]{11}$ ]] || { echo "identifiant invalide"; exit 1; }
+          python3 -m pip install -q -U "yt-dlp[default]"
+          sudo apt-get install -y -q ffmpeg >/dev/null
+      - name: Téléchargement
+        run: |
+          mkdir -p out && cd out
+          URL="https://www.youtube.com/watch?v=$VID"
+          yt-dlp --no-playlist -J "$URL" > info.json
+          python3 - <<'PY'
+          import json, os
+          info = json.load(open("info.json"))
+          prefs = [l.strip().lower() for l in os.environ.get("LANGS", "fr,en").split(",") if l.strip()]
+          orig = (info.get("language") or "").split("-")[0].lower()
+          fmts = info.get("formats") or []
+          def lang(f): return (f.get("language") or "").split("-")[0].lower()
+          auds = [f for f in fmts if f.get("vcodec") == "none" and f.get("acodec") not in (None, "none") and f.get("protocol", "").startswith("http")]
+          pick = None
+          for l in prefs:
+              c = [f for f in auds if lang(f) == l or (not f.get("language") and l == orig)]
+              if c: pick = c; break
+          if not pick:
+              pick = [f for f in auds if "original" in (f.get("format_note") or "").lower() or not f.get("language")] or auds
+          pick.sort(key=lambda f: (f.get("ext") == "m4a", f.get("abr") or 0), reverse=True)
+          a = pick[0] if pick else None
+          spoken = (lang(a) if a and a.get("language") else orig) or orig
+          vids = [f for f in fmts if f.get("acodec") == "none" and f.get("vcodec") not in (None, "none") and (f.get("height") or 0) <= 720 and f.get("protocol", "").startswith("http")]
+          vids.sort(key=lambda f: (f.get("height") or 0, f.get("ext") == "mp4" and str(f.get("vcodec", "")).startswith("avc"), f.get("tbr") or 0), reverse=True)
+          v = vids[0] if vids else None
+          man = info.get("subtitles") or {}
+          auto = info.get("automatic_captions") or {}
+          want = []
+          for k in man:
+              if k != "live_chat": want.append((k, False))
+          for l in dict.fromkeys(prefs + [orig, spoken]):
+              if not l: continue
+              if any(k.split("-")[0].lower() == l for k, _ in want): continue
+              for k in (f"{l}-orig", l):
+                  if k in auto: want.append((k, True)); break
+          open("plan.json", "w").write(json.dumps({"v": v and v["format_id"], "a": a and a["format_id"], "spoken": spoken,
+              "subs": want, "title": info.get("title") or "", "duration": info.get("duration") or 0, "height": v and v.get("height") or 0}))
+          PY
+          V=$(python3 -c 'import json;print(json.load(open("plan.json"))["v"] or "")')
+          A=$(python3 -c 'import json;print(json.load(open("plan.json"))["a"] or "")')
+          [ -n "$V" ] && [ -n "$A" ] || { echo "aucune piste vidéo ou audio"; exit 1; }
+          yt-dlp --no-playlist -f "$V" -o "video.%(ext)s" "$URL"
+          yt-dlp --no-playlist -f "$A" -o "audio.%(ext)s" "$URL"
+          SL=$(python3 -c 'import json;print(",".join(k for k,_ in json.load(open("plan.json"))["subs"]))')
+          if [ -n "$SL" ]; then yt-dlp --no-playlist --skip-download --write-subs --write-auto-subs --sub-langs "$SL" --sub-format vtt -o "sub" "$URL" || true; fi
+          curl -sfL "https://i.ytimg.com/vi/$VID/hqdefault.jpg" -o thumb.jpg || true
+          python3 - <<'PY'
+          import json, os, glob, time
+          p = json.load(open("plan.json"))
+          vf = sorted(glob.glob("video.*"))[0]; af = sorted(glob.glob("audio.*"))[0]
+          mime = lambda f, k: {"mp4": "video/mp4", "webm": f"{k}/webm", "m4a": "audio/mp4"}.get(f.rsplit(".", 1)[-1], "application/octet-stream")
+          subs = []
+          for n, (k, is_auto) in enumerate(p["subs"]):
+              src = f"sub.{k}.vtt"
+              if not os.path.isfile(src) or os.path.getsize(src) < 60: continue
+              dst = f"sub_{n}.vtt"; os.rename(src, dst)
+              code = k.replace("-orig", "")
+              subs.append({"f": dst, "code": code, "name": code + (" (auto)" if is_auto else ""), "auto": is_auto, "mime": "text/vtt",
+                           "spoken": code.split("-")[0].lower() == p["spoken"]})
+          meta = {"id": os.environ["VID"], "title": os.environ.get("VTITLE") or p["title"], "duration": p["duration"],
+                  "video": vf, "vmime": mime(vf, "video"), "height": p["height"], "audio": af, "amime": mime(af, "audio"),
+                  "subs": subs, "spoken": p["spoken"], "at": int(time.time() * 1000), "src": "github"}
+          json.dump(meta, open("meta.json", "w"), ensure_ascii=False)
+          PY
+          rm -f info.json plan.json sub.*
+          ls -la
+      - name: Release
+        run: |
+          cd out
+          TAG="v-$VID"
+          T=$(python3 -c 'import json;print(json.load(open("meta.json"))["title"][:120])')
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$T" --notes "https://www.youtube.com/watch?v=$VID — sauvegarde MyCertif (usage personnel)"
+          fi
+          # meta.json en dernier : sa présence veut dire « sauvegarde complète »
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber $(ls | grep -v '^meta.json$')
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber meta.json

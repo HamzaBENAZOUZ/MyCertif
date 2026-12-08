@@ -44,7 +44,7 @@ class VideoDownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val queue = Channel<Req>(Channel.UNLIMITED)
     /** Une demande : vidéo, voix choisie (null = originale), sous-titres choisis (null = tous). */
-    class Req(val id: String, val title: String, val audio: String?, val subs: Set<String>?)
+    class Req(val id: String, val title: String, val audio: String?, val subs: Set<String>?, val up: Boolean = false)
     private var pending = 0
     private lateinit var nm: NotificationManager
     private var lastNotif = 0L
@@ -65,7 +65,10 @@ class VideoDownloadService : Service() {
         scope.launch {
             for (r in queue) {
                 val id = r.id
-                try { download(id, r.title, r.audio, r.subs) } catch (e: Throwable) {
+                try {
+                    if (!r.up || !OfflineVideos.isDone(this@VideoDownloadService, id)) download(id, r.title, r.audio, r.subs)
+                    if (r.up) upload(id, r.title)
+                } catch (e: Throwable) {
                     Log.w(TAG, "download $id", e)
                     OfflineVideos.jobs[id]?.let { it.status = "err"; it.msg = e.message ?: e.javaClass.simpleName }
                 }
@@ -78,6 +81,12 @@ class VideoDownloadService : Service() {
         val id = i?.getStringExtra("id").orEmpty()
         when (i?.action) {
             A_CANCEL -> OfflineVideos.jobs[id]?.cancelled = true
+            A_UP -> if (VideoActivity.validId(id) && GhBackup.jobs[id]?.status.let { it != "queued" && it != "up" }) {
+                GhBackup.jobs[id] = GhBackup.Job()
+                if (!OfflineVideos.isDone(this, id) && OfflineVideos.jobs[id] == null) OfflineVideos.jobs[id] = OfflineVideos.Job()
+                synchronized(this) { pending++ }
+                queue.trySend(Req(id, i.getStringExtra("title").orEmpty(), i.getStringExtra("audio")?.ifEmpty { null }, null, true))
+            }
             else -> if (VideoActivity.validId(id) && !OfflineVideos.isDone(this, id)) {
                 val j = OfflineVideos.jobs[id]
                 if (j == null || j.status == "err") {
@@ -201,6 +210,28 @@ class VideoDownloadService : Service() {
             if (job.cancelled) { OfflineVideos.jobs.remove(id); return }
             job.status = "err"; job.msg = e.message ?: e.javaClass.simpleName
             done(title, false, job.msg)
+        }
+    }
+
+    // ------------------------------------------------------------------ sauvegarde GitHub (dépôt privé)
+    private fun upload(id: String, title0: String) {
+        val job = GhBackup.jobs[id] ?: GhBackup.Job().also { GhBackup.jobs[id] = it }
+        val title = OfflineVideos.meta(this, id)?.optString("title")?.ifEmpty { null } ?: title0
+        try {
+            if (!OfflineVideos.isDone(this, id)) throw IOException(OfflineVideos.jobs[id]?.msg?.ifEmpty { null } ?: "téléchargement impossible")
+            job.status = "up"; job.pct = 0
+            GhBackup.upload(this, id) { step, pct ->
+                job.pct = pct.coerceIn(0, 99)
+                val now = System.currentTimeMillis()
+                if (now - lastNotif > 700) { lastNotif = now; nm.notify(NOTIF, notif("☁ " + title.ifEmpty { "Vidéo" }, "GitHub · $step · ${job.pct} %", job.pct)) }
+            }
+            GhBackup.jobs.remove(id)
+            nm.notify(NOTIF + 1, Notification.Builder(this, CH).setSmallIcon(android.R.drawable.stat_sys_upload_done)
+                .setContentTitle("Sauvegardée sur GitHub").setContentText(title).setAutoCancel(true).build())
+        } catch (e: Throwable) {
+            Log.w(TAG, "upload $id", e)
+            job.status = "err"; job.msg = e.message ?: e.javaClass.simpleName
+            done(title, false, "GitHub : " + job.msg)
         }
     }
 
@@ -359,6 +390,14 @@ class VideoDownloadService : Service() {
         private const val CHUNK = 10L * 1024 * 1024
         const val A_START = "start"
         const val A_CANCEL = "cancel"
+        const val A_UP = "upload"
+
+        /** Envoi sur le dépôt GitHub privé (téléchargement d'abord si la vidéo n'est pas encore sur l'appareil). */
+        fun upload(ctx: Context, id: String, title: String, audio: String?) {
+            if (!VideoActivity.validId(id)) return
+            ctx.startForegroundService(Intent(ctx, VideoDownloadService::class.java).setAction(A_UP).putExtra("id", id)
+                .putExtra("title", title).putExtra("audio", audio.orEmpty()))
+        }
 
         fun start(ctx: Context, id: String, title: String) {
             if (!VideoActivity.validId(id)) return

@@ -34,7 +34,16 @@ const L = {
     fAdd: "Vidéo ou playlist", fAll: "Toutes", fNone: "Ajoute ici les vidéos et playlists YouTube de tes formations : choisis la formation à chaque ajout. Lecture dans le lecteur intégré, sous-titres et hors ligne compris.",
     fArchShow: "Afficher les vidéos des formations archivées ({n})", fArchHide: "Masquer les vidéos des formations archivées",
     dlAnalyse: "Analyse de la vidéo (voix et sous-titres)…", dlChoose: "Télécharger pour regarder hors ligne", dlVoice: "Voix", dlSubs: "Sous-titres",
-    dlAll: "Tous", dlNone: "Aucun", dlSpoken: "langue parlée", dlGo: "Télécharger", dlStartedNoSub: "Téléchargement lancé (720p max, sans sous-titres)." },
+    dlAll: "Tous", dlNone: "Aucun", dlSpoken: "langue parlée", dlGo: "Télécharger", dlStartedNoSub: "Téléchargement lancé (720p max, sans sous-titres).",
+    ghTitle: "Sauvegarde dans un dépôt GitHub privé", ghHelp: "Les vidéos hors ligne sont envoyées dans un dépôt GitHub privé à toi (une Release par vidéo) ; le lecteur intégré les lit ensuite directement depuis GitHub, sur tous tes appareils où le dépôt est réglé. Usage personnel uniquement.",
+    ghStep1: "Sur github.com : New repository, nom MyCertif-videos, Private, coche « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate : Only select repositories = MyCertif-videos, Permissions : Contents, Actions et Workflows en Read and write.", ghStep3: "Colle le dépôt et le jeton ici (gardés sur cet appareil seulement, à refaire sur la tablette).",
+    ghRepo: "Dépôt (propriétaire/nom)", ghToken: "Jeton", ghTokSet: "jeton enregistré (laisser vide pour le garder)", ghForget: "Oublier le jeton", ghForgot: "Jeton effacé.", ghTesting: "Vérification…",
+    ghTestOk: "Dépôt privé prêt.", ghTestPublic: "Attention : ce dépôt est public. Rends-le privé avant d'y envoyer des vidéos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Envoi", ghSend: "GitHub",
+    ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
+    ghAlready: "Déjà sur GitHub : le lecteur intégré la lit depuis ta sauvegarde.", plGh: "Tout sur GitHub", plGhQ: "Envoyer les {n} vidéos de la playlist sur GitHub ?",
+    ghModeL: "Envoi", ghModeSrv: "Par GitHub (sans passer par l'appareil)", ghModeDev: "Par cet appareil",
+    ghModeHelp: "« Par GitHub » : ton dépôt télécharge lui-même la vidéo (720p, voix et sous-titres dans la langue de l'appli, sinon anglais), sans utiliser ta connexion ; compte quelques minutes par vidéo (minutes GitHub Actions de ton compte). Si YouTube bloque GitHub, passe à « Par cet appareil ».",
+    ghSrv: "GitHub en cours…", ghSrvStarted: "GitHub télécharge la vidéo (quelques minutes). Elle sera lisible depuis ta sauvegarde quand ce sera fini.", ghSrvFail: "échec du téléchargement sur GitHub (YouTube a peut-être bloqué ; essaie « Par cet appareil » dans Paramètres)" },
   en: { videos: "Videos", add: "Add a video", all: "All my videos", url: "YouTube link", urlPh: "https://youtu.be/… or https://www.youtube.com/watch?v=…",
     title: "Title (optional)", titlePh: "E.g. Lesson 3 – IAM policies", start: "Start (optional)", startPh: "e.g. 1:23 or 83",
     save: "Save", cancel: "Cancel", edit: "Edit", del: "Delete", delQ: "Remove this video from here?",
@@ -57,7 +66,16 @@ const L = {
     fAdd: "Video or playlist", fAll: "All", fNone: "Add the YouTube videos and playlists of your courses here: pick the course each time. Played in the built-in player, with subtitles and offline.",
     fArchShow: "Show videos of archived courses ({n})", fArchHide: "Hide videos of archived courses",
     dlAnalyse: "Analysing the video (voices and subtitles)…", dlChoose: "Download to watch offline", dlVoice: "Voice", dlSubs: "Subtitles",
-    dlAll: "All", dlNone: "None", dlSpoken: "spoken language", dlGo: "Download", dlStartedNoSub: "Download started (720p max, no subtitles)." },
+    dlAll: "All", dlNone: "None", dlSpoken: "spoken language", dlGo: "Download", dlStartedNoSub: "Download started (720p max, no subtitles).",
+    ghTitle: "Backup in a private GitHub repository", ghHelp: "Offline videos are uploaded to a private GitHub repository of yours (one Release per video); the built-in player then plays them straight from GitHub on every device where the repository is set. Personal use only.",
+    ghStep1: "On github.com: New repository, name MyCertif-videos, Private, tick « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate: Only select repositories = MyCertif-videos, Permissions: Contents, Actions and Workflows set to Read and write.", ghStep3: "Paste the repository and token here (kept on this device only, do it again on the tablet).",
+    ghRepo: "Repository (owner/name)", ghToken: "Token", ghTokSet: "token saved (leave empty to keep it)", ghForget: "Forget the token", ghForgot: "Token deleted.", ghTesting: "Checking…",
+    ghTestOk: "Private repository ready.", ghTestPublic: "Warning: this repository is public. Make it private before uploading videos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Upload", ghSend: "GitHub",
+    ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
+    ghAlready: "Already on GitHub: the built-in player plays it from your backup.", plGh: "All to GitHub", plGhQ: "Send the {n} videos of the playlist to GitHub?",
+    ghModeL: "Upload", ghModeSrv: "Through GitHub (not via this device)", ghModeDev: "From this device",
+    ghModeHelp: "« Through GitHub »: your repository downloads the video itself (720p, voice and subtitles in the app language, else English) without using your connection; a few minutes per video (your GitHub Actions minutes). If YouTube blocks GitHub, switch to « From this device ».",
+    ghSrv: "GitHub working…", ghSrvStarted: "GitHub is downloading the video (a few minutes). It will play from your backup when done.", ghSrvFail: "download failed on GitHub (YouTube may have blocked it; try « From this device » in Settings)" },
 };
 const t = k => L[ctx && ctx.getLang && ctx.getLang() === "en" ? "en" : "fr"][k];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -223,7 +241,7 @@ function itemHtml(key, v) {
     <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>${v.s ? `<span class="mono small muted">${esc(t("from"))} ${fmtTime(v.s)}</span>` : ""}
       <div class="vd-acts">
         <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(openLabel())}</button>
-        ${canDl() ? dlBtnHtml(v.y, v.t) : ""}
+        ${canDl() ? dlBtnHtml(v.y, v.t) : ""}${ghBtnHtml(v.y, v.t)}
         <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${esc(key)}|${esc(v.i)}">↗ ${esc(t("share"))}</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${esc(key)}|${esc(v.i)}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${esc(key)}|${esc(v.i)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
@@ -250,6 +268,7 @@ function fill(slot) {
   slot.querySelectorAll(".vd-pll").forEach(ol => { const li = ol.querySelector(".vd-pli.on"); if (li && ol.scrollHeight > ol.clientHeight) ol.scrollTop = Math.max(0, li.offsetTop - ol.offsetTop - 8); });
   for (const v of items) if (v.p && !(v.it || []).length && !plTried.has(v.p)) { plTried.add(v.p); plSync(v.p, true); }
   if (slot.querySelector(".vd-dl-dl,.vd-dl-queued")) dlWatch();
+  if (slot.querySelector(".vd-gh-up,.vd-gh-queued")) ghWatch();
 }
 /** Redessine les emplacements d'une clé (ou tous), sauf ceux où une vidéo est en lecture. */
 function refresh(key) {
@@ -505,9 +524,25 @@ function del(ref) {
 }
 
 function onClick(e) {
-  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch]");
+  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh]");
   if (!b) return;
   const d = b.dataset;
+  if (d.vdGh) return ghSend(d.vdGh, d.t || "");
+  if (d.vdPlgh) {
+    const r = findV(d.vdPlgh); if (!r.v) return;
+    const todo = (r.v.it || []).filter(x => !["done", "up", "queued", "srv"].includes(ghState(x.y).s));
+    if (!todo.length) return ctx.toast(t("ghAlready"), "ok");
+    if (!confirm(t("plGhQ").replace("{n}", todo.length))) return;
+    setNativeLang();
+    if (ghMode() === "srv" && canSrv()) {
+      // par GitHub : un lancement toutes les 2 s (le dépôt traite les vidéos en parallèle)
+      todo.forEach((x, k) => { ghSrv[x.y] = { at: Date.now(), st: "wait" }; setTimeout(() => { try { window.AndroidVideo.ghServer(x.y, x.t || "", prefLangs().join(",")); } catch { /* */ } }, k * 2000); });
+      srvSave(); ctx.toast(t("ghSrvStarted"), "ok"); plOpen.add(r.v.i); refresh(); return ghPoll();
+    }
+    for (const x of todo) { try { window.AndroidVideo.ghUp(x.y, x.t || "", "lang:" + prefLangs().join(",")); } catch { /* */ } }
+    ctx.toast(t("ghStarted"), "ok"); plOpen.add(r.v.i);
+    return setTimeout(() => { refresh(); ghWatch(); dlWatch(); }, 400);
+  }
   if (d.vdFadd != null) { editing.set("pj", "new"); refresh("pj"); const u = document.querySelector('#vd-fsec form[data-vd-form="pj"] input[name=u]'); if (u) { u.focus(); u.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
   if (d.vdFf != null) { try { localStorage.setItem(FF_KEY, d.vdFf); } catch { /* */ } return refresh("pj"); }
   if (d.vdFarch != null) { showArch = !showArch; return refresh("pj"); }
@@ -537,6 +572,146 @@ function onClick(e) {
   if (d.vdOpen) return openApp(v);
   if (d.vdShare) return share(v);
   if (d.vdEdit) return openForm(k, v.i);
+}
+
+/* ---------- sauvegarde GitHub (dépôt privé de l'utilisateur, appli 3.76+) ---------- */
+// Envoi : VideoDownloadService (téléchargement d'abord si besoin) ; lecture : le lecteur intégré lit la copie GitHub en priorité.
+const GH_IDS = "mycertif-gh-ids";
+export const canGh = () => !!(window.AndroidVideo && window.AndroidVideo.ghConf);
+export function ghConf() { try { return JSON.parse(window.AndroidVideo.ghConf()) || {}; } catch { return {}; } }
+export const ghOn = () => { if (!canGh()) return false; const c = ghConf(); return !!(c.repo && c.token); };
+let ghIds = (() => { try { return new Set(JSON.parse(localStorage.getItem(GH_IDS)) || []); } catch { return new Set(); } })();
+const ghSave = () => { try { localStorage.setItem(GH_IDS, JSON.stringify([...ghIds])); } catch { /* */ } };
+// envoi « par GitHub » : le workflow du dépôt télécharge la vidéo lui-même ; suivi { id: { at, st: "wait"|"err", m, u } }
+const GH_MODE = "mycertif-gh-mode", GH_SRV = "mycertif-gh-srv";
+export const ghMode = () => { try { return localStorage.getItem(GH_MODE) === "dev" ? "dev" : "srv"; } catch { return "srv"; } };
+const canSrv = () => !!(window.AndroidVideo && window.AndroidVideo.ghServer);
+let ghSrv = (() => { try { return JSON.parse(localStorage.getItem(GH_SRV)) || {}; } catch { return {}; } })();
+const srvSave = () => { try { localStorage.setItem(GH_SRV, JSON.stringify(ghSrv)); } catch { /* */ } };
+let pollT = 0;
+function ghPoll(now = false) {
+  clearTimeout(pollT); pollT = 0;
+  for (const [y, e] of Object.entries(ghSrv)) if (Date.now() - e.at > 3 * 3600e3) delete ghSrv[y];
+  srvSave();
+  if (!Object.values(ghSrv).some(e => e.st === "wait")) return;
+  const go = () => { try { window.AndroidVideo.ghRuns(); window.AndroidVideo.ghList(); } catch { /* */ } ghPoll(); };
+  pollT = setTimeout(go, now ? 0 : 45000);
+}
+function ghRunsDone(json) {
+  let r = null; try { r = JSON.parse(json); } catch { /* */ }
+  if (!r || !r.ok) return;
+  let ch = false;
+  for (const [y, e] of Object.entries(ghSrv)) {
+    if (e.st !== "wait") continue;
+    const run = (r.runs || []).find(x => x.y === y && Date.parse(x.at) >= e.at - 120e3);
+    if (run && run.s === "completed" && run.c !== "success") { e.st = "err"; e.m = t("ghSrvFail"); e.u = run.u; ch = true; ctx.toast(`${t("ghFail")} : ${t("ghSrvFail")}`, "err"); }
+  }
+  if (ch) { srvSave(); refresh(); }
+}
+function ghState(y) {
+  const e = ghSrv[y];
+  if (e && !ghIds.has(y)) return e.st === "err" ? { s: "err", m: e.m } : { s: "srv" };
+  let st = { s: "none" }; try { st = JSON.parse(window.AndroidVideo.ghState(y)) || st; } catch { /* */ }
+  if (st.s === "none" && ghIds.has(y)) st = { s: "done" };
+  if (st.s === "done" && !ghIds.has(y)) { ghIds.add(y); ghSave(); }
+  return st;
+}
+function ghLabel(st, c) {
+  if (st.s === "srv") return c ? "☁⏳" : `☁ ${t("ghSrv")}`;
+  if (c) return st.s === "done" ? "☁✓" : st.s === "up" ? `☁${st.p || 0}%` : st.s === "queued" ? "☁…" : st.s === "err" ? "☁⚠" : "☁";
+  return st.s === "done" ? `☁ ✓ ${t("ghOk")}` : st.s === "up" ? `☁ ${t("ghUp")} ${st.p || 0} %` : st.s === "queued" ? `☁ ${t("dlWait")}…` : st.s === "err" ? `☁ ${t("dlErr")}` : `☁ ${t("ghSend")}`;
+}
+function ghBtnHtml(y, title = "", c = false) {
+  if (!ghOn()) return "";
+  const st = ghState(y);
+  return `<button type="button" class="btn btn-ghost btn-xs vd-gh vd-gh-${st.s}${c ? " vd-dlc" : ""}" data-vd-gh="${esc(y)}" data-t="${esc(title)}" data-st="${st.s}"${c ? ' data-c="1"' : ""} title="${esc(st.s === "err" ? `${t("ghFail")} : ${st.m || ""}` : t("ghTip"))}">${esc(ghLabel(st, c))}</button>`;
+}
+let ghTimer = 0;
+function ghWatch() {
+  if (ghTimer || !canGh()) return;
+  ghTimer = setInterval(() => {
+    let busy = false;
+    document.querySelectorAll("[data-vd-gh]").forEach(b => {
+      const prev = b.dataset.st, st = ghState(b.dataset.vdGh);
+      if (st.s === "queued" || st.s === "up") busy = true;
+      if (prev !== st.s || st.s === "up") {
+        b.textContent = ghLabel(st, b.dataset.c); b.dataset.st = st.s;
+        b.className = `btn btn-ghost btn-xs vd-gh vd-gh-${st.s}${b.dataset.c ? " vd-dlc" : ""}`;
+        if (prev === "up" && st.s === "done") ctx.toast(t("ghDone"), "ok");
+        if ((prev === "up" || prev === "queued") && st.s === "err") ctx.toast(`${t("ghFail")} : ${st.m || ""}`, "err");
+      }
+    });
+    if (!busy) { clearInterval(ghTimer); ghTimer = 0; }
+  }, 1500);
+}
+function ghSend(y, title) {
+  const st = ghState(y);
+  if (st.s === "done") return ctx.toast(t("ghAlready"), "ok");
+  if (st.s === "queued" || st.s === "up" || st.s === "srv") return;
+  setNativeLang();
+  if (ghMode() === "srv" && canSrv()) {
+    ghSrv[y] = { at: Date.now(), st: "wait" }; srvSave();
+    try { window.AndroidVideo.ghServer(y, title || "", prefLangs().join(",")); } catch { delete ghSrv[y]; srvSave(); return; }
+    ctx.toast(t("ghSrvStarted"), "ok"); refresh(); ghPoll();
+    return;
+  }
+  try { window.AndroidVideo.ghUp(y, title || "", "lang:" + prefLangs().join(",")); } catch { return; }
+  ctx.toast(t("ghStarted"), "ok");
+  setTimeout(() => { refresh(); ghWatch(); }, 400);
+}
+function ghListDone(json) {
+  let r = null; try { r = JSON.parse(json); } catch { /* */ }
+  if (!r || !r.ok) return;
+  ghIds = new Set(r.ids || []); ghSave();
+  let n = 0;
+  for (const y of Object.keys(ghSrv)) if (ghIds.has(y)) { delete ghSrv[y]; n++; }
+  if (n) { srvSave(); ctx.toast(t("ghDone"), "ok"); }
+  refresh();
+}
+function ghSrvDone(y, json) {
+  let r = null; try { r = JSON.parse(json); } catch { /* */ }
+  if (r && r.ok) return;
+  ghSrv[y] = { at: Date.now(), st: "err", m: (r && r.m) || "" }; srvSave();
+  ctx.toast(`${t("ghFail")} : ${(r && r.m) || ""}`, "err"); refresh();
+}
+/** Réglages > Vidéos : dépôt privé et jeton (gardés sur cet appareil seulement). */
+export function ghSettingsHtml() {
+  if (!canGh()) return "";
+  const c = ghConf(), fr = !(ctx && ctx.getLang && ctx.getLang() === "en");
+  return `<div class="vd-ghset"><h4 class="mono">☁ ${esc(t("ghTitle"))}</h4>
+    <p class="muted small">${esc(t("ghHelp"))}</p>
+    <ol class="muted small vd-ghsteps"><li>${esc(t("ghStep1"))}</li><li>${esc(t("ghStep2"))}</li><li>${esc(t("ghStep3"))}</li></ol>
+    <div class="set-row"><span>${esc(t("ghRepo"))}</span><input type="text" id="vd-gh-repo" class="vd-q" style="max-width:300px" placeholder="HamzaBENAZOUZ/MyCertif-videos" value="${esc(c.repo || "")}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="set-row"><span>${esc(t("ghToken"))}</span><input type="password" id="vd-gh-tok" class="vd-q" style="max-width:300px" placeholder="${esc(c.token ? t("ghTokSet") : "github_pat_…")}" autocomplete="off"></div>
+    ${canSrv() ? `<div class="set-row"><span>${esc(t("ghModeL"))}</span><div class="seg" role="group">
+      <button type="button" class="seg-btn" data-ghmode="srv" aria-pressed="${ghMode() === "srv"}">${esc(t("ghModeSrv"))}</button>
+      <button type="button" class="seg-btn" data-ghmode="dev" aria-pressed="${ghMode() === "dev"}">${esc(t("ghModeDev"))}</button></div></div>
+      <p class="muted small">${esc(t("ghModeHelp"))}</p>` : ""}
+    <div class="vd-form-acts"><button type="button" class="btn btn-primary btn-sm" id="vd-gh-save">${esc(t("save"))}</button>
+      ${c.token ? `<button type="button" class="btn btn-ghost btn-sm" id="vd-gh-forget">${esc(t("ghForget"))}</button>` : ""}
+      <span class="mono small muted" id="vd-gh-st">${c.repo && c.token ? esc(fr ? "Configuré" : "Configured") : ""}</span></div></div>`;
+}
+export function ghSettingsBind(root) {
+  const sv = root.querySelector("#vd-gh-save"); if (!sv) return;
+  const st = root.querySelector("#vd-gh-st");
+  window.__vdGhTest = json => {
+    let r = null; try { r = JSON.parse(json); } catch { /* */ }
+    if (r && r.ok) { st.textContent = r.private ? t("ghTestOk") : t("ghTestPublic"); ctx.toast(st.textContent, r.private ? "ok" : "warn"); try { window.AndroidVideo.ghList(); } catch { /* */ } }
+    else { st.textContent = `${t("ghFail")} : ${(r && r.m) || ""}`; ctx.toast(st.textContent, "err"); }
+  };
+  sv.onclick = () => {
+    const repo = root.querySelector("#vd-gh-repo").value.trim(), tok = root.querySelector("#vd-gh-tok").value.trim();
+    try { window.AndroidVideo.ghSet(repo, tok); } catch { return; }
+    root.querySelector("#vd-gh-tok").value = "";
+    st.textContent = t("ghTesting");
+    try { window.AndroidVideo.ghTest(); } catch { /* */ }
+  };
+  root.querySelectorAll("[data-ghmode]").forEach(b => (b.onclick = () => {
+    try { localStorage.setItem(GH_MODE, b.dataset.ghmode); } catch { /* */ }
+    root.querySelectorAll("[data-ghmode]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  }));
+  const fg = root.querySelector("#vd-gh-forget");
+  if (fg) fg.onclick = () => { try { window.AndroidVideo.ghSet(ghConf().repo || "", "-"); } catch { /* */ } st.textContent = t("ghForgot"); fg.remove(); };
 }
 
 /* ---------- playlists ---------- */
@@ -601,6 +776,7 @@ function plHtml(key, v) {
           <button type="button" class="btn btn-primary btn-sm" data-vd-plplay="${ref}">▶ ${esc(last > 0 ? t("plResume").replace("{n}", `${last + 1}/${n}`) : t("plPlay"))}</button>
           ${n ? `<button type="button" class="btn btn-ghost btn-xs vd-pltog${open ? " on" : ""}" data-vd-pllist="${ref}" aria-expanded="${open}">☰ ${esc(t("plList"))}</button>` : ""}
           ${canDl() && n ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-pldl="${ref}">⬇ ${esc(t("plDl"))}</button>` : ""}
+          ${ghOn() && n ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-plgh="${ref}">☁ ${esc(t("plGh"))}</button>` : ""}
           ${canPl() ? `<button type="button" class="btn btn-ghost btn-xs${plPending.has(v.p) ? " vd-spin" : ""}" data-vd-plsync="${ref}" data-p="${esc(v.p)}" title="${esc(t("plSync"))}" aria-label="${esc(t("plSync"))}">↻</button>` : ""}
           <button type="button" class="btn btn-ghost btn-xs" data-vd-open="${ref}" title="${esc(openLabel())}" aria-label="${esc(openLabel())}">📲</button>
           <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${ref}" title="${esc(t("share"))}" aria-label="${esc(t("share"))}">↗</button>
@@ -614,7 +790,7 @@ function plHtml(key, v) {
         <span class="vd-pln mono">${k === last ? "▶" : k + 1}</span>
         <span class="vd-plth"><img src="https://i.ytimg.com/vi/${x.y}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${x.d ? `<span class="vd-pldur mono">${durTxt(x.d)}</span>` : ""}</span>
         <span class="vd-plt">${esc(x.t || x.y)}${k === last ? `<span class="mono small vd-plnow">${esc(t("plNow"))}</span>` : ""}</span></button>
-      ${canDl() ? dlBtnHtml(x.y, x.t, true) : ""}</li>`).join("")}</ol>` : ""}
+      ${canDl() ? dlBtnHtml(x.y, x.t, true) : ""}${ghBtnHtml(x.y, x.t, true)}</li>`).join("")}</ol>` : ""}
   </div>`;
 }
 /** Lecture d'une playlist : lecteur intégré qui enchaîne les vidéos (APK 3.71+), sinon comme une vidéo seule ; sur le site, lecteur YouTube. */
@@ -727,6 +903,12 @@ export function initVideos(c) {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && canDl() && document.querySelector("[data-vd-dl]")) refresh(); });
   window.__vdPl = plDone;
   window.__vdDlOpt = dlOptDone;
+  window.__vdGhList = ghListDone;
+  window.__vdGhRuns = ghRunsDone;
+  window.__vdGhSrv = ghSrvDone;
+  ghPoll(true);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Object.keys(ghSrv).length) ghPoll(true); });
+  if (ghOn()) { try { window.AndroidVideo.ghList(); } catch { /* */ } }
   setNativeLang();
   document.addEventListener("input", e => {
     const u = e.target; if (!u || u.name !== "u" || !u.form || !u.form.dataset.vdForm) return;
