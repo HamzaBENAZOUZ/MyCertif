@@ -1,9 +1,9 @@
 {
-  "versionCode": 92,
-  "versionName": "3.71",
+  "versionCode": 93,
+  "versionName": "3.72",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Onglet Projets : section « Vidéos de formation » en haut, pour tes vidéos et playlists YouTube, chacune rangée dans une formation (celles des formations archivées sont archivées aussi). Playlists lues à la suite dans le lecteur intégré, « Tout hors ligne ». Sous-titres vérifiés : s'ils n'apparaissent pas, le lecteur passe aux sous-titres générés automatiquement (et propose « Français traduit »).",
-    "en": "Projets tab: « Course videos » section at the top for your YouTube videos and playlists, each filed under a course (videos of archived courses are archived too). Playlists play one after another in the built-in player, « All offline ». Subtitles are checked: if they do not show, the player switches to auto-generated ones (and offers « Français traduit »)."
+    "fr": "Vidéos hors ligne : les sous-titres de la langue parlée de la vidéo sont téléchargés en premier (vérifiés, nouvel essai si YouTube renvoie un fichier vide, traduction automatique si besoin) et s'affichent par défaut à la lecture hors ligne.",
+    "en": "Offline videos: subtitles in the video's spoken language are downloaded first (checked, retried if YouTube returns an empty file, auto-translated if needed) and shown by default during offline playback."
   }
 }

@@ -285,6 +285,15 @@ class PlayerActivity : Activity() {
             sources += subtitleSource(files, Uri.fromFile(f), Subtitle(f.path, s.optString("mime"), s.optString("name"), s.optString("code"), s.optBoolean("auto")))
         }
         p.setMediaSource(if (sources.size == 1) sources[0] else MergingMediaSource(*sources.toTypedArray()))
+        // par défaut, sous-titres de la langue parlée de la vidéo (sauf si la langue choisie avant est disponible)
+        val codes = (0 until (subs?.length() ?: 0)).map { subs!!.getJSONObject(it).optString("code").substringBefore('-').lowercase() }
+        val pref = subPref().substringBefore('-').lowercase()
+        val spoken = m.optString("spoken").ifEmpty {
+            (0 until (subs?.length() ?: 0)).map { subs!!.getJSONObject(it) }.firstOrNull { it.optBoolean("auto") }?.optString("code").orEmpty()
+        }.substringBefore('-').lowercase()
+        val want = if (pref.isNotEmpty() && pref in codes) pref else spoken.takeIf { it in codes } ?: codes.firstOrNull()
+        if (want != null) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(want).build()
         startPlayback(p)
     }
 
