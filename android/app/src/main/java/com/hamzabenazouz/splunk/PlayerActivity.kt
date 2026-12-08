@@ -246,11 +246,40 @@ class PlayerActivity : Activity() {
                 if (android.os.Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
                     requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 13)
-                VideoDownloadService.start(this, id, title)
-                Toast.makeText(this, "Téléchargement lancé (vidéo 720p max + sous-titres).", Toast.LENGTH_SHORT).show()
+                chooseAndDownload()
             }
         }
         ticker.postDelayed({ refreshDl() }, 400)
+    }
+
+    /** Voix et sous-titres à télécharger, choisis quand la vidéo en propose plusieurs. */
+    private fun chooseAndDownload() {
+        Toast.makeText(this, "Analyse de la vidéo…", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val o = try { JSONObject(withContext(Dispatchers.IO) { VideoDownloadService.options(id) }) } catch (e: Throwable) { null }
+            if (isFinishing) return@launch
+            val audios = o?.optJSONArray("audios"); val subs = o?.optJSONArray("subs")
+            val na = audios?.length() ?: 0; val ns = subs?.length() ?: 0
+            fun go(audio: String?, keys: List<String>?) {
+                VideoDownloadService.start(this@PlayerActivity, id, title, audio, keys?.let { org.json.JSONArray(it).toString() })
+                Toast.makeText(this@PlayerActivity, "Téléchargement lancé (vidéo 720p max" + (if (keys == null || keys.isNotEmpty()) " + sous-titres)." else ")."), Toast.LENGTH_SHORT).show()
+                ticker.postDelayed({ refreshDl() }, 400)
+            }
+            fun pickSubs(audio: String?) {
+                if (ns <= 1) return go(audio, null)
+                val labels = (0 until ns).map { subs!!.getJSONObject(it).let { x -> x.optString("l") + if (x.optBoolean("spoken")) " · langue parlée" else "" } }
+                val checked = BooleanArray(ns) { true }
+                android.app.AlertDialog.Builder(this@PlayerActivity).setTitle("Sous-titres à télécharger")
+                    .setMultiChoiceItems(labels.toTypedArray(), checked) { _, w, c -> checked[w] = c }
+                    .setPositiveButton("Télécharger") { _, _ -> go(audio, (0 until ns).filter { checked[it] }.map { subs!!.getJSONObject(it).optString("k") }) }
+                    .setNegativeButton("Annuler", null).show()
+            }
+            if (na <= 1) return@launch pickSubs(null)
+            val labels = (0 until na).map { audios!!.getJSONObject(it).optString("l") }
+            android.app.AlertDialog.Builder(this@PlayerActivity).setTitle("Voix à télécharger")
+                .setSingleChoiceItems(labels.toTypedArray(), 0) { d, w -> d.dismiss(); pickSubs(audios!!.getJSONObject(w).optString("k")) }
+                .setNegativeButton("Annuler", null).show()
+        }
     }
 
     private fun refreshDl() {

@@ -32,7 +32,9 @@ const L = {
     plLoading: "Lecture de la playlist…", plOk: "Playlist à jour : {n} vidéos.", plFail: "Playlist illisible", plWait: "La liste des vidéos s'affichera après une actualisation depuis l'appli Android.",
     fTitle: "Vidéos de formation", fSub: "{v} vidéo(s) et {p} playlist(s), rangées par formation. Celles des formations archivées sont archivées avec elles.",
     fAdd: "Vidéo ou playlist", fAll: "Toutes", fNone: "Ajoute ici les vidéos et playlists YouTube de tes formations : choisis la formation à chaque ajout. Lecture dans le lecteur intégré, sous-titres et hors ligne compris.",
-    fArchShow: "Afficher les vidéos des formations archivées ({n})", fArchHide: "Masquer les vidéos des formations archivées" },
+    fArchShow: "Afficher les vidéos des formations archivées ({n})", fArchHide: "Masquer les vidéos des formations archivées",
+    dlAnalyse: "Analyse de la vidéo (voix et sous-titres)…", dlChoose: "Télécharger pour regarder hors ligne", dlVoice: "Voix", dlSubs: "Sous-titres",
+    dlAll: "Tous", dlNone: "Aucun", dlSpoken: "langue parlée", dlGo: "Télécharger", dlStartedNoSub: "Téléchargement lancé (720p max, sans sous-titres)." },
   en: { videos: "Videos", add: "Add a video", all: "All my videos", url: "YouTube link", urlPh: "https://youtu.be/… or https://www.youtube.com/watch?v=…",
     title: "Title (optional)", titlePh: "E.g. Lesson 3 – IAM policies", start: "Start (optional)", startPh: "e.g. 1:23 or 83",
     save: "Save", cancel: "Cancel", edit: "Edit", del: "Delete", delQ: "Remove this video from here?",
@@ -53,7 +55,9 @@ const L = {
     plLoading: "Reading the playlist…", plOk: "Playlist updated: {n} videos.", plFail: "Playlist unreadable", plWait: "The video list appears after a refresh from the Android app.",
     fTitle: "Course videos", fSub: "{v} video(s) and {p} playlist(s), grouped by course. Videos of archived courses are archived with them.",
     fAdd: "Video or playlist", fAll: "All", fNone: "Add the YouTube videos and playlists of your courses here: pick the course each time. Played in the built-in player, with subtitles and offline.",
-    fArchShow: "Show videos of archived courses ({n})", fArchHide: "Hide videos of archived courses" },
+    fArchShow: "Show videos of archived courses ({n})", fArchHide: "Hide videos of archived courses",
+    dlAnalyse: "Analysing the video (voices and subtitles)…", dlChoose: "Download to watch offline", dlVoice: "Voice", dlSubs: "Subtitles",
+    dlAll: "All", dlNone: "None", dlSpoken: "spoken language", dlGo: "Download", dlStartedNoSub: "Download started (720p max, no subtitles)." },
 };
 const t = k => L[ctx && ctx.getLang && ctx.getLang() === "en" ? "en" : "fr"][k];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -367,10 +371,61 @@ function dlTap(b, v) {
     if (!confirm(t("dlCancelQ"))) return;
     try { window.AndroidVideo.dlCancel(v.y); } catch { /* */ }
   } else {
+    // appli 3.73+ : choix de la voix et des sous-titres quand la vidéo en propose plusieurs
+    if (window.AndroidVideo.dlOptions) { dlAsk(v); return; }
     try { window.AndroidVideo.dlStart(v.y, v.t || ""); } catch { return; }
     ctx.toast(t("dlStarted"), "ok");
   }
-  setTimeout(() => { document.querySelectorAll(`[data-vd-dl="${v.y}"]`).forEach(x => { const s2 = dlState(v.y); x.textContent = dlLabel(s2); x.dataset.st = s2.s; x.className = `btn btn-ghost btn-xs vd-dl vd-dl-${s2.s}`; }); dlWatch(); }, 300);
+  dlRefreshBtns(v.y);
+}
+function dlRefreshBtns(y) {
+  setTimeout(() => { document.querySelectorAll(`[data-vd-dl="${y}"]`).forEach(x => { const s2 = dlState(y); x.textContent = dlLabel(s2); x.dataset.st = s2.s; x.className = `btn btn-ghost btn-xs vd-dl vd-dl-${s2.s}`; }); dlWatch(); }, 300);
+}
+
+/* ---------- choix de la voix et des sous-titres avant le téléchargement ---------- */
+const dlAsking = new Map();   // id YouTube -> vidéo en attente des choix
+function dlAsk(v) {
+  if (dlAsking.has(v.y)) return;
+  dlAsking.set(v.y, v);
+  ctx.toast(t("dlAnalyse"), "ok");
+  try { window.AndroidVideo.dlOptions(v.y); } catch { dlAsking.delete(v.y); }
+}
+function dlGo(v, audio, subs) {
+  try {
+    if (window.AndroidVideo.dlStart2) window.AndroidVideo.dlStart2(v.y, v.t || "", audio || "", subs == null ? null : JSON.stringify(subs));
+    else window.AndroidVideo.dlStart(v.y, v.t || "");
+  } catch { return; }
+  ctx.toast(subs && !subs.length ? t("dlStartedNoSub") : t("dlStarted"), "ok");
+  dlRefreshBtns(v.y);
+}
+function dlOptDone(y, json) {
+  const v = dlAsking.get(y); dlAsking.delete(y);
+  if (!v) return;
+  let o = null; try { o = JSON.parse(json); } catch { /* */ }
+  if (!o || !o.ok) { ctx.toast(`${t("dlFail")}${o && o.m ? " : " + o.m : ""}`, "err"); return; }
+  const au = o.audios || [], su = o.subs || [];
+  if (au.length <= 1 && su.length <= 1) return dlGo(v, "", null);
+  const d = document.createElement("dialog");
+  d.className = "vd-dlg";
+  d.innerHTML = `<form method="dialog" class="vd-dlgf">
+    <h3>⬇ ${esc(t("dlChoose"))}</h3><p class="muted small">${esc(v.t || o.t || "")}</p>
+    ${au.length > 1 ? `<fieldset><legend class="mono small">${esc(t("dlVoice"))}</legend>${au.map((a, i) => `<label class="sv-chk"><input type="radio" name="a" value="${esc(a.k)}"${i === 0 ? " checked" : ""}> ${esc(a.l)}</label>`).join("")}</fieldset>` : ""}
+    ${su.length ? `<fieldset><legend class="mono small">${esc(t("dlSubs"))} <button type="button" class="btn btn-ghost btn-xs" data-all="1">${esc(t("dlAll"))}</button> <button type="button" class="btn btn-ghost btn-xs" data-all="0">${esc(t("dlNone"))}</button></legend>
+      <div class="vd-dlgsubs">${su.map(x => `<label class="sv-chk"><input type="checkbox" name="s" value="${esc(x.k)}" checked> ${esc(x.l)}${x.spoken ? ` <span class="muted small">· ${esc(t("dlSpoken"))}</span>` : ""}</label>`).join("")}</div></fieldset>` : ""}
+    <div class="vd-form-acts"><button class="btn btn-primary btn-sm" value="ok">${esc(t("dlGo"))}</button><button class="btn btn-ghost btn-sm" value="no">${esc(t("cancel"))}</button></div>
+  </form>`;
+  document.body.appendChild(d);
+  d.addEventListener("click", e => { const b = e.target.closest("[data-all]"); if (b) { e.preventDefault(); d.querySelectorAll("input[name=s]").forEach(c => { c.checked = b.dataset.all === "1"; }); } });
+  d.addEventListener("close", () => {
+    if (d.returnValue === "ok") {
+      const a = d.querySelector("input[name=a]:checked");
+      const ss = [...d.querySelectorAll("input[name=s]")];
+      const sel = ss.filter(c => c.checked).map(c => c.value);
+      dlGo(v, a ? a.value : "", sel.length === ss.length ? null : sel);
+    }
+    d.remove();
+  });
+  d.showModal();
 }
 
 function play(btn, v) {
@@ -646,6 +701,7 @@ export function initVideos(c) {
   // retour du lecteur (téléchargement lancé depuis son bouton ⬇) : état des boutons « Hors ligne » à jour
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && canDl() && document.querySelector("[data-vd-dl]")) refresh(); });
   window.__vdPl = plDone;
+  window.__vdDlOpt = dlOptDone;
   document.addEventListener("input", e => {
     const u = e.target; if (!u || u.name !== "u" || !u.form || !u.form.dataset.vdForm) return;
     const p = parseLink(u.value), k = u.form.querySelector(".vd-kind"), st = u.form.querySelector(".vd-start");

@@ -1512,3 +1512,11 @@ body:has(.vd-frame.on)::before, body:has(.vd-frame.on)::after, body:has(.vd-fram
 @keyframes vd-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .vd-spin { animation: none; opacity: .6; } }
 .vd-form [hidden], .vd-form[hidden] { display: none !important; }
+.vd-dlg { border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel-solid, var(--bg-2)); color: var(--text); padding: 0; width: min(92vw, 440px); max-height: 86vh; }
+.vd-dlg::backdrop { background: rgba(0, 0, 0, .6); }
+.vd-dlgf { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.vd-dlgf h3 { margin: 0; }
+.vd-dlgf p { margin: 0; }
+.vd-dlgf fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.vd-dlgf legend { display: flex; align-items: center; gap: 6px; padding: 0 4px; }
+.vd-dlgsubs { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow: auto; }
