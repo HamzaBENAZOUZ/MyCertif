@@ -1504,10 +1504,35 @@ body:has(.vd-frame.on)::before, body:has(.vd-frame.on)::after, body:has(.vd-fram
 .vd-kind label { flex-direction: row !important; align-items: center; flex: 0 0 auto !important; }
 .vd-plbadge { position: absolute; right: 0; top: 0; bottom: 0; width: 34%; display: flex; align-items: center; justify-content: center; text-align: center;
   background: rgba(0, 0, 0, .72); color: #fff; font-size: .78rem; padding: 4px; }
-.vd-pll { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; max-height: 360px; overflow: auto; }
-.vd-pll li { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 8px; }
-.vd-pll li.on { background: color-mix(in srgb, var(--cyan) 14%, transparent); }
-.vd-pllt { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+/* playlist : toute la largeur ; sur tablette et ordinateur, couverture + infos à gauche, liste des vidéos à droite */
+.vd-list > .vd-pl { grid-column: 1 / -1; }
+.vd-pl { display: flex; flex-direction: column; }
+.vd-plside { display: flex; flex-direction: column; min-width: 0; }
+.vd-plside .vd-name { font-size: 1.1rem; }
+.vd-plprog { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.vd-plprog .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vd-pll { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 2px; overflow: auto; border-top: 1px solid var(--line); }
+.vd-pl:not(.open) .vd-pll { display: none; }
+.vd-pli { display: flex; align-items: center; gap: 6px; border-radius: 10px; padding-right: 6px; }
+.vd-pli:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.vd-pli.on { background: color-mix(in srgb, var(--cyan) 16%, transparent); }
+.vd-plrow { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+.vd-plrow:focus-visible { outline: 2px solid var(--cyan); }
+.vd-pln { flex: 0 0 2ch; text-align: right; color: var(--muted); font-size: .8rem; }
+.vd-pli.on .vd-pln { color: var(--cyan); }
+.vd-plth { position: relative; flex: 0 0 auto; width: 128px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #111; }
+.vd-plth img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vd-pldur { position: absolute; right: 4px; bottom: 4px; background: rgba(0, 0, 0, .8); color: #fff; font-size: .68rem; padding: 1px 4px; border-radius: 4px; }
+.vd-plt { flex: 1; min-width: 0; font-size: .9rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.vd-plnow { display: block; color: var(--cyan); margin-top: 2px; }
+.vd-dlc { flex: 0 0 auto; min-width: 2.4rem; }
+@media (min-width: 720px) {
+  .vd-pl { display: grid; grid-template-columns: minmax(280px, 2fr) 3fr; align-items: stretch; }
+  .vd-plside { border-right: 1px solid var(--line); }
+  .vd-pl .vd-pll, .vd-pl:not(.open) .vd-pll { display: flex; border-top: 0; max-height: min(70vh, 640px); }
+  .vd-pltog { display: none; }
+}
+@media (max-width: 719px) { .vd-pll { max-height: 60vh; } .vd-plth { width: 104px; } }
 .vd-spin { animation: vd-spin 1s linear infinite; }
 @keyframes vd-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .vd-spin { animation: none; opacity: .6; } }
