@@ -27,7 +27,7 @@ const L = {
     dlFail: "Téléchargement impossible", subs: "sous-titres", mb: "Mo", offTitle: "Téléchargées sur cet appareil",
     url2: "Lien YouTube (vidéo ou playlist)", urlPh2: "https://www.youtube.com/playlist?list=… ou https://youtu.be/…",
     kindPl: "Toute la playlist", kindV: "Seulement cette vidéo", form: "Formation", formPh: "Choisir la formation…", formNeed: "Choisis la formation de cette vidéo.",
-    arch: "archivée", pl: "Playlist", plN: "{n} vidéos", plPlay: "Lire", plResume: "Reprendre ({n})", plList: "Vidéos", plSync: "Actualiser la liste",
+    arch: "archivée", pl: "Playlist", plN: "{n} vidéos", plPlay: "Lire", plResume: "Reprendre ({n})", plList: "Vidéos", plAt: "Vidéo {i} sur {n}", plNow: "En cours",  plSync: "Actualiser la liste",
     plDl: "Tout hors ligne", plDlQ: "Télécharger les {n} vidéos de la playlist (720p max + sous-titres) ? Ça peut prendre de la place.", plDlNone: "Toutes les vidéos sont déjà hors ligne ou en cours.",
     plLoading: "Lecture de la playlist…", plOk: "Playlist à jour : {n} vidéos.", plFail: "Playlist illisible", plWait: "La liste des vidéos s'affichera après une actualisation depuis l'appli Android.",
     fTitle: "Vidéos de formation", fSub: "{v} vidéo(s) et {p} playlist(s), rangées par formation. Celles des formations archivées sont archivées avec elles.",
@@ -50,7 +50,7 @@ const L = {
     dlFail: "Download failed", subs: "subtitles", mb: "MB", offTitle: "Downloaded on this device",
     url2: "YouTube link (video or playlist)", urlPh2: "https://www.youtube.com/playlist?list=… or https://youtu.be/…",
     kindPl: "The whole playlist", kindV: "Only this video", form: "Course", formPh: "Pick the course…", formNeed: "Pick the course this video belongs to.",
-    arch: "archived", pl: "Playlist", plN: "{n} videos", plPlay: "Play", plResume: "Resume ({n})", plList: "Videos", plSync: "Refresh the list",
+    arch: "archived", pl: "Playlist", plN: "{n} videos", plPlay: "Play", plResume: "Resume ({n})", plList: "Videos", plAt: "Video {i} of {n}", plNow: "Now",  plSync: "Refresh the list",
     plDl: "All offline", plDlQ: "Download the {n} videos of the playlist (720p max + subtitles)? It may take space.", plDlNone: "Every video is already offline or downloading.",
     plLoading: "Reading the playlist…", plOk: "Playlist updated: {n} videos.", plFail: "Playlist unreadable", plWait: "The video list appears after a refresh from the Android app.",
     fTitle: "Course videos", fSub: "{v} video(s) and {p} playlist(s), grouped by course. Videos of archived courses are archived with them.",
@@ -247,6 +247,7 @@ function fill(slot) {
     ${ed === "new" ? formHtml(key, null) : ""}`;
   const f = slot.querySelector(".vd-form input[name=u]");
   if (f && !f.value) f.focus();
+  slot.querySelectorAll(".vd-pll").forEach(ol => { const li = ol.querySelector(".vd-pli.on"); if (li && ol.scrollHeight > ol.clientHeight) ol.scrollTop = Math.max(0, li.offsetTop - ol.offsetTop - 8); });
   for (const v of items) if (v.p && !(v.it || []).length && !plTried.has(v.p)) { plTried.add(v.p); plSync(v.p, true); }
   if (slot.querySelector(".vd-dl-dl,.vd-dl-queued")) dlWatch();
 }
@@ -333,16 +334,17 @@ export function lastOpen() { try { return JSON.parse(localStorage.getItem("mycer
 export const canDl = () => !!(window.AndroidVideo && window.AndroidVideo.dlState);
 export function dlState(y) { try { return JSON.parse(window.AndroidVideo.dlState(y)) || { s: "none" }; } catch { return { s: "none" }; } }
 export function dlList() { try { return JSON.parse(window.AndroidVideo.dlList()) || []; } catch { return []; } }
-function dlLabel(st) {
+function dlLabel(st, c) {
+  if (c) return st.s === "done" ? "✓" : st.s === "queued" ? "⏳" : st.s === "dl" ? `${st.p || 0}%` : st.s === "err" ? "⚠" : "⬇";
   if (st.s === "done") return `✓ ${t("dlOk")}${st.mb ? ` · ${st.mb} ${t("mb")}` : ""}${st.subs ? ` · ${st.subs} ${t("subs")}` : ""}`;
   if (st.s === "queued") return `⬇ ${t("dlWait")}… ✕`;
   if (st.s === "dl") return `⬇ ${st.p || 0} % ✕`;
   if (st.s === "err") return `⬇ ${t("dlErr")}`;
   return `⬇ ${t("dl")}`;
 }
-function dlBtnHtml(y, title = "") {
+function dlBtnHtml(y, title = "", c = false) {
   const st = dlState(y);
-  return `<button type="button" class="btn btn-ghost btn-xs vd-dl vd-dl-${st.s}" data-vd-dl="${esc(y)}" data-t="${esc(title)}" data-st="${st.s}" title="${esc(st.s === "err" ? `${t("dlFail")} : ${st.m || ""}` : t("dlTip"))}">${esc(dlLabel(st))}</button>`;
+  return `<button type="button" class="btn btn-ghost btn-xs vd-dl vd-dl-${st.s}${c ? " vd-dlc" : ""}" data-vd-dl="${esc(y)}" data-t="${esc(title)}" data-st="${st.s}"${c ? ' data-c="1"' : ""} title="${esc(st.s === "err" ? `${t("dlFail")} : ${st.m || ""}` : t("dlTip"))}">${esc(dlLabel(st, c))}</button>`;
 }
 let dlTimer = 0;
 function dlWatch() {
@@ -353,7 +355,7 @@ function dlWatch() {
       const prev = b.dataset.st, st = dlState(b.dataset.vdDl);
       if (st.s === "queued" || st.s === "dl") busy = true;
       if (prev !== st.s || st.s === "dl") {
-        b.textContent = dlLabel(st); b.dataset.st = st.s; b.className = `btn btn-ghost btn-xs vd-dl vd-dl-${st.s}`;
+        b.textContent = dlLabel(st, b.dataset.c); b.dataset.st = st.s; b.className = `btn btn-ghost btn-xs vd-dl vd-dl-${st.s}${b.dataset.c ? " vd-dlc" : ""}`;
         if (prev === "dl" && st.s === "done") ctx.toast(t("dlDone"), "ok");
         if (prev === "dl" && st.s === "err") ctx.toast(`${t("dlFail")} : ${st.m || ""}`, "err");
       }
@@ -379,7 +381,7 @@ function dlTap(b, v) {
   dlRefreshBtns(v.y);
 }
 function dlRefreshBtns(y) {
-  setTimeout(() => { document.querySelectorAll(`[data-vd-dl="${y}"]`).forEach(x => { const s2 = dlState(y); x.textContent = dlLabel(s2); x.dataset.st = s2.s; x.className = `btn btn-ghost btn-xs vd-dl vd-dl-${s2.s}`; }); dlWatch(); }, 300);
+  setTimeout(() => { document.querySelectorAll(`[data-vd-dl="${y}"]`).forEach(x => { const s2 = dlState(y); x.textContent = dlLabel(s2, x.dataset.c); x.dataset.st = s2.s; x.className = `btn btn-ghost btn-xs vd-dl vd-dl-${s2.s}${x.dataset.c ? " vd-dlc" : ""}`; }); dlWatch(); }, 300);
 }
 
 /* ---------- choix de la voix et des sous-titres avant le téléchargement ---------- */
@@ -568,31 +570,42 @@ function plDone(p, json) {
   if (hit) { save(); ctx.toast(t("plOk").replace("{n}", (r.it || []).length), "ok"); }
   refresh();
 }
+const totDur = it => { const d = it.reduce((a, x) => a + (x.d || 0), 0); if (!d) return ""; const h = Math.floor(d / 3600), m = Math.round((d % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`; };
 function plHtml(key, v) {
   const it = v.it || [], n = it.length, last = plLast(v), name = v.t || `${t("pl")} · ${v.p}`, ref = `${esc(key)}|${esc(v.i)}`;
-  const open = plOpen.has(v.i);
-  return `<div class="vd-item vd-pl" data-vd-i="${esc(v.i)}">
-    <div class="vd-frame"><button type="button" class="vd-thumb" data-vd-plplay="${ref}" aria-label="${esc(t("play"))} : ${esc(name)}">
-      ${v.y ? `<img src="https://i.ytimg.com/vi/${v.y}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
-      <span class="vd-playico" aria-hidden="true">▶</span><span class="vd-plbadge mono">☰ ${n ? esc(t("plN").replace("{n}", n)) : esc(t("pl"))}</span></button></div>
-    <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>
-      <span class="mono small muted">${esc(t("pl"))}${v.by ? " · " + esc(v.by) : ""}${n ? " · " + esc(t("plN").replace("{n}", n)) : ""}</span>
-      ${!n && !canPl() ? `<span class="small muted">${esc(t("plWait"))}</span>` : ""}
-      <div class="vd-acts">
-        <button type="button" class="btn btn-primary btn-xs" data-vd-plplay="${ref}">▶ ${esc(last > 0 ? t("plResume").replace("{n}", `${last + 1}/${n}`) : t("plPlay"))}</button>
-        ${n ? `<button type="button" class="btn btn-ghost btn-xs${open ? " on" : ""}" data-vd-pllist="${ref}" aria-expanded="${open}">☰ ${esc(t("plList"))}</button>` : ""}
-        ${canDl() && n ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-pldl="${ref}">⬇ ${esc(t("plDl"))}</button>` : ""}
-        ${canPl() ? `<button type="button" class="btn btn-ghost btn-xs${plPending.has(v.p) ? " vd-spin" : ""}" data-vd-plsync="${ref}" data-p="${esc(v.p)}" title="${esc(t("plSync"))}" aria-label="${esc(t("plSync"))}">↻</button>` : ""}
-        <button type="button" class="btn btn-ghost btn-xs" data-vd-open="${ref}" title="${esc(openLabel())}" aria-label="${esc(openLabel())}">📲</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${ref}" title="${esc(t("share"))}" aria-label="${esc(t("share"))}">↗</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${ref}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${ref}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
+  const open = plOpen.has(v.i), cur = Math.max(0, last), dur = totDur(it);
+  const nOff = canDl() ? it.filter(x => dlState(x.y).s === "done").length : 0;
+  return `<div class="vd-item vd-pl${open ? " open" : ""}" data-vd-i="${esc(v.i)}">
+    <div class="vd-plside">
+      <div class="vd-frame"><button type="button" class="vd-thumb" data-vd-plplay="${ref}" aria-label="${esc(t("play"))} : ${esc(name)}">
+        ${(it[cur] || v).y ? `<img src="https://i.ytimg.com/vi/${(it[cur] || v).y}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+        <span class="vd-playico" aria-hidden="true">▶</span>
+        <span class="vd-plbadge mono">☰ ${n ? esc(t("plN").replace("{n}", n)) : esc(t("pl"))}${dur ? `<br>${esc(dur)}` : ""}</span></button></div>
+      <div class="vd-info">
+        <strong class="vd-name">${esc(name)}</strong>
+        <span class="mono small muted">${esc(t("pl"))}${v.by ? " · " + esc(v.by) : ""}${n ? " · " + esc(t("plN").replace("{n}", n)) : ""}${dur ? " · " + esc(dur) : ""}${nOff ? ` · ✓ ${nOff} ${esc(t("dlOk").toLowerCase())}` : ""}</span>
+        ${n && last >= 0 ? `<div class="vd-plprog"><span class="bar"><span style="width:${Math.round(((last + 1) / n) * 100)}%"></span></span>
+          <span class="mono small muted">${esc(t("plAt").replace("{i}", last + 1).replace("{n}", n))} · ${esc(it[last].t || "")}</span></div>` : ""}
+        ${!n && !canPl() ? `<span class="small muted">${esc(t("plWait"))}</span>` : ""}
+        <div class="vd-acts">
+          <button type="button" class="btn btn-primary btn-sm" data-vd-plplay="${ref}">▶ ${esc(last > 0 ? t("plResume").replace("{n}", `${last + 1}/${n}`) : t("plPlay"))}</button>
+          ${n ? `<button type="button" class="btn btn-ghost btn-xs vd-pltog${open ? " on" : ""}" data-vd-pllist="${ref}" aria-expanded="${open}">☰ ${esc(t("plList"))}</button>` : ""}
+          ${canDl() && n ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-pldl="${ref}">⬇ ${esc(t("plDl"))}</button>` : ""}
+          ${canPl() ? `<button type="button" class="btn btn-ghost btn-xs${plPending.has(v.p) ? " vd-spin" : ""}" data-vd-plsync="${ref}" data-p="${esc(v.p)}" title="${esc(t("plSync"))}" aria-label="${esc(t("plSync"))}">↻</button>` : ""}
+          <button type="button" class="btn btn-ghost btn-xs" data-vd-open="${ref}" title="${esc(openLabel())}" aria-label="${esc(openLabel())}">📲</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${ref}" title="${esc(t("share"))}" aria-label="${esc(t("share"))}">↗</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${ref}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${ref}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
+        </div>
       </div>
-      ${open && n ? `<ol class="vd-pll">${it.map((x, k) => `<li class="${k === last ? "on" : ""}">
-        <button type="button" class="btn btn-ghost btn-xs" data-vd-plitem="${ref}|${k}" aria-label="${esc(t("play"))} : ${esc(x.t)}">▶</button>
-        <span class="vd-pllt"><span class="mono small muted">${k + 1}.</span> ${esc(x.t || x.y)}</span><span class="mono small muted">${durTxt(x.d)}</span>
-        ${canDl() ? dlBtnHtml(x.y, x.t) : ""}</li>`).join("")}</ol>` : ""}
-    </div></div>`;
+    </div>
+    ${n ? `<ol class="vd-pll">${it.map((x, k) => `<li class="vd-pli${k === last ? " on" : ""}">
+      <button type="button" class="vd-plrow" data-vd-plitem="${ref}|${k}" aria-label="${esc(t("play"))} : ${esc(x.t)}">
+        <span class="vd-pln mono">${k === last ? "▶" : k + 1}</span>
+        <span class="vd-plth"><img src="https://i.ytimg.com/vi/${x.y}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${x.d ? `<span class="vd-pldur mono">${durTxt(x.d)}</span>` : ""}</span>
+        <span class="vd-plt">${esc(x.t || x.y)}${k === last ? `<span class="mono small vd-plnow">${esc(t("plNow"))}</span>` : ""}</span></button>
+      ${canDl() ? dlBtnHtml(x.y, x.t, true) : ""}</li>`).join("")}</ol>` : ""}
+  </div>`;
 }
 /** Lecture d'une playlist : lecteur intégré qui enchaîne les vidéos (APK 3.71+), sinon comme une vidéo seule ; sur le site, lecteur YouTube. */
 function plPlay(btn, v, idx) {

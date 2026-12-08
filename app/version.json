@@ -1,9 +1,9 @@
 {
-  "versionCode": 94,
-  "versionName": "3.73",
+  "versionCode": 95,
+  "versionName": "3.74",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Téléchargement hors ligne : quand la vidéo propose plusieurs voix (doublages) ou plusieurs sous-titres, tu choisis la voix et les sous-titres à télécharger (depuis la carte de la vidéo ou le bouton ⬇ du lecteur). Les sous-titres de la langue de la voix choisie s'affichent par défaut.",
-    "en": "Offline download: when the video offers several voices (dubs) or subtitles, you choose the voice and subtitles to download (from the video card or the player's ⬇ button). Subtitles in the chosen voice's language are shown by default."
+    "fr": "Playlists en grand : la playlist occupe toute la largeur, avec la liste des vidéos à côté (miniatures, durées, titres complets, vidéo en cours mise en avant, hors ligne vidéo par vidéo), la progression et la durée totale.",
+    "en": "Bigger playlists: the playlist uses the full width, with the video list beside it (thumbnails, durations, full titles, current video highlighted, per-video offline), progress and total duration."
   }
 }
