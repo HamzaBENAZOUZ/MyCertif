@@ -44,7 +44,8 @@ class VideoDownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val queue = Channel<Req>(Channel.UNLIMITED)
     /** Une demande : vidéo, voix choisie (null = originale), sous-titres choisis (null = tous). */
-    class Req(val id: String, val title: String, val audio: String?, val subs: Set<String>?, val up: Boolean = false)
+    class Req(val id: String, val title: String, val audio: String?, val subs: Set<String>?, val up: Boolean = false, val sync: Boolean = false)
+    private var synced = 0; private var syncAdded = 0
     private var pending = 0
     private lateinit var nm: NotificationManager
     private var lastNotif = 0L
@@ -66,8 +67,9 @@ class VideoDownloadService : Service() {
             for (r in queue) {
                 val id = r.id
                 try {
-                    if (!r.up || !OfflineVideos.isDone(this@VideoDownloadService, id)) download(id, r.title, r.audio, r.subs)
-                    if (r.up) upload(id, r.title)
+                    if (r.sync) syncVoices(id, r.audio ?: "fr,en")
+                    else if (!r.up || !OfflineVideos.isDone(this@VideoDownloadService, id)) download(id, r.title, r.audio, r.subs)
+                    if (r.up && !r.sync) upload(id, r.title)
                 } catch (e: Throwable) {
                     Log.w(TAG, "download $id", e)
                     OfflineVideos.jobs[id]?.let { it.status = "err"; it.msg = e.message ?: e.javaClass.simpleName }
@@ -81,6 +83,14 @@ class VideoDownloadService : Service() {
         val id = i?.getStringExtra("id").orEmpty()
         when (i?.action) {
             A_CANCEL -> OfflineVideos.jobs[id]?.cancelled = true
+            A_SYNC -> {
+                val langs = i.getStringExtra("langs")?.takeIf { Regex("[a-z]{2,3}(,[a-z]{2,3})*").matches(it) } ?: "fr,en"
+                val ids = OfflineVideos.ids(this).filter { OfflineVideos.jobs[it] == null }
+                synchronized(this) { if (pending <= 0) { synced = 0; syncAdded = 0 }; pending += ids.size }
+                for (v in ids) queue.trySend(Req(v, "", langs, null, sync = true))
+                if (ids.isEmpty()) nm.notify(NOTIF + 1, Notification.Builder(this, CH).setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle("Voix hors ligne").setContentText("Aucune vidéo téléchargée sur cet appareil.").setAutoCancel(true).build())
+            }
             A_UP -> if (VideoActivity.validId(id) && GhBackup.jobs[id]?.status.let { it != "queued" && it != "up" }) {
                 GhBackup.jobs[id] = GhBackup.Job()
                 if (!OfflineVideos.isDone(this, id) && OfflineVideos.jobs[id] == null) OfflineVideos.jobs[id] = OfflineVideos.Job()
@@ -151,28 +161,47 @@ class VideoDownloadService : Service() {
             if (title.isEmpty()) title = streams.title
             if (streams.isLive) throw IOException("les directs ne se téléchargent pas")
             val video = pickVideo(streams.videoStreams) ?: throw IOException("aucune piste vidéo")
-            val audio = pickAudio(streams.audioStreams, audioKey, autoLang(streams)) ?: throw IOException("aucune piste audio")
+            val origLang = autoLang(streams)
+            val audios = pickAudios(streams.audioStreams, audioKey, origLang).ifEmpty { throw IOException("aucune piste audio") }
+            val audio = audios.first()
 
             dir.deleteRecursively(); dir.mkdirs()
             val vFile = File(dir, "video." + ext(video.mimeType, "mp4"))
-            val aFile = File(dir, "audio." + ext(audio.mimeType, "m4a"))
+            val aFiles = audios.mapIndexed { i, a -> File(dir, (if (i == 0) "audio." else "audio_$i.") + ext(a.mimeType, "m4a")) }
             val vLen = video.contentLength.coerceAtLeast(0)
-            val aLen = audio.contentLength.coerceAtLeast(0)
             val durMs = streams.duration * 1000
 
-            // vidéo ≈ 80 % de la barre, audio ≈ 18 %, sous-titres le reste
+            // vidéo ≈ 80 % de la barre, voix ≈ 18 % (partagés entre les voix), sous-titres le reste
             fetchStream(id, streams, video, vFile) { b, posMs -> progress(id, title, "Vidéo", (80 * frac(b, vLen, posMs, durMs)).toInt()) }
-            fetchStream(id, streams, audio, aFile) { b, posMs -> progress(id, title, "Audio", 80 + (18 * frac(b, aLen, posMs, durMs)).toInt()) }
+            val share = 18.0 / audios.size
+            audios.forEachIndexed { i, a ->
+                val aLen = a.contentLength.coerceAtLeast(0)
+                val label = if (audios.size > 1) "Voix ${i + 1}/${audios.size}" else "Audio"
+                fetchStream(id, streams, a, aFiles[i]) { b, posMs -> progress(id, title, label, 80 + (share * i + share * frac(b, aLen, posMs, durMs)).toInt()) }
+            }
 
             // sous-titres : ceux de la langue parlée d'abord (lus par défaut hors ligne), puis le français traduit, puis les autres
-            val spoken = spokenLang(streams, audio)
-            val all = streams.subtitles.filter { !it.url.isNullOrEmpty() && (subKeys == null || subKey(it) in subKeys) }
+            val spoken = spokenLang(streams, audios.firstOrNull { it.audioTrackType == null || it.audioTrackType == "ORIGINAL" } ?: audio)
+            // « lang:fr,en » : seulement ces langues (traduction automatique YouTube quand il en manque une)
+            val subLangs = subKeys?.firstOrNull { it.startsWith("lang:") }?.removePrefix("lang:")?.split(",")?.map { it.trim().lowercase() }?.filter { it.isNotEmpty() }
             fun lang(x: Subtitle) = x.code.orEmpty().substringBefore('-').lowercase()
+            val all = streams.subtitles.filter { !it.url.isNullOrEmpty() && when {
+                subLangs != null -> lang(it) in subLangs && it.url?.contains("tlang=") != true
+                else -> subKeys == null || subKey(it) in subKeys
+            } }.let { l -> if (subLangs == null) l else l.groupBy { lang(it) }.values.map { g -> g.minByOrNull { if (it.autoGenerated == true) 1 else 0 }!! } }
             val ordered = all.sortedBy { x -> when {
                 spoken != null && lang(x) == spoken && x.url?.contains("tlang=") != true -> if (x.autoGenerated == true) 1 else 0
                 lang(x) == "fr" -> 2
                 else -> 3
             } }.toMutableList()
+            if (subLangs != null) {
+                val base = streams.subtitles.filter { !it.url.isNullOrEmpty() && it.url?.contains("tlang=") != true }
+                    .sortedBy { if (spoken != null && lang(it) == spoken) 0 else if (it.autoGenerated == true) 2 else 1 }.firstOrNull()
+                if (base != null) for (l in subLangs) if (ordered.none { lang(it) == l }) {
+                    val u = base.url!!
+                    ordered.add(Subtitle(u + (if (u.contains('?')) "&" else "?") + "tlang=" + l, base.mimeType, java.util.Locale.forLanguageTag(l).displayLanguage + " (traduit)", l, true))
+                }
+            }
             // aucune piste dans la langue parlée : traduction automatique YouTube vers cette langue
             if (subKeys == null && spoken != null && ordered.none { lang(it) == spoken }) {
                 ordered.firstOrNull { it.url?.contains("tlang=") != true }?.let { b ->
@@ -200,7 +229,9 @@ class VideoDownloadService : Service() {
 
             val meta = JSONObject().put("id", id).put("title", title).put("duration", streams.duration)
                 .put("video", vFile.name).put("vmime", video.mimeType ?: "").put("height", video.height ?: 0)
-                .put("audio", aFile.name).put("amime", audio.mimeType ?: "").put("subs", subs).put("spoken", spoken ?: "")
+                .put("audio", aFiles[0].name).put("amime", audio.mimeType ?: "").put("subs", subs).put("spoken", spoken ?: "")
+                .put("audios", JSONArray().apply { audios.forEachIndexed { i, a -> put(JSONObject().put("f", aFiles[i].name).put("mime", a.mimeType ?: "")
+                    .put("lang", audioLang(a, origLang) ?: "").put("l", voiceName(a, origLang))) } })
                 .put("at", System.currentTimeMillis())
             File(dir, "meta.json").writeText(meta.toString())
             OfflineVideos.jobs.remove(id)
@@ -210,6 +241,74 @@ class VideoDownloadService : Service() {
             if (job.cancelled) { OfflineVideos.jobs.remove(id); return }
             job.status = "err"; job.msg = e.message ?: e.javaClass.simpleName
             done(title, false, job.msg)
+        }
+    }
+
+    // ------------------------------------------------------------------ synchronisation des voix hors ligne
+    /** Vidéo déjà téléchargée : ajoute les voix et sous-titres des langues demandées qui manquent (sans retélécharger la vidéo). */
+    private fun syncVoices(id: String, langs: String) {
+        val dir = OfflineVideos.dir(this, id)
+        val meta = OfflineVideos.meta(this, id) ?: return
+        val title = meta.optString("title")
+        val job = OfflineVideos.Job(); OfflineVideos.jobs[id] = job
+        try {
+            PlayerActivity.initEngine(applicationContext)
+            progress(id, title, "Voix", 0)
+            val streams = PlayerActivity.fetch(id)
+            val origLang = autoLang(streams)
+            val want = langs.split(",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
+            // voix déjà là : « audios » (3.83+), sinon la voix unique reconnue à sa taille exacte (sinon : voix d'origine)
+            val have = meta.optJSONArray("audios") ?: JSONArray().also { arr ->
+                val f = File(dir, meta.optString("audio"))
+                val s = streams.audioStreams.firstOrNull { it.contentLength > 0 && it.contentLength == f.length() }
+                    ?: streams.audioStreams.firstOrNull { it.audioTrackType == null || it.audioTrackType == "ORIGINAL" }
+                arr.put(JSONObject().put("f", f.name).put("mime", meta.optString("amime"))
+                    .put("lang", s?.let { audioLang(it, origLang) } ?: origLang ?: "").put("l", s?.let { voiceName(it, origLang) } ?: "Voix"))
+            }
+            val haveLangs = (0 until have.length()).map { have.getJSONObject(it).optString("lang") }.toMutableSet()
+            var added = 0
+            for (l in want) {
+                if (l in haveLangs) continue
+                val a = pickAudio(streams.audioStreams, "lang:$l", origLang)?.takeIf { audioLang(it, origLang) == l } ?: continue
+                var n = have.length(); var f: File
+                do { f = File(dir, "audio_$n." + ext(a.mimeType, "m4a")); n++ } while (f.exists())
+                val aLen = a.contentLength.coerceAtLeast(0); val durMs = streams.duration * 1000
+                fetchStream(id, streams, a, f) { b, posMs -> progress(id, title, "Voix « $l »", (90 * frac(b, aLen, posMs, durMs)).toInt()) }
+                have.put(JSONObject().put("f", f.name).put("mime", a.mimeType ?: "").put("lang", l).put("l", voiceName(a, origLang)))
+                haveLangs += l; added++
+            }
+            // sous-titres manquants dans ces langues (traduction automatique YouTube si besoin)
+            val subs = meta.optJSONArray("subs") ?: JSONArray()
+            val subLangs = (0 until subs.length()).map { subs.getJSONObject(it).optString("code").substringBefore('-').lowercase() }.toSet()
+            fun lang(x: Subtitle) = x.code.orEmpty().substringBefore('-').lowercase()
+            val base = streams.subtitles.filter { !it.url.isNullOrEmpty() && it.url?.contains("tlang=") != true }
+            for (l in want) {
+                if (l in subLangs) continue
+                val s = base.filter { lang(it) == l }.minByOrNull { if (it.autoGenerated == true) 1 else 0 }
+                    ?: base.minByOrNull { if (it.autoGenerated == true) 0 else 1 }?.let { b ->
+                        val u = b.url!!; Subtitle(u + (if (u.contains('?')) "&" else "?") + "tlang=" + l, b.mimeType, java.util.Locale.forLanguageTag(l).displayLanguage + " (traduit)", l, true) }
+                    ?: continue
+                val got = s.url?.let { SubFetch.text(it, s.mimeType) } ?: continue
+                var n = subs.length(); var f: File
+                do { f = File(dir, "sub_$n." + (if (got.second.contains("vtt")) "vtt" else subExt(s))); n++ } while (f.exists())
+                f.writeText(got.first)
+                subs.put(JSONObject().put("f", f.name).put("code", s.code.orEmpty()).put("name", s.name.orEmpty())
+                    .put("auto", s.autoGenerated == true).put("mime", got.second).put("spoken", false))
+                added++
+            }
+            if (added > 0) {
+                meta.put("audios", have).put("subs", subs)
+                File(dir, "meta.json.tmp").apply { writeText(meta.toString()); renameTo(File(dir, "meta.json")) }
+            }
+            synchronized(this) { synced++; syncAdded += added }
+        } catch (e: Throwable) {
+            Log.w(TAG, "sync $id", e)
+        } finally {
+            OfflineVideos.jobs.remove(id)
+            synchronized(this) {
+                if (pending <= 1) nm.notify(NOTIF + 1, Notification.Builder(this, CH).setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle("Voix hors ligne synchronisées").setContentText("$synced vidéo(s) vérifiée(s), $syncAdded voix ou sous-titres ajoutés.").setAutoCancel(true).build())
+            }
         }
     }
 
@@ -247,6 +346,27 @@ class VideoDownloadService : Service() {
         return ok.sortedWith(compareByDescending<PipedStream> { it.height ?: 0 }
             .thenByDescending { if (it.mimeType?.startsWith("video/mp4") == true && it.codec?.startsWith("avc") == true) 1 else 0 }
             .thenByDescending { it.bitrate ?: 0 }).firstOrNull()
+    }
+
+    /** Nom lisible d'une voix : langue + (originale / doublée). */
+    private fun voiceName(a: PipedStream, origLang: String?): String {
+        val l = audioLang(a, origLang)
+        val name = l?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.FRENCH).replaceFirstChar { c -> c.uppercase() } } ?: "Voix"
+        return name + if (a.audioTrackType == null || a.audioTrackType == "ORIGINAL") " (originale)" else ""
+    }
+
+    /**
+     * Voix à télécharger. « langs:fr,en » : une voix par langue trouvée parmi celles-ci (la voix d'origine si aucune) ;
+     * plusieurs clés séparées par « | » : chacune de ces voix ; sinon une seule voix (pickAudio).
+     */
+    private fun pickAudios(list: List<PipedStream>, key: String?, origLang: String?): List<PipedStream> {
+        if (key != null && key.startsWith("langs:")) {
+            val out = key.removePrefix("langs:").split(",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
+                .mapNotNull { l -> pickAudio(list, "lang:$l", origLang)?.takeIf { audioLang(it, origLang) == l } }.distinctBy { audioKey(it) }
+            return out.ifEmpty { listOfNotNull(pickAudio(list, null, origLang)) }
+        }
+        if (key != null && key.contains('|')) return key.split('|').filter { it.isNotEmpty() }.mapNotNull { pickAudio(list, it, origLang) }.distinctBy { audioKey(it) }
+        return listOfNotNull(pickAudio(list, key, origLang))
     }
 
     /** Meilleure piste audio d'origine (pas doublée), M4A de préférence. */
@@ -391,6 +511,12 @@ class VideoDownloadService : Service() {
         const val A_START = "start"
         const val A_CANCEL = "cancel"
         const val A_UP = "upload"
+        const val A_SYNC = "sync"
+
+        /** Ajoute les voix et sous-titres (langues « fr,en ») qui manquent aux vidéos déjà téléchargées. */
+        fun syncVoices(ctx: Context, langs: String) {
+            ctx.startForegroundService(Intent(ctx, VideoDownloadService::class.java).setAction(A_SYNC).putExtra("langs", langs))
+        }
 
         /** Envoi sur le dépôt GitHub privé (téléchargement d'abord si la vidéo n'est pas encore sur l'appareil). */
         fun upload(ctx: Context, id: String, title: String, audio: String?) {

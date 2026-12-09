@@ -47,13 +47,17 @@ object OfflineVideos {
         return o.toString()
     }
 
-    /** Toutes les vidéos hors ligne : [{id, t, mb, subs}] */
+    /** Identifiants des vidéos complètement téléchargées. */
+    fun ids(ctx: Context): List<String> = root(ctx).listFiles()?.map { it.name }?.filter { VideoActivity.validId(it) && meta(ctx, it) != null }?.sorted() ?: emptyList()
+
+    /** Toutes les vidéos hors ligne : [{id, t, mb, subs, voices}] */
     fun list(ctx: Context): String {
         val out = JSONArray()
         root(ctx).listFiles()?.sortedBy { it.name }?.forEach { d ->
             val m = meta(ctx, d.name) ?: return@forEach
             out.put(JSONObject().put("id", d.name).put("t", m.optString("title"))
-                .put("mb", Math.round(size(d) / 104857.6) / 10.0).put("subs", m.optJSONArray("subs")?.length() ?: 0))
+                .put("mb", Math.round(size(d) / 104857.6) / 10.0).put("subs", m.optJSONArray("subs")?.length() ?: 0)
+                .put("voices", m.optJSONArray("audios")?.let { a -> JSONArray((0 until a.length()).map { a.getJSONObject(it).optString("l") }) } ?: JSONArray()))
         }
         return out.toString()
     }

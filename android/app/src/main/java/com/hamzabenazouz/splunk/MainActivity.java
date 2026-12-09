@@ -1170,6 +1170,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void dlCancel(String id) { VideoDownloadService.Companion.cancel(MainActivity.this, id); }
         @JavascriptInterface public void dlDelete(String id) { OfflineVideos.INSTANCE.delete(MainActivity.this, id); }
         @JavascriptInterface public String dlState(String id) { return OfflineVideos.INSTANCE.state(MainActivity.this, id); }
+        /** Ajoute aux vidéos déjà téléchargées les voix et sous-titres manquants dans ces langues (ex. « fr,en »). */
+        @JavascriptInterface public void dlSyncVoices(String langs) {
+            askNotifications();
+            VideoDownloadService.Companion.syncVoices(MainActivity.this, langs == null ? "fr,en" : langs);
+        }
         @JavascriptInterface public String dlList() { return OfflineVideos.INSTANCE.list(MainActivity.this); }
         /** Vidéos d'une playlist YouTube (NewPipeExtractor, en arrière-plan) : réponse dans window.__vdPl(liste, json). */
         @JavascriptInterface public void playlist(final String list) {

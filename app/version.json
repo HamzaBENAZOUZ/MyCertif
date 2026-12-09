@@ -1,9 +1,9 @@
 {
-  "versionCode": 103,
-  "versionName": "3.82",
+  "versionCode": 104,
+  "versionName": "3.83",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Sauvegarde GitHub : quand YouTube bloque les serveurs de GitHub, le téléphone envoie la vidéo à sa place, y compris pour les vidéos demandées depuis le PC. Le dépôt peut aussi utiliser des cookies YouTube (secret YT_COOKIES).",
-    "en": "GitHub backup: when YouTube blocks GitHub's servers, the phone sends the video instead, including videos requested from the PC. The repository can also use YouTube cookies (YT_COOKIES secret)."
+    "fr": "Hors ligne : voix et sous-titres français et anglais téléchargés par défaut (plusieurs voix possibles, bouton 🔊 dans le lecteur). Bouton « Synchroniser les voix » pour compléter les vidéos déjà téléchargées, bande « Téléchargées sur cet appareil » repliable. Vidéo sans aucun sous-titre : transcription automatique du son pendant la lecture (Android 13+, bouton 🎙).",
+    "en": "Offline: French and English voices and subtitles downloaded by default (several voices possible, 🔊 button in the player). « Sync voices » button to complete videos already downloaded, collapsible « Downloaded on this device » band. Video without any subtitles: automatic transcription of the sound during playback (Android 13+, 🎙 button)."
   }
 }

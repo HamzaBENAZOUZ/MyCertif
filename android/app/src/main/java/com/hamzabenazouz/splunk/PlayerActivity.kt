@@ -106,6 +106,56 @@ class PlayerActivity : Activity() {
     private var curText: String? = null
     private val triedText = HashSet<String>()
 
+    // transcription en direct (vidéo sans aucun sous-titre) et choix de la voix (plusieurs pistes audio téléchargées)
+    private lateinit var capText: TextView
+    private lateinit var capChip: TextView
+    private lateinit var voiceChip: TextView
+    private var audioNames: List<String> = emptyList()
+    private var audioLangs: List<String> = emptyList()
+    private var audioApplied = false
+    private val captions by lazy {
+        LiveCaptions(this, { t -> capText.text = t; capText.visibility = if (t.isEmpty()) View.GONE else View.VISIBLE; capPaint() }) { msg, unsupported ->
+            capPaint()
+            if (msg == "perm") {
+                Toast.makeText(this, "Android demande l'accès au micro pour la reconnaissance vocale : seul le son de la vidéo est utilisé.", Toast.LENGTH_LONG).show()
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 21)
+            } else Toast.makeText(this, msg + if (unsupported) " Active plutôt les « Sous-titres instantanés » d'Android (Paramètres > Accessibilité)." else "", Toast.LENGTH_LONG).show()
+        }
+    }
+    private fun capPaint() { if (::capChip.isInitialized) capChip.text = if (captions.active) "🎙 Transcription ✓" else "🎙 Transcrire" }
+    private fun capLang(): String {
+        val p = player
+        val a = p?.currentTracks?.groups?.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }?.let { g ->
+            (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { g.getTrackFormat(it).language } }
+        return a?.takeIf { it.isNotBlank() && it != "und" } ?: transLang ?: prefs.getString("lang", "fr") ?: "fr"
+    }
+    private var transLang: String? = null
+    private fun capToggle() {
+        if (captions.active) { captions.stop(); capPaint(); return }
+        captions.start(capLang()); capPaint()
+        if (captions.active) Toast.makeText(this, "Transcription automatique du son de la vidéo (" + capLang() + ").", Toast.LENGTH_SHORT).show()
+    }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 21 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) { captions.start(capLang()); capPaint() }
+    }
+    private fun voiceDialog() {
+        val p = player ?: return
+        val groups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+        if (groups.size < 2) return
+        val labels = groups.mapIndexed { i, g -> audioNames.getOrNull(i) ?: g.getTrackFormat(0).label ?: g.getTrackFormat(0).language ?: "Voix ${i + 1}" }
+        val cur = groups.indexOfFirst { it.isSelected }
+        android.app.AlertDialog.Builder(this).setTitle("Voix").setSingleChoiceItems(labels.toTypedArray(), cur) { d, w ->
+            selectVoice(w); d.dismiss()
+        }.show()
+    }
+    private fun selectVoice(i: Int) {
+        val p = player ?: return
+        val g = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.getOrNull(i) ?: return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, 0)).build()
+        voiceChip.text = "🔊 " + (audioNames.getOrNull(i) ?: "Voix ${i + 1}")
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         id = intent.getStringExtra("id").orEmpty()
@@ -142,6 +192,10 @@ class PlayerActivity : Activity() {
         speedChip = chip(speedLabel(prefs.getFloat("speed", 1f))) { speedDialog() }
         bar.addView(speedChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
         bar.addView(chip("Aa Sous-titres") { subStyleDialog() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
+        voiceChip = chip("🔊 Voix") { voiceDialog() }.apply { visibility = View.GONE }
+        bar.addView(voiceChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
+        capChip = chip("🎙 Transcrire") { capToggle() }
+        bar.addView(capChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
         dlBtn = chip("⬇ Télécharger") { onDownloadTap() }
         bar.addView(dlBtn)
         if (queue.size > 1) {
@@ -157,6 +211,11 @@ class PlayerActivity : Activity() {
             text = (if (queue.size > 1) "${qi + 1}/${queue.size} · " else "") + (if (title.isNotEmpty()) title else "Chargement de la vidéo…")
         }
         root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        capText = TextView(this).apply {
+            setTextColor(Color.WHITE); textSize = 20f; setPadding(28, 12, 28, 12); gravity = Gravity.CENTER
+            setBackgroundColor(0xB0000000.toInt()); maxLines = 3; visibility = View.GONE
+        }
+        root.addView(capText, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(48, 0, 48, 150) })
         setContentView(root)
         refreshDl()
         load()
@@ -229,7 +288,13 @@ class PlayerActivity : Activity() {
         }
         val best = groups.minByOrNull { score(it) }
         if (best == null) {
-            if (!noSubSaid) { noSubSaid = true; Toast.makeText(this, "Aucun sous-titre disponible pour cette vidéo, même généré automatiquement.", Toast.LENGTH_LONG).show() }
+            if (!noSubSaid) {
+                noSubSaid = true
+                if (LiveCaptions.supported(this) && !captions.active) {
+                    Toast.makeText(this, "Aucun sous-titre pour cette vidéo : transcription automatique du son.", Toast.LENGTH_LONG).show()
+                    captions.start(capLang()); capPaint()
+                } else if (!captions.active) Toast.makeText(this, "Aucun sous-titre disponible pour cette vidéo. Les « Sous-titres instantanés » d'Android (Accessibilité) peuvent en générer.", Toast.LENGTH_LONG).show()
+            }
             return
         }
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
@@ -271,26 +336,36 @@ class PlayerActivity : Activity() {
                 Toast.makeText(this@PlayerActivity, "Téléchargement lancé (vidéo 720p max" + (if (keys == null || keys.isNotEmpty()) " + sous-titres)." else ")."), Toast.LENGTH_SHORT).show()
                 ticker.postDelayed({ refreshDl() }, 400)
             }
+            val dl = (prefLangs() + listOf("fr", "en")).distinct()
+            val defAudio = "langs:" + dl.joinToString(","); val defSubs = listOf("lang:" + dl.joinToString(","))
             fun pickSubs(audio: String?) {
-                if (ns <= 1) return go(audio, null)
+                if (ns <= 1) return go(audio, defSubs)
                 val labels = (0 until ns).map { subs!!.getJSONObject(it).let { x -> x.optString("l") + if (x.optBoolean("spoken")) " · langue parlée" else "" } }
                 // par défaut : sous-titres dans la langue de l'appli, sinon en anglais (manuels, puis auto, puis traduits)
                 val sl = (0 until ns).map { subs!!.getJSONObject(it) }
                 fun rank(x: JSONObject, l: String) = if (x.optString("code").substringBefore('-').lowercase() != l) 99
                     else if (x.optBoolean("tr")) 2 else if (x.optBoolean("auto")) 1 else 0
-                val best = prefLangs().firstNotNullOfOrNull { l -> sl.indices.filter { rank(sl[it], l) < 99 }.minByOrNull { rank(sl[it], l) } }
-                val checked = BooleanArray(ns) { it == best }
+                // français et anglais cochés par défaut (la meilleure piste de chaque langue)
+                val best = dl.mapNotNull { l -> sl.indices.filter { rank(sl[it], l) < 99 }.minByOrNull { rank(sl[it], l) } }.toSet()
+                val checked = BooleanArray(ns) { it in best }
                 android.app.AlertDialog.Builder(this@PlayerActivity).setTitle("Sous-titres à télécharger")
                     .setMultiChoiceItems(labels.toTypedArray(), checked) { _, w, c -> checked[w] = c }
                     .setPositiveButton("Télécharger") { _, _ -> go(audio, (0 until ns).filter { checked[it] }.map { subs!!.getJSONObject(it).optString("k") }) }
                     .setNegativeButton("Annuler", null).show()
             }
-            if (na <= 1) return@launch pickSubs(null)
+            if (na <= 1) return@launch pickSubs(defAudio)
             val labels = (0 until na).map { audios!!.getJSONObject(it).optString("l") }
             val al = (0 until na).map { audios!!.getJSONObject(it).optString("lang") }
-            val def = prefLangs().firstNotNullOfOrNull { l -> al.indexOf(l).takeIf { it >= 0 } } ?: 0
+            // voix française et anglaise cochées par défaut (sinon la voix d'origine)
+            var def = dl.mapNotNull { l -> al.indexOf(l).takeIf { it >= 0 } }.toSet()
+            if (def.isEmpty()) def = setOf((0 until na).firstOrNull { audios!!.getJSONObject(it).optBoolean("orig") } ?: 0)
+            val ac = BooleanArray(na) { it in def }
             android.app.AlertDialog.Builder(this@PlayerActivity).setTitle("Voix à télécharger")
-                .setSingleChoiceItems(labels.toTypedArray(), def) { d, w -> d.dismiss(); pickSubs(audios!!.getJSONObject(w).optString("k")) }
+                .setMultiChoiceItems(labels.toTypedArray(), ac) { _, w, c -> ac[w] = c }
+                .setPositiveButton("Suivant") { _, _ ->
+                    val keys = (0 until na).filter { ac[it] }.map { audios!!.getJSONObject(it).optString("k") }
+                    pickSubs(if (keys.size > 1) keys.joinToString("|") + "|" else keys.firstOrNull() ?: "")
+                }
                 .setNegativeButton("Annuler", null).show()
         }
     }
@@ -309,15 +384,25 @@ class PlayerActivity : Activity() {
         if (busy) ticker.postDelayed({ refreshDl() }, 1000)
     }
 
+    /** Fichiers à lire : la vidéo puis chaque voix (meta « audios » depuis 3.83, sinon « audio »). Note aussi leurs noms et langues. */
+    private fun audioFiles(m: JSONObject, withVideo: Boolean): List<String> {
+        val a = m.optJSONArray("audios")
+        val list = if (a != null && a.length() > 0) (0 until a.length()).map { a.getJSONObject(it) } else listOf(JSONObject().put("f", m.optString("audio")))
+        audioNames = list.map { it.optString("l").ifEmpty { it.optString("lang").ifEmpty { "Voix" } } }
+        audioLangs = list.map { it.optString("lang") }
+        transLang = m.optString("spoken").ifEmpty { null }
+        return (if (withVideo) listOf(m.optString("video")) else emptyList()) + list.map { it.optString("f") }
+    }
+
     private fun playOffline(m: JSONObject) {
         offline = true
         val dir = OfflineVideos.dir(this, id)
         val files: DataSource.Factory = FileDataSource.Factory()
         val p = newPlayer()
         val sources = mutableListOf<MediaSource>()
-        for (k in listOf("video", "audio")) {
-            val f = File(dir, m.optString(k))
-            if (m.optString(k).isNotEmpty() && f.isFile)
+        for (n in audioFiles(m, true)) {
+            val f = File(dir, n)
+            if (n.isNotEmpty() && f.isFile)
                 sources += ProgressiveMediaSource.Factory(files).createMediaSource(MediaItem.fromUri(Uri.fromFile(f)))
         }
         if (sources.isEmpty()) throw IllegalStateException("fichiers hors ligne absents")
@@ -348,8 +433,8 @@ class PlayerActivity : Activity() {
             .setDefaultRequestProperties(mapOf("Accept" to "application/octet-stream"))
         val p = newPlayer()
         val sources = mutableListOf<MediaSource>()
-        for (k in listOf("video", "audio")) {
-            val u = urls[m.optString(k)] ?: continue
+        for (n in audioFiles(m, true)) {
+            val u = urls[n] ?: continue
             sources += ProgressiveMediaSource.Factory(ds).createMediaSource(MediaItem.fromUri(u))
         }
         if (sources.isEmpty()) throw IllegalStateException("fichiers absents de la sauvegarde")
@@ -574,7 +659,16 @@ class PlayerActivity : Activity() {
 
     private fun newPlayer(): ExoPlayer {
         val audio = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
-        val p = ExoPlayer.Builder(this)
+        val tee = androidx.media3.exoplayer.audio.TeeAudioProcessor(captions)
+        val rf = object : androidx.media3.exoplayer.DefaultRenderersFactory(this) {
+            override fun buildAudioSink(context: android.content.Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): androidx.media3.exoplayer.audio.AudioSink? =
+                androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                    .setAudioProcessors(arrayOf(tee))
+                    .build()
+        }
+        val p = ExoPlayer.Builder(this, rf)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this)))
             .setHandleAudioBecomingNoisy(true)
             .setAudioAttributes(audio, true)
@@ -609,6 +703,16 @@ class PlayerActivity : Activity() {
                 val g = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
                 val k = g?.let { textKey(it) }
                 if (k != curText) { curText = k; cueSeen = false; silentMs = 0 }
+                // une vraie piste de sous-titres s'affiche : plus besoin de la transcription
+                if (g != null && captions.active && cueSeen) { captions.stop(); capPaint() }
+                // plusieurs voix (hors ligne / GitHub) : bouton 🔊 et voix par défaut dans la langue de l'appli, sinon anglais
+                val ag = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+                voiceChip.visibility = if (ag.size > 1) View.VISIBLE else View.GONE
+                if (ag.size > 1 && !audioApplied && audioLangs.size == ag.size) {
+                    audioApplied = true
+                    val idx = prefLangs().firstNotNullOfOrNull { l -> audioLangs.indexOf(l).takeIf { it >= 0 } } ?: 0
+                    selectVoice(idx)
+                }
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { if (!isPlaying) saveResume() }
         })
@@ -669,6 +773,7 @@ class PlayerActivity : Activity() {
         scope.cancel()
         ticker.removeCallbacksAndMessages(null)
         subCheck.removeCallbacksAndMessages(null)
+        captions.stop()
         player?.release(); player = null
         super.onDestroy()
     }
