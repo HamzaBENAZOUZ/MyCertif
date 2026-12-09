@@ -736,7 +736,7 @@ function onClick(e) {
   const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc],[data-vd-ghsetup],[data-vd-offsync]");
   if (!b) return;
   const d = b.dataset;
-  if (d.vdOffsync) { setNativeLang(); try { window.AndroidVideo.dlSyncVoices(dlLangs().join(",")); } catch { return; } return ctx.toast(t("offSyncGo"), "ok"); }
+  if (d.vdOffsync) { setNativeLang(); try { if (d.vdOffsync !== "1") window.AndroidVideo.dlSyncVoices2(dlLangs().join(","), d.vdOffsync); else window.AndroidVideo.dlSyncVoices(dlLangs().join(",")); } catch { try { window.AndroidVideo.dlSyncVoices(dlLangs().join(",")); } catch { return; } } return ctx.toast(t("offSyncGo"), "ok"); }
   if (d.vdGhsetup) { ctx.toast(t("ghSetup"), "err"); location.hash = "#/settings"; setTimeout(() => { const r = document.getElementById("vd-gh-repo"); if (r) { r.scrollIntoView({ block: "center", behavior: "smooth" }); r.focus(); } }, 400); return; }
   if (d.vdGh) return ghSend(d.vdGh, d.t || "");
   if (d.vdLoc) return locClick(d.vdLoc, d.t || "");
@@ -1107,6 +1107,7 @@ function plHtml(key, v) {
           <button type="button" class="btn btn-primary btn-sm" data-vd-plplay="${ref}">${!window.AndroidVideo && it[cur] && cloudHas(it[cur].y) ? (locHas(it[cur].y) ? "💾" : "☁") : "▶"} ${esc(last > 0 ? t("plResume").replace("{n}", `${last + 1}/${n}`) : t("plPlay"))}</button>
           ${n ? `<button type="button" class="btn btn-ghost btn-xs vd-pltog${open ? " on" : ""}" data-vd-pllist="${ref}" aria-expanded="${open}">☰ ${esc(t("plList"))}</button>` : ""}
           ${canDl() && n ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-pldl="${ref}">⬇ ${esc(t("plDl"))}</button>` : ""}
+          ${nOff && window.AndroidVideo && window.AndroidVideo.dlSyncVoices ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-offsync="${esc(it.filter(x => dlState(x.y).s === "done").map(x => x.y).join(","))}" title="${esc(t("offSyncTip"))}">🔊 ${esc(t("offSync"))}</button>` : ""}
           ${(ghOn() || ghSetupNeeded()) && n ? `<button type="button" class="btn btn-ghost btn-xs" ${ghOn() ? `data-vd-plgh="${ref}"` : 'data-vd-ghsetup="1"'}>☁ ${esc(t("plGh"))}</button>` : ""}
           ${canPl() ? `<button type="button" class="btn btn-ghost btn-xs${plPending.has(v.p) ? " vd-spin" : ""}" data-vd-plsync="${ref}" data-p="${esc(v.p)}" title="${esc(t("plSync"))}" aria-label="${esc(t("plSync"))}">↻</button>` : ""}
           <button type="button" class="btn btn-ghost btn-xs" data-vd-open="${ref}" title="${esc(openLabel())}" aria-label="${esc(openLabel())}">📲</button>

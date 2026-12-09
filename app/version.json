@@ -1,9 +1,9 @@
 {
-  "versionCode": 104,
-  "versionName": "3.83",
+  "versionCode": 105,
+  "versionName": "3.84",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Hors ligne : voix et sous-titres français et anglais téléchargés par défaut (plusieurs voix possibles, bouton 🔊 dans le lecteur). Bouton « Synchroniser les voix » pour compléter les vidéos déjà téléchargées, bande « Téléchargées sur cet appareil » repliable. Vidéo sans aucun sous-titre : transcription automatique du son pendant la lecture (Android 13+, bouton 🎙).",
-    "en": "Offline: French and English voices and subtitles downloaded by default (several voices possible, 🔊 button in the player). « Sync voices » button to complete videos already downloaded, collapsible « Downloaded on this device » band. Video without any subtitles: automatic transcription of the sound during playback (Android 13+, 🎙 button)."
+    "fr": "Bouton « 🔊 Synchroniser les voix (FR + EN) » aussi sur la carte d'une playlist (vidéos hors ligne de la playlist). Bouton 🔊 toujours visible dans le lecteur : liste des voix ou voix unique.",
+    "en": "« 🔊 Sync voices (FR + EN) » button also on a playlist card (its offline videos). 🔊 button always shown in the player: list of voices or the only voice."
   }
 }

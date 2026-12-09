@@ -142,7 +142,11 @@ class PlayerActivity : Activity() {
     private fun voiceDialog() {
         val p = player ?: return
         val groups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-        if (groups.size < 2) return
+        if (groups.size < 2) {
+            val one = audioNames.firstOrNull() ?: groups.firstOrNull()?.getTrackFormat(0)?.language ?: "?"
+            Toast.makeText(this, "Une seule voix pour cette vidéo : $one." + (if (offline) " « Synchroniser les voix » (carte de la playlist ou Mes vidéos) ajoute le français et l'anglais quand YouTube les propose." else ""), Toast.LENGTH_LONG).show()
+            return
+        }
         val labels = groups.mapIndexed { i, g -> audioNames.getOrNull(i) ?: g.getTrackFormat(0).label ?: g.getTrackFormat(0).language ?: "Voix ${i + 1}" }
         val cur = groups.indexOfFirst { it.isSelected }
         android.app.AlertDialog.Builder(this).setTitle("Voix").setSingleChoiceItems(labels.toTypedArray(), cur) { d, w ->
@@ -192,7 +196,7 @@ class PlayerActivity : Activity() {
         speedChip = chip(speedLabel(prefs.getFloat("speed", 1f))) { speedDialog() }
         bar.addView(speedChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
         bar.addView(chip("Aa Sous-titres") { subStyleDialog() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
-        voiceChip = chip("🔊 Voix") { voiceDialog() }.apply { visibility = View.GONE }
+        voiceChip = chip("🔊 Voix") { voiceDialog() }
         bar.addView(voiceChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
         capChip = chip("🎙 Transcrire") { capToggle() }
         bar.addView(capChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
@@ -707,7 +711,7 @@ class PlayerActivity : Activity() {
                 if (g != null && captions.active && cueSeen) { captions.stop(); capPaint() }
                 // plusieurs voix (hors ligne / GitHub) : bouton 🔊 et voix par défaut dans la langue de l'appli, sinon anglais
                 val ag = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-                voiceChip.visibility = if (ag.size > 1) View.VISIBLE else View.GONE
+                if (ag.size == 1 && audioNames.size == 1) voiceChip.text = "🔊 " + audioNames[0]
                 if (ag.size > 1 && !audioApplied && audioLangs.size == ag.size) {
                     audioApplied = true
                     val idx = prefLangs().firstNotNullOfOrNull { l -> audioLangs.indexOf(l).takeIf { it >= 0 } } ?: 0
