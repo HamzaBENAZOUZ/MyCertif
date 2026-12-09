@@ -1,9 +1,9 @@
 {
-  "versionCode": 101,
-  "versionName": "3.80",
+  "versionCode": 102,
+  "versionName": "3.81",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Lecteur intégré : le menu ⚙ > Vitesse propose maintenant les vitesses fines (0,75 ; 0,8 ; 0,85 ; 0,9 ; 0,95 ; Normal ; 1,05… jusqu'à 2) au lieu de 0,25 et 0,5.",
-    "en": "Built-in player: the ⚙ > Speed menu now offers fine speeds (0.75, 0.8, 0.85, 0.9, 0.95, Normal, 1.05… up to 2) instead of 0.25 and 0.5."
+    "fr": "Sur PC : le bouton ☁ s'affiche toujours (il mène au réglage du dépôt si besoin). Une playlist lit ses vidéos sauvegardées depuis ton dépôt GitHub (bouton « ☁ Lire ») et enchaîne la suivante.",
+    "en": "On PC: the ☁ button always shows (it leads to the repository setting if needed). A playlist plays its backed-up videos from your GitHub repository (« ☁ Play » button) and moves on to the next one."
   }
 }
