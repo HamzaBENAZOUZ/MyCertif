@@ -515,7 +515,7 @@ class VideoDownloadService : Service() {
         const val A_SYNC = "sync"
 
         /** Ajoute les voix et sous-titres (langues « fr,en ») qui manquent aux vidéos déjà téléchargées. */
-        fun syncVoices(ctx: Context, langs: String, ids: String = "") {
+        @JvmOverloads fun syncVoices(ctx: Context, langs: String, ids: String = "") {
             ctx.startForegroundService(Intent(ctx, VideoDownloadService::class.java).setAction(A_SYNC).putExtra("langs", langs).putExtra("ids", ids))
         }
 
