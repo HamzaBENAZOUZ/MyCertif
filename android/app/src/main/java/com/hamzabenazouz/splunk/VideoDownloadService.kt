@@ -85,7 +85,8 @@ class VideoDownloadService : Service() {
             A_CANCEL -> OfflineVideos.jobs[id]?.cancelled = true
             A_SYNC -> {
                 val langs = i.getStringExtra("langs")?.takeIf { Regex("[a-z]{2,3}(,[a-z]{2,3})*").matches(it) } ?: "fr,en"
-                val ids = OfflineVideos.ids(this).filter { OfflineVideos.jobs[it] == null }
+                val only = i.getStringExtra("ids").orEmpty().split(",").filter { VideoActivity.validId(it) }.toSet()
+                val ids = OfflineVideos.ids(this).filter { OfflineVideos.jobs[it] == null && (only.isEmpty() || it in only) }
                 synchronized(this) { if (pending <= 0) { synced = 0; syncAdded = 0 }; pending += ids.size }
                 for (v in ids) queue.trySend(Req(v, "", langs, null, sync = true))
                 if (ids.isEmpty()) nm.notify(NOTIF + 1, Notification.Builder(this, CH).setSmallIcon(android.R.drawable.stat_sys_download_done)
@@ -514,8 +515,8 @@ class VideoDownloadService : Service() {
         const val A_SYNC = "sync"
 
         /** Ajoute les voix et sous-titres (langues « fr,en ») qui manquent aux vidéos déjà téléchargées. */
-        fun syncVoices(ctx: Context, langs: String) {
-            ctx.startForegroundService(Intent(ctx, VideoDownloadService::class.java).setAction(A_SYNC).putExtra("langs", langs))
+        @JvmOverloads fun syncVoices(ctx: Context, langs: String, ids: String = "") {
+            ctx.startForegroundService(Intent(ctx, VideoDownloadService::class.java).setAction(A_SYNC).putExtra("langs", langs).putExtra("ids", ids))
         }
 
         /** Envoi sur le dépôt GitHub privé (téléchargement d'abord si la vidéo n'est pas encore sur l'appareil). */

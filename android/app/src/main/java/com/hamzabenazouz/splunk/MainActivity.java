@@ -1175,6 +1175,11 @@ public class MainActivity extends Activity {
             askNotifications();
             VideoDownloadService.Companion.syncVoices(MainActivity.this, langs == null ? "fr,en" : langs);
         }
+        /** Idem pour certaines vidéos seulement (identifiants séparés par des virgules). */
+        @JavascriptInterface public void dlSyncVoices2(String langs, String ids) {
+            askNotifications();
+            VideoDownloadService.Companion.syncVoices(MainActivity.this, langs == null ? "fr,en" : langs, ids == null ? "" : ids);
+        }
         @JavascriptInterface public String dlList() { return OfflineVideos.INSTANCE.list(MainActivity.this); }
         /** Vidéos d'une playlist YouTube (NewPipeExtractor, en arrière-plan) : réponse dans window.__vdPl(liste, json). */
         @JavascriptInterface public void playlist(final String list) {
