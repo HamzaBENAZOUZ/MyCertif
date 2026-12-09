@@ -1,9 +1,9 @@
 {
-  "versionCode": 105,
-  "versionName": "3.84",
+  "versionCode": 106,
+  "versionName": "3.85",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Bouton « 🔊 Synchroniser les voix (FR + EN) » aussi sur la carte d'une playlist (vidéos hors ligne de la playlist). Bouton 🔊 toujours visible dans le lecteur : liste des voix ou voix unique.",
-    "en": "« 🔊 Sync voices (FR + EN) » button also on a playlist card (its offline videos). 🔊 button always shown in the player: list of voices or the only voice."
+    "fr": "Lecteur : le bouton 🔊 liste aussi toutes les voix proposées par YouTube. Sur une vidéo hors ligne, « ⬇ Ajouter » télécharge la voix choisie sans retélécharger la vidéo. Les vidéos hors ligne pas encore synchronisées reçoivent automatiquement les voix et sous-titres FR + EN (à l'ouverture de l'appli ou de la vidéo).",
+    "en": "Player: the 🔊 button also lists every voice YouTube offers. On an offline video, « ⬇ Add » downloads the chosen voice without downloading the video again. Offline videos not yet synced automatically get the FR + EN voices and subtitles (when the app or the video opens)."
   }
 }

@@ -139,19 +139,38 @@ class PlayerActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 21 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) { captions.start(capLang()); capPaint() }
     }
+    /** Voix : celles du lecteur (téléchargées ou du flux) + les autres voix proposées par YouTube, à ajouter. */
     private fun voiceDialog() {
         val p = player ?: return
         val groups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-        if (groups.size < 2) {
-            val one = audioNames.firstOrNull() ?: groups.firstOrNull()?.getTrackFormat(0)?.language ?: "?"
-            Toast.makeText(this, "Une seule voix pour cette vidéo : $one." + (if (offline) " « Synchroniser les voix » (carte de la playlist ou Mes vidéos) ajoute le français et l'anglais quand YouTube les propose." else ""), Toast.LENGTH_LONG).show()
-            return
+        val local = groups.mapIndexed { i, g -> audioNames.getOrNull(i) ?: g.getTrackFormat(0).label ?: g.getTrackFormat(0).language ?: "Voix ${i + 1}" }
+        Toast.makeText(this, "Recherche des voix proposées par YouTube…", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val o = try { JSONObject(withContext(Dispatchers.IO) { VideoDownloadService.options(id) }) } catch (_: Throwable) { null }
+            if (isFinishing) return@launch
+            val have = audioLangs.filter { it.isNotEmpty() }.toSet()
+            val remote = o?.optJSONArray("audios")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty()
+                .filter { offline && it.optString("lang").isNotEmpty() && it.optString("lang") !in have || !offline && groups.size < 2 }
+                .filter { offline || it.optString("lang") != (groups.firstOrNull()?.getTrackFormat(0)?.language ?: "").substringBefore('-') }
+            val labels = local + remote.map { (if (offline) "⬇ Ajouter : " else "⬇ Télécharger avec : ") + it.optString("l") }
+            if (labels.isEmpty()) { Toast.makeText(this@PlayerActivity, "Aucune autre voix pour cette vidéo.", Toast.LENGTH_LONG).show(); return@launch }
+            val cur = groups.indexOfFirst { it.isSelected }
+            android.app.AlertDialog.Builder(this@PlayerActivity).setTitle(if (remote.isEmpty() && local.size < 2) "Une seule voix pour cette vidéo" else "Voix")
+                .setSingleChoiceItems(labels.toTypedArray(), cur) { d, w ->
+                    d.dismiss()
+                    if (w < local.size) { if (local.size > 1) selectVoice(w); return@setSingleChoiceItems }
+                    val r = remote[w - local.size]
+                    if (offline) {
+                        VideoDownloadService.syncVoices(this@PlayerActivity, r.optString("lang"), id)
+                        Toast.makeText(this@PlayerActivity, "Ajout de la voix « ${r.optString("l")} » : rouvre la vidéo quand la notification dit que c'est fini.", Toast.LENGTH_LONG).show()
+                    } else {
+                        val dl = (prefLangs() + listOf("fr", "en")).distinct()
+                        VideoDownloadService.start(this@PlayerActivity, id, title, r.optString("k"), org.json.JSONArray(listOf("lang:" + dl.joinToString(","))).toString())
+                        Toast.makeText(this@PlayerActivity, "Téléchargement avec la voix « ${r.optString("l")} » lancé.", Toast.LENGTH_LONG).show()
+                        ticker.postDelayed({ refreshDl() }, 400)
+                    }
+                }.setNegativeButton("Fermer", null).show()
         }
-        val labels = groups.mapIndexed { i, g -> audioNames.getOrNull(i) ?: g.getTrackFormat(0).label ?: g.getTrackFormat(0).language ?: "Voix ${i + 1}" }
-        val cur = groups.indexOfFirst { it.isSelected }
-        android.app.AlertDialog.Builder(this).setTitle("Voix").setSingleChoiceItems(labels.toTypedArray(), cur) { d, w ->
-            selectVoice(w); d.dismiss()
-        }.show()
     }
     private fun selectVoice(i: Int) {
         val p = player ?: return
@@ -400,6 +419,15 @@ class PlayerActivity : Activity() {
 
     private fun playOffline(m: JSONObject) {
         offline = true
+        // jamais synchronisée : voix et sous-titres FR + EN ajoutés en arrière-plan (si réseau)
+        val dl = (prefLangs() + listOf("fr", "en")).distinct()
+        if (!VideoDownloadService.synced(m, dl.joinToString(",")) && OfflineVideos.jobs[id] == null) {
+            val cm = getSystemService(android.net.ConnectivityManager::class.java)
+            if (cm?.activeNetwork != null) {
+                VideoDownloadService.syncVoices(this, dl.joinToString(","), id, true)
+                Toast.makeText(this, "Synchronisation des voix et sous-titres FR + EN de cette vidéo en arrière-plan.", Toast.LENGTH_SHORT).show()
+            }
+        }
         val dir = OfflineVideos.dir(this, id)
         val files: DataSource.Factory = FileDataSource.Factory()
         val p = newPlayer()
