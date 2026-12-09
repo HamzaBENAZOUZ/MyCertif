@@ -39,7 +39,7 @@ const L = {
     ghStep1: "Sur github.com : New repository, nom MyCertif-videos, Private, coche « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate : Only select repositories = MyCertif-videos, Permissions : Contents, Actions et Workflows en Read and write.", ghStep3: "Colle le dépôt et le jeton ici (gardés sur cet appareil seulement, à refaire sur la tablette).",
     ghRepo: "Dépôt (propriétaire/nom)", ghToken: "Jeton", ghTokSet: "jeton enregistré (laisser vide pour le garder)", ghForget: "Oublier le jeton", ghForgot: "Jeton effacé.", ghTesting: "Vérification…",
     ghTestOk: "Dépôt privé prêt.", ghTestPublic: "Attention : ce dépôt est public. Rends-le privé avant d'y envoyer des vidéos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Envoi", ghSend: "GitHub",
-    ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
+    ghLoading: "Lecture depuis ta sauvegarde GitHub…", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
     ghAlready: "Déjà sur GitHub : le lecteur intégré la lit depuis ta sauvegarde.", plGh: "Tout sur GitHub", plGhQ: "Envoyer les {n} vidéos de la playlist sur GitHub ?",
     ghModeL: "Envoi", ghModeSrv: "Par GitHub (sans passer par l'appareil)", ghModeDev: "Par cet appareil",
     ghModeHelp: "« Par GitHub » : ton dépôt télécharge lui-même la vidéo (720p, voix et sous-titres dans la langue de l'appli, sinon anglais), sans utiliser ta connexion ; compte quelques minutes par vidéo (minutes GitHub Actions de ton compte). Si YouTube bloque GitHub, passe à « Par cet appareil ».",
@@ -71,7 +71,7 @@ const L = {
     ghStep1: "On github.com: New repository, name MyCertif-videos, Private, tick « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate: Only select repositories = MyCertif-videos, Permissions: Contents, Actions and Workflows set to Read and write.", ghStep3: "Paste the repository and token here (kept on this device only, do it again on the tablet).",
     ghRepo: "Repository (owner/name)", ghToken: "Token", ghTokSet: "token saved (leave empty to keep it)", ghForget: "Forget the token", ghForgot: "Token deleted.", ghTesting: "Checking…",
     ghTestOk: "Private repository ready.", ghTestPublic: "Warning: this repository is public. Make it private before uploading videos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Upload", ghSend: "GitHub",
-    ghLoading: "Playing from your GitHub backup…", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
+    ghLoading: "Playing from your GitHub backup…", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
     ghAlready: "Already on GitHub: the built-in player plays it from your backup.", plGh: "All to GitHub", plGhQ: "Send the {n} videos of the playlist to GitHub?",
     ghModeL: "Upload", ghModeSrv: "Through GitHub (not via this device)", ghModeDev: "From this device",
     ghModeHelp: "« Through GitHub »: your repository downloads the video itself (720p, voice and subtitles in the app language, else English) without using your connection; a few minutes per video (your GitHub Actions minutes). If YouTube blocks GitHub, switch to « From this device ».",
@@ -241,7 +241,7 @@ function itemHtml(key, v) {
     <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>${v.s ? `<span class="mono small muted">${esc(t("from"))} ${fmtTime(v.s)}</span>` : ""}
       <div class="vd-acts">
         <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(openLabel())}</button>
-        ${canDl() ? dlBtnHtml(v.y, v.t) : ""}${ghBtnHtml(v.y, v.t)}
+        ${canDl() ? dlBtnHtml(v.y, v.t) : ""}${ghBtnHtml(v.y, v.t)}${locBtnHtml(v.y, v.t)}
         <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${esc(key)}|${esc(v.i)}">↗ ${esc(t("share"))}</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${esc(key)}|${esc(v.i)}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${esc(key)}|${esc(v.i)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
@@ -471,7 +471,7 @@ function play(btn, v) {
   // appli Android 3.64+ : écran vidéo de MyCertif (le lecteur intégré à la page y restait figé)
   try { if (window.AndroidVideo && window.AndroidVideo.play) { window.AndroidVideo.play(v.y, v.s || 0, v.t || ""); return; } } catch { /* */ }
   // PC : copie sauvegardée dans le dépôt GitHub privé, lue via le relais Supabase
-  if (!window.AndroidVideo && ghOn() && ghIds.has(v.y) && ctx.relay) return webGhPlay(btn, v);
+  if (!window.AndroidVideo && (locHas(v.y) || (ghOn() && ghIds.has(v.y) && ctx.relay))) return webGhPlay(btn, v);
   iframeIn(btn, embedUrl(v), v.t);
 }
 /* ---------- lecture web de la sauvegarde GitHub ----------
@@ -490,69 +490,186 @@ const resumeSet = (y, s) => { try { const o = JSON.parse(localStorage.getItem(RE
 async function webGhPlay(btn, v) {
   const frame = btn.closest(".vd-frame") || (btn.closest(".vd-item") || document).querySelector(".vd-frame");
   if (!frame) return;
+  // copie sur ce PC d'abord (lecture sans réseau), sinon la sauvegarde GitHub
+  const loc = locHas(v.y) ? await locSource(v.y).catch(() => null) : null;
+  if (!loc && (!ghOn() || !ghIds.has(v.y) || !ctx.relay || navigator.onLine === false)) return iframeIn(btn, embedUrl(v), v.t);
   document.querySelectorAll(".vd-frame.on").forEach(f => { if (f !== frame) { const sl = f.closest(".vd-slot"); f.classList.remove("on"); f.innerHTML = ""; if (sl) fill(sl); } });
   frame.classList.add("on");
-  frame.innerHTML = `<div class="vd-ghload mono">☁ ${esc(t("ghLoading"))}</div>`;
+  frame.innerHTML = `<div class="vd-ghload mono">${loc ? "💾" : "☁"} ${esc(t(loc ? "locLoading" : "ghLoading"))}</div>`;
   try {
-    const r = await ghRelay({ mode: "release", tag: "v-" + v.y });
-    const as = r.assets || [], A = n => as.find(a => a.name === n);
-    if (!A("meta.json")) throw new Error(t("ghMissing"));
-    const meta = JSON.parse((await ghRelay({ mode: "text", asset: A("meta.json").id })).text);
-    const url = async n => { const a = A(n); return a ? (await ghRelay({ asset: a.id })).url : ""; };
-    const [vu, au] = await Promise.all([url(meta.video), meta.audio ? url(meta.audio) : ""]);
-    if (!vu) throw new Error(t("ghMissing"));
-    // sous-titres : langue de l'appli, sinon langue parlée, sinon anglais
-    const subs = (meta.subs || []).filter(s => A(s.f)).slice(0, 40);
-    const want = [...prefLangs(), meta.spoken, "en"].filter(Boolean);
-    const rk = s => { const c = String(s.code || "").split("-")[0].toLowerCase(), i = want.indexOf(c); return (i < 0 ? 99 : i) * 2 + (s.auto ? 1 : 0); };
-    const def = subs.length ? subs.reduce((b, s) => (rk(s) < rk(b) ? s : b)) : null;
-    const texts = await Promise.all(subs.map(s => ghRelay({ mode: "text", asset: A(s.f).id }).then(x => x.text).catch(() => "")));
-    if (!frame.isConnected || !frame.classList.contains("on")) return;
-    frame.innerHTML = `<video controls playsinline autoplay preload="auto" crossorigin="anonymous" title="${esc(meta.title || v.t || "")}"></video>${au ? '<audio preload="auto" hidden></audio>' : ""}`;
-    const vid = frame.querySelector("video"), aud = frame.querySelector("audio");
-    subs.forEach((s, i) => {
-      if (!texts[i] || !/^WEBVTT/.test(texts[i].trim())) return;
-      const tr = document.createElement("track");
-      tr.kind = "subtitles"; tr.label = s.name || s.code; tr.srclang = String(s.code || "").split("-")[0];
-      tr.src = URL.createObjectURL(new Blob([texts[i]], { type: "text/vtt" }));
-      if (s === def) tr.default = true;
-      vid.appendChild(tr);
-    });
-    vid.removeAttribute("crossorigin");   // les pistes sont des blob: ; la vidéo signée n'a pas besoin de CORS
-    vid.src = vu; if (aud) aud.src = au;
-    const start = v.s || resumeGet(v.y);
-    if (start) vid.addEventListener("loadedmetadata", () => { vid.currentTime = start; }, { once: true });
-    if (aud) {
-      const sync = () => { if (Math.abs(aud.currentTime - vid.currentTime) > 0.25) aud.currentTime = vid.currentTime; };
-      vid.addEventListener("play", () => { sync(); aud.play().catch(() => {}); });
-      vid.addEventListener("playing", () => { sync(); aud.play().catch(() => {}); });
-      vid.addEventListener("pause", () => aud.pause());
-      vid.addEventListener("waiting", () => aud.pause());
-      vid.addEventListener("seeked", sync);
-      vid.addEventListener("timeupdate", sync);
-      vid.addEventListener("ratechange", () => { aud.playbackRate = vid.playbackRate; });
-      vid.addEventListener("volumechange", () => { aud.volume = vid.volume; aud.muted = vid.muted; });
-    }
-    let saved = 0;
-    vid.addEventListener("timeupdate", () => { if (Date.now() - saved > 5000) { saved = Date.now(); resumeSet(v.y, vid.duration && vid.currentTime > vid.duration - 15 ? 0 : Math.floor(vid.currentTime)); } });
-    vid.addEventListener("ended", () => resumeSet(v.y, 0));
-    // lien signé expiré (≈ 1 h) : on redemande des liens neufs et on reprend au même endroit
-    let renew = 0;
-    const again = async () => {
-      if (renew++ > 3 || !frame.contains(vid)) return;
-      try {
-        const at = vid.currentTime, go = !vid.paused || vid.error;
-        const [nv, na] = await Promise.all([url(meta.video), meta.audio ? url(meta.audio) : ""]);
-        vid.src = nv; if (aud && na) aud.src = na;
-        vid.addEventListener("loadedmetadata", () => { vid.currentTime = at; if (go) vid.play().catch(() => {}); }, { once: true });
-      } catch { /* */ }
-    };
-    vid.addEventListener("error", again);
-    if (aud) aud.addEventListener("error", again);
+    const src = loc || await ghSource(v.y);
+    await mountPlayer(frame, v, src);
   } catch (e) {
     ctx.toast(`${t("ghPlayErr")} : ${e.message}`, "err");
     iframeIn(btn, embedUrl(v), v.t);
   }
+}
+/** Source GitHub : { meta, url(nom), text(nom) } ; les liens signés durent ≈ 1 h. */
+async function ghSource(y) {
+  const r = await ghRelay({ mode: "release", tag: "v-" + y });
+  const as = r.assets || [], A = n => as.find(a => a.name === n);
+  if (!A("meta.json")) throw new Error(t("ghMissing"));
+  const meta = JSON.parse((await ghRelay({ mode: "text", asset: A("meta.json").id })).text);
+  return {
+    meta, has: n => !!A(n), size: n => (A(n) || {}).size || 0, renew: true,
+    url: async n => { const a = A(n); return a ? (await ghRelay({ asset: a.id })).url : ""; },
+    text: async n => { const a = A(n); return a ? (await ghRelay({ mode: "text", asset: a.id })).text : ""; },
+  };
+}
+async function mountPlayer(frame, v, src) {
+  const meta = src.meta;
+  const [vu, au] = await Promise.all([src.url(meta.video), meta.audio ? src.url(meta.audio) : ""]);
+  if (!vu) throw new Error(t("ghMissing"));
+  // sous-titres : langue de l'appli, sinon langue parlée, sinon anglais
+  const subs = (meta.subs || []).filter(s => src.has(s.f)).slice(0, 40);
+  const want = [...prefLangs(), meta.spoken, "en"].filter(Boolean);
+  const rk = s => { const c = String(s.code || "").split("-")[0].toLowerCase(), i = want.indexOf(c); return (i < 0 ? 99 : i) * 2 + (s.auto ? 1 : 0); };
+  const def = subs.length ? subs.reduce((b, s) => (rk(s) < rk(b) ? s : b)) : null;
+  const texts = await Promise.all(subs.map(s => src.text(s.f).catch(() => "")));
+  if (!frame.isConnected || !frame.classList.contains("on")) return;
+  frame.innerHTML = `<video controls playsinline autoplay preload="auto" title="${esc(meta.title || v.t || "")}"></video>${au ? '<audio preload="auto" hidden></audio>' : ""}`;
+  const vid = frame.querySelector("video"), aud = frame.querySelector("audio");
+  subs.forEach((s, i) => {
+    if (!texts[i] || !/^WEBVTT/.test(texts[i].trim())) return;
+    const tr = document.createElement("track");
+    tr.kind = "subtitles"; tr.label = s.name || s.code; tr.srclang = String(s.code || "").split("-")[0];
+    tr.src = URL.createObjectURL(new Blob([texts[i]], { type: "text/vtt" }));
+    if (s === def) tr.default = true;
+    vid.appendChild(tr);
+  });
+  vid.src = vu; if (aud) aud.src = au;
+  const start = v.s || resumeGet(v.y);
+  if (start) vid.addEventListener("loadedmetadata", () => { vid.currentTime = start; }, { once: true });
+  if (aud) {
+    const sync = () => { if (Math.abs(aud.currentTime - vid.currentTime) > 0.25) aud.currentTime = vid.currentTime; };
+    vid.addEventListener("play", () => { sync(); aud.play().catch(() => {}); });
+    vid.addEventListener("playing", () => { sync(); aud.play().catch(() => {}); });
+    vid.addEventListener("pause", () => aud.pause());
+    vid.addEventListener("waiting", () => aud.pause());
+    vid.addEventListener("seeked", sync);
+    vid.addEventListener("timeupdate", sync);
+    vid.addEventListener("ratechange", () => { aud.playbackRate = vid.playbackRate; });
+    vid.addEventListener("volumechange", () => { aud.volume = vid.volume; aud.muted = vid.muted; });
+  }
+  let saved = 0;
+  vid.addEventListener("timeupdate", () => { if (Date.now() - saved > 5000) { saved = Date.now(); resumeSet(v.y, vid.duration && vid.currentTime > vid.duration - 15 ? 0 : Math.floor(vid.currentTime)); } });
+  vid.addEventListener("ended", () => resumeSet(v.y, 0));
+  if (!src.renew) return;
+  // lien signé expiré (≈ 1 h) : on redemande des liens neufs et on reprend au même endroit
+  let renew = 0;
+  const again = async () => {
+    if (renew++ > 3 || !frame.contains(vid)) return;
+    try {
+      const at = vid.currentTime, go = !vid.paused || vid.error;
+      const [nv, na] = await Promise.all([src.url(meta.video), meta.audio ? src.url(meta.audio) : ""]);
+      vid.src = nv; if (aud && na) aud.src = na;
+      vid.addEventListener("loadedmetadata", () => { vid.currentTime = at; if (go) vid.play().catch(() => {}); }, { once: true });
+    } catch { /* */ }
+  };
+  vid.addEventListener("error", again);
+  if (aud) aud.addEventListener("error", again);
+}
+
+/* ---------- copie hors ligne sur PC (navigateurs Chrome / Edge) ----------
+   Un dossier choisi une fois (File System Access, poignée gardée dans IndexedDB) reçoit <dossier>/<id>/ :
+   vidéo, audio, sous-titres puis meta.json en dernier. Les gros fichiers viennent du dépôt GitHub par morceaux de 16 Mo
+   via le relais (les liens signés de GitHub ne sont pas lisibles directement par une page web). */
+export const canLocal = () => !window.AndroidVideo && typeof window.showDirectoryPicker === "function";
+const LOC_IDS = "mycertif-local-ids", CHUNK = 16 * 1024 * 1024;
+let locIds = (() => { try { return JSON.parse(localStorage.getItem(LOC_IDS)) || {}; } catch { return {}; } })();
+const locSave = () => { try { localStorage.setItem(LOC_IDS, JSON.stringify(locIds)); } catch { /* */ } };
+const locHas = y => canLocal() && !!(locIds[y] && locIds[y].done);
+const LOC = {};   // téléchargements en cours { id: { p } }
+function idb(mode, fn) {
+  return new Promise((ok, ko) => {
+    const rq = indexedDB.open("mycertif-local", 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore("kv");
+    rq.onerror = () => ko(rq.error);
+    rq.onsuccess = () => { const tx = rq.result.transaction("kv", mode), r = fn(tx.objectStore("kv")); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => ko(tx.error); };
+  });
+}
+/** Dossier des vidéos ; ask = la demande vient d'un clic (on peut ouvrir le sélecteur ou redemander l'accès). */
+async function locDir(ask) {
+  let h = await idb("readonly", s => s.get("dir")).catch(() => null);
+  if (h) {
+    let p = await h.queryPermission({ mode: "readwrite" });
+    if (p !== "granted" && ask) p = await h.requestPermission({ mode: "readwrite" });
+    if (p === "granted") return h;
+    if (!ask) return null;
+  }
+  if (!ask) return null;
+  h = await window.showDirectoryPicker({ id: "mycertif-videos", mode: "readwrite", startIn: "videos" });
+  await idb("readwrite", s => s.put(h, "dir"));
+  return h;
+}
+async function locSource(y) {
+  const dir = await locDir(true), d = await dir.getDirectoryHandle(y);
+  const file = async n => (await d.getFileHandle(n)).getFile();
+  const meta = JSON.parse(await (await file("meta.json")).text());
+  const names = new Set(); for await (const k of d.keys()) names.add(k);
+  return { meta, has: n => names.has(n), size: () => 0, renew: false,
+    url: async n => (names.has(n) ? URL.createObjectURL(await file(n)) : ""), text: async n => (names.has(n) ? (await file(n)).text() : "") };
+}
+async function locSaveVideo(y, title) {
+  if (LOC[y]) return;
+  if (!ghOn() || !ghIds.has(y)) return ctx.toast(t("locNeedGh"), "err");
+  let dir; try { dir = await locDir(true); } catch { return; }   // sélecteur annulé
+  if (!dir) return;
+  LOC[y] = { p: 0 }; locPaint(y);
+  try {
+    const src = await ghSource(y), meta = src.meta, d = await dir.getDirectoryHandle(y, { create: true });
+    const big = [meta.video, meta.audio].filter(n => n && src.has(n));
+    const total = big.reduce((s, n) => s + src.size(n), 0) || 1; let done = 0;
+    for (const n of big) {
+      let url = await src.url(n); const size = src.size(n);
+      const w = await (await d.getFileHandle(n, { create: true })).createWritable();
+      try {
+        for (let pos = 0, tries = 0; pos < size;) {
+          const end = Math.min(pos + CHUNK, size) - 1;
+          let blob;
+          try { blob = await ghRelay({ mode: "chunk", url, start: pos, end }); }
+          catch (e) { if (tries++ < 4) { url = await src.url(n); continue; } throw e; }
+          if (!(blob instanceof Blob) || blob.size !== end - pos + 1) { if (tries++ < 4) { url = await src.url(n); continue; } throw new Error(t("locBad")); }
+          await w.write({ type: "write", position: pos, data: blob });
+          pos = end + 1; done += blob.size; tries = 0;
+          LOC[y].p = Math.min(99, Math.floor(done * 100 / total)); locPaint(y);
+        }
+        await w.close();
+      } catch (e) { await w.abort().catch(() => {}); throw e; }
+    }
+    for (const s of meta.subs || []) {
+      if (!src.has(s.f)) continue;
+      const txt = await src.text(s.f).catch(() => ""); if (!txt) continue;
+      const w = await (await d.getFileHandle(s.f, { create: true })).createWritable(); await w.write(txt); await w.close();
+    }
+    const w = await (await d.getFileHandle("meta.json", { create: true })).createWritable(); await w.write(JSON.stringify(meta)); await w.close();
+    locIds[y] = { done: 1, mb: Math.round(total / 1048576), t: title || meta.title || "", at: Date.now() }; locSave();
+    ctx.toast(t("locDone"), "ok");
+  } catch (e) {
+    ctx.toast(`${t("locErr")} : ${e.message}`, "err");
+  } finally { delete LOC[y]; locPaint(y); }
+}
+async function locDelete(y) {
+  if (!window.confirm(t("locDelQ"))) return;
+  try { const dir = await locDir(true); if (dir) await dir.removeEntry(y, { recursive: true }); } catch { /* dossier déjà supprimé */ }
+  delete locIds[y]; locSave(); locPaint(y);
+}
+function locLabel(y, c) {
+  if (LOC[y]) return c ? `💾${LOC[y].p}%` : `💾 ${LOC[y].p} %`;
+  if (locHas(y)) return c ? "💾✓" : `💾 ✓ ${t("locOk")}`;
+  return c ? "💾" : `💾 ${t("locSend")}`;
+}
+function locBtnHtml(y, title = "", c = false) {
+  if (!canLocal() || !(locHas(y) || (ghOn() && ghIds.has(y)))) return "";
+  return `<button type="button" class="btn btn-ghost btn-xs vd-loc${c ? " vd-dlc" : ""}" data-vd-loc="${esc(y)}" data-t="${esc(title)}"${c ? ' data-c="1"' : ""} title="${esc(t(locHas(y) ? "locDelTip" : "locTip"))}">${esc(locLabel(y, c))}</button>`;
+}
+function locPaint(y) {
+  document.querySelectorAll(`[data-vd-loc="${CSS.escape(y)}"]`).forEach(b => { b.textContent = locLabel(y, b.dataset.c); b.title = t(locHas(y) ? "locDelTip" : "locTip"); });
+}
+function locClick(y, title) {
+  if (LOC[y]) return;
+  if (locHas(y)) return locDelete(y);
+  locSaveVideo(y, title);
 }
 function iframeIn(btn, src, title) {
   const frame = btn.closest(".vd-frame") || (btn.closest(".vd-item") || document).querySelector(".vd-frame");
@@ -606,10 +723,11 @@ function del(ref) {
 }
 
 function onClick(e) {
-  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh]");
+  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc]");
   if (!b) return;
   const d = b.dataset;
   if (d.vdGh) return ghSend(d.vdGh, d.t || "");
+  if (d.vdLoc) return locClick(d.vdLoc, d.t || "");
   if (d.vdPlgh) {
     const r = findV(d.vdPlgh); if (!r.v) return;
     const todo = (r.v.it || []).filter(x => !["done", "up", "queued", "srv"].includes(ghState(x.y).s));
@@ -842,9 +960,20 @@ export function ghSettingsHtml() {
       <p class="muted small">${esc(t("ghModeHelp"))}</p>` : ""}
     <div class="vd-form-acts"><button type="button" class="btn btn-primary btn-sm" id="vd-gh-save">${esc(t("save"))}</button>
       ${c.token ? `<button type="button" class="btn btn-ghost btn-sm" id="vd-gh-forget">${esc(t("ghForget"))}</button>` : ""}
-      <span class="mono small muted" id="vd-gh-st">${c.repo && c.token ? esc(fr ? "Configuré" : "Configured") : ""}</span></div></div>`;
+      <span class="mono small muted" id="vd-gh-st">${c.repo && c.token ? esc(fr ? "Configuré" : "Configured") : ""}</span></div>
+    ${canLocal() ? `<div class="set-row"><span>💾 ${esc(fr ? "Dossier des copies sur ce PC" : "Folder for copies on this PC")}</span><span><button type="button" class="btn btn-ghost btn-xs" id="vd-loc-pick">${esc(fr ? "Choisir" : "Choose")}</button>
+      <span class="mono small muted" id="vd-loc-st"></span></span></div>
+      <p class="muted small">${esc(fr ? "Le bouton 💾 d'une vidéo sauvegardée sur GitHub la copie (avec ses sous-titres) dans ce dossier ; elle se lit ensuite sans réseau. Chrome ou Edge." : "The 💾 button of a video backed up on GitHub copies it (with subtitles) into this folder; it then plays without network. Chrome or Edge.")}</p>` : ""}</div>`;
 }
 export function ghSettingsBind(root) {
+  const lp = root.querySelector("#vd-loc-pick");
+  if (lp) {
+    const st = root.querySelector("#vd-loc-st");
+    idb("readonly", x => x.get("dir")).then(h => { if (h && st) st.textContent = h.name; }).catch(() => {});
+    lp.addEventListener("click", async () => {
+      try { const h = await window.showDirectoryPicker({ id: "mycertif-videos", mode: "readwrite", startIn: "videos" }); await idb("readwrite", x => x.put(h, "dir")); if (st) st.textContent = h.name; } catch { /* annulé */ }
+    });
+  }
   const sv = root.querySelector("#vd-gh-save"); if (!sv) return;
   const st = root.querySelector("#vd-gh-st");
   window.__vdGhTest = json => {
@@ -943,7 +1072,7 @@ function plHtml(key, v) {
         <span class="vd-pln mono">${k === last ? "▶" : k + 1}</span>
         <span class="vd-plth"><img src="https://i.ytimg.com/vi/${x.y}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${x.d ? `<span class="vd-pldur mono">${durTxt(x.d)}</span>` : ""}</span>
         <span class="vd-plt">${esc(x.t || x.y)}${k === last ? `<span class="mono small vd-plnow">${esc(t("plNow"))}</span>` : ""}</span></button>
-      ${canDl() ? dlBtnHtml(x.y, x.t, true) : ""}${ghBtnHtml(x.y, x.t, true)}</li>`).join("")}</ol>` : ""}
+      ${canDl() ? dlBtnHtml(x.y, x.t, true) : ""}${ghBtnHtml(x.y, x.t, true)}${locBtnHtml(x.y, x.t, true)}</li>`).join("")}</ol>` : ""}
   </div>`;
 }
 /** Lecture d'une playlist : lecteur intégré qui enchaîne les vidéos (APK 3.71+), sinon comme une vidéo seule ; sur le site, lecteur YouTube. */
