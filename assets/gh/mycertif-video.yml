@@ -1,7 +1,10 @@
-# MyCertif workflow v1 — installé par l'appli MyCertif (Paramètres > Vidéos > Sauvegarde GitHub).
+# MyCertif workflow v2 — installé par l'appli MyCertif (Paramètres > Vidéos > Sauvegarde GitHub).
 # Télécharge une vidéo YouTube (720p max, voix et sous-titres choisis) directement sur GitHub et l'enregistre
 # dans une Release « v-<id> » de ce dépôt privé, dans le format lu par le lecteur intégré de MyCertif.
 # Usage personnel uniquement : garder ce dépôt privé.
+# YouTube bloque souvent les serveurs de GitHub (« Sign in to confirm you're not a bot ») : on peut ajouter dans
+# Settings > Secrets and variables > Actions un secret YT_COOKIES (fichier cookies.txt d'un compte YouTube secondaire).
+# Sans lui, ou s'il ne suffit pas, l'appli MyCertif envoie la vidéo depuis le téléphone.
 name: MyCertif video
 run-name: video ${{ inputs.id }}
 on:
@@ -23,17 +26,21 @@ jobs:
       VTITLE: ${{ inputs.title }}
       LANGS: ${{ inputs.langs }}
       GH_TOKEN: ${{ github.token }}
+      YT_COOKIES: ${{ secrets.YT_COOKIES }}
     steps:
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
       - name: Outils
         run: |
           [[ "$VID" =~ ^[A-Za-z0-9_-]{11}$ ]] || { echo "identifiant invalide"; exit 1; }
           python3 -m pip install -q -U "yt-dlp[default]"
           sudo apt-get install -y -q ffmpeg >/dev/null
+          if [ -n "$YT_COOKIES" ]; then printf '%s\n' "$YT_COOKIES" > "$RUNNER_TEMP/yt-cookies.txt"; echo "YTC=--cookies $RUNNER_TEMP/yt-cookies.txt" >> "$GITHUB_ENV"; echo "cookies YouTube : oui"; else echo "YTC=" >> "$GITHUB_ENV"; echo "cookies YouTube : non"; fi
       - name: Téléchargement
         run: |
           mkdir -p out && cd out
           URL="https://www.youtube.com/watch?v=$VID"
-          yt-dlp --no-playlist -J "$URL" > info.json
+          yt-dlp $YTC --no-playlist -J "$URL" > info.json
           python3 - <<'PY'
           import json, os
           info = json.load(open("info.json"))
@@ -70,10 +77,10 @@ jobs:
           V=$(python3 -c 'import json;print(json.load(open("plan.json"))["v"] or "")')
           A=$(python3 -c 'import json;print(json.load(open("plan.json"))["a"] or "")')
           [ -n "$V" ] && [ -n "$A" ] || { echo "aucune piste vidéo ou audio"; exit 1; }
-          yt-dlp --no-playlist -f "$V" -o "video.%(ext)s" "$URL"
-          yt-dlp --no-playlist -f "$A" -o "audio.%(ext)s" "$URL"
+          yt-dlp $YTC --no-playlist -f "$V" -o "video.%(ext)s" "$URL"
+          yt-dlp $YTC --no-playlist -f "$A" -o "audio.%(ext)s" "$URL"
           SL=$(python3 -c 'import json;print(",".join(k for k,_ in json.load(open("plan.json"))["subs"]))')
-          if [ -n "$SL" ]; then yt-dlp --no-playlist --skip-download --write-subs --write-auto-subs --sub-langs "$SL" --sub-format vtt -o "sub" "$URL" || true; fi
+          if [ -n "$SL" ]; then yt-dlp $YTC --no-playlist --skip-download --write-subs --write-auto-subs --sub-langs "$SL" --sub-format vtt -o "sub" "$URL" || true; fi
           curl -sfL "https://i.ytimg.com/vi/$VID/hqdefault.jpg" -o thumb.jpg || true
           python3 - <<'PY'
           import json, os, glob, time
