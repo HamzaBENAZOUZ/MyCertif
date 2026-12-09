@@ -1,9 +1,9 @@
 {
-  "versionCode": 98,
-  "versionName": "3.77",
+  "versionCode": 99,
+  "versionName": "3.78",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Sauvegarde GitHub aussi sur PC : dans Paramètres > Vidéos du site, règle ton dépôt privé et ton jeton, puis le bouton ☁ envoie la vidéo (GitHub la télécharge lui-même) et la lecture se fait depuis ta sauvegarde, sous-titres compris.",
-    "en": "GitHub backup on PC too: in the site's Settings > Videos set your private repository and token; the ☁ button sends the video (GitHub downloads it itself) and playback comes from your backup, subtitles included."
+    "fr": "Lecteur intégré : bouton ⏱ de vitesse avec des pas fins (0,95 ; 0,9 ; 0,85 ; 0,8 ; 0,75… jusqu'à 2), vitesse retenue d'une vidéo à l'autre.",
+    "en": "Built-in player: ⏱ speed button with fine steps (0.95, 0.9, 0.85, 0.8, 0.75… up to 2), speed remembered between videos."
   }
 }

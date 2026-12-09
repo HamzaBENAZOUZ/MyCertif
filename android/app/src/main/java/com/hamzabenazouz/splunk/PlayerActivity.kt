@@ -138,6 +138,8 @@ class PlayerActivity : Activity() {
             setBackgroundColor(0x99000000.toInt())
             setOnClickListener { click() }
         }
+        speedChip = chip(speedLabel(prefs.getFloat("speed", 1f))) { speedDialog() }
+        bar.addView(speedChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
         bar.addView(chip("Aa Sous-titres") { subStyleDialog() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
         dlBtn = chip("⬇ Télécharger") { onDownloadTap() }
         bar.addView(dlBtn)
@@ -398,6 +400,24 @@ class PlayerActivity : Activity() {
         }.show()
     }
 
+    // vitesses fines (0,95 / 0,90 / 0,85) : le menu de Media3 passe directement de 1 à 0,75
+    private lateinit var speedChip: TextView
+    private val speeds = floatArrayOf(0.75f, 0.8f, 0.85f, 0.9f, 0.95f, 1f, 1.05f, 1.1f, 1.25f, 1.5f, 1.75f, 2f)
+    private fun speedLabel(v: Float) = "⏱ " + (if (v == 1f) "1" else String.format(java.util.Locale.FRANCE, "%.2f", v).trimEnd('0').trimEnd(',')) + "×"
+    private fun speedDialog() {
+        val cur = player?.playbackParameters?.speed ?: prefs.getFloat("speed", 1f)
+        val idx = speeds.indexOfFirst { Math.abs(it - cur) < 0.001f }
+        android.app.AlertDialog.Builder(this).setTitle("Vitesse de lecture")
+            .setSingleChoiceItems(speeds.map { speedLabel(it).removePrefix("⏱ ") }.toTypedArray(), idx) { d, w ->
+                setSpeed(speeds[w]); d.dismiss()
+            }.show()
+    }
+    private fun setSpeed(v: Float) {
+        prefs.edit().putFloat("speed", v).apply()
+        player?.setPlaybackSpeed(v)
+        if (::speedChip.isInitialized) speedChip.text = speedLabel(v)
+    }
+
     private fun pick(title: String, labels: List<String>, cur: Int, save: (Int) -> Unit) {
         android.app.AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(labels.toTypedArray(), cur) { d, w ->
             save(w); applySubStyle(); d.dismiss(); subStyleDialog()
@@ -546,7 +566,12 @@ class PlayerActivity : Activity() {
             .build()
         player = p
         view.player = p
+        p.setPlaybackSpeed(prefs.getFloat("speed", 1f))
         p.addListener(object : Player.Listener {
+            override fun onPlaybackParametersChanged(pp: androidx.media3.common.PlaybackParameters) {
+                if (Math.abs(pp.speed - prefs.getFloat("speed", 1f)) > 0.001f) prefs.edit().putFloat("speed", pp.speed).apply()
+                if (::speedChip.isInitialized) speedChip.text = speedLabel(pp.speed)
+            }
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_READY) { spinner.visibility = View.GONE; status.visibility = View.GONE }
                 if (state == Player.STATE_ENDED && qi < queue.size - 1) goQueue(qi + 1)
