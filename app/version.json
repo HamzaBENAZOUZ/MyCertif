@@ -1,9 +1,9 @@
 {
-  "versionCode": 99,
-  "versionName": "3.78",
+  "versionCode": 100,
+  "versionName": "3.79",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Lecteur intégré : bouton ⏱ de vitesse avec des pas fins (0,95 ; 0,9 ; 0,85 ; 0,8 ; 0,75… jusqu'à 2), vitesse retenue d'une vidéo à l'autre.",
-    "en": "Built-in player: ⏱ speed button with fine steps (0.95, 0.9, 0.85, 0.8, 0.75… up to 2), speed remembered between videos."
+    "fr": "Sur PC (Chrome ou Edge) : bouton 💾 « Sur ce PC » sur les vidéos sauvegardées sur GitHub. La vidéo et ses sous-titres sont copiés depuis ton dépôt dans un dossier de ton choix, puis se lisent sans réseau.",
+    "en": "On PC (Chrome or Edge): 💾 « On this PC » button on videos backed up to GitHub. The video and its subtitles are copied from your repository into a folder of your choice and then play without network."
   }
 }
