@@ -1553,3 +1553,10 @@ body:has(.vd-frame.on)::before, body:has(.vd-frame.on)::after, body:has(.vd-fram
 .vd-gh-done { color: var(--green); }
 .vd-gh-up, .vd-gh-queued, .vd-gh-srv { color: var(--amber); }
 .vd-gh-err { color: var(--red); }
+/* bande « Téléchargées sur cet appareil » repliable */
+.vd-off > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .5rem; }
+.vd-off > summary::-webkit-details-marker { display: none; }
+.vd-off > summary h2 { margin: 0; flex: 1; }
+.vd-offchev { transition: transform .2s; opacity: .7; }
+.vd-off:not([open]) .vd-offchev { transform: rotate(-90deg); }
+.vd-offsync { margin: .5rem 0 0; }

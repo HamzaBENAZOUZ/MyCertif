@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- reconnaissance vocale sur l'appareil (transcription du son de la vidéo, pas du micro) : demandée seulement si Android l'exige -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Écoute d'un livre écran éteint (voiture) : service au premier plan, notification, veille -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

@@ -24,7 +24,7 @@ const L = {
     dl: "Hors ligne", dlTip: "Télécharger la vidéo et ses sous-titres pour la regarder sans connexion", dlWait: "En attente", dlOk: "Hors ligne",
     dlErr: "Réessayer", dlStarted: "Téléchargement lancé (720p max + sous-titres). Suis-le dans la notification.", dlCancelQ: "Annuler le téléchargement ?",
     dlDelQ: "Supprimer la copie hors ligne de cette vidéo ?", dlDeleted: "Copie hors ligne supprimée.", dlDone: "Vidéo disponible hors ligne.",
-    dlFail: "Téléchargement impossible", subs: "sous-titres", mb: "Mo", offTitle: "Téléchargées sur cet appareil",
+    dlFail: "Téléchargement impossible", subs: "sous-titres", mb: "Mo", offTitle: "Téléchargées sur cet appareil", offSync: "Synchroniser les voix (FR + EN)", offSyncTip: "Ajoute aux vidéos déjà téléchargées les voix et sous-titres français et anglais qui manquent", offSyncGo: "Synchronisation des voix lancée : suis-la dans la notification.",
     url2: "Lien YouTube (vidéo ou playlist)", urlPh2: "https://www.youtube.com/playlist?list=… ou https://youtu.be/…",
     kindPl: "Toute la playlist", kindV: "Seulement cette vidéo", form: "Formation", formPh: "Choisir la formation…", formNeed: "Choisis la formation de cette vidéo.",
     arch: "archivée", pl: "Playlist", plN: "{n} vidéos", plPlay: "Lire", plResume: "Reprendre ({n})", plList: "Vidéos", plAt: "Vidéo {i} sur {n}", plNow: "En cours",  plSync: "Actualiser la liste",
@@ -56,7 +56,7 @@ const L = {
     dl: "Offline", dlTip: "Download the video and its subtitles to watch without a connection", dlWait: "Waiting", dlOk: "Offline",
     dlErr: "Retry", dlStarted: "Download started (720p max + subtitles). Follow it in the notification.", dlCancelQ: "Cancel the download?",
     dlDelQ: "Delete the offline copy of this video?", dlDeleted: "Offline copy deleted.", dlDone: "Video available offline.",
-    dlFail: "Download failed", subs: "subtitles", mb: "MB", offTitle: "Downloaded on this device",
+    dlFail: "Download failed", subs: "subtitles", mb: "MB", offTitle: "Downloaded on this device", offSync: "Sync voices (FR + EN)", offSyncTip: "Adds the missing French and English voices and subtitles to videos already downloaded", offSyncGo: "Voice sync started: follow it in the notification.",
     url2: "YouTube link (video or playlist)", urlPh2: "https://www.youtube.com/playlist?list=… or https://youtu.be/…",
     kindPl: "The whole playlist", kindV: "Only this video", form: "Course", formPh: "Pick the course…", formNeed: "Pick the course this video belongs to.",
     arch: "archived", pl: "Playlist", plN: "{n} videos", plPlay: "Play", plResume: "Resume ({n})", plList: "Videos", plAt: "Video {i} of {n}", plNow: "Now",  plSync: "Refresh the list",
@@ -407,6 +407,8 @@ function dlRefreshBtns(y) {
 /** Langue de l'appli puis anglais : choix par défaut de la voix et des sous-titres. */
 const prefLangs = () => { const l = ctx && ctx.getLang && ctx.getLang() === "en" ? "en" : "fr"; return l === "en" ? ["en"] : [l, "en"]; };
 const lg = c => String(c || "").split("-")[0].toLowerCase();
+/** Hors ligne : voix et sous-titres téléchargés par défaut (langue de l'appli, puis français et anglais). */
+const dlLangs = () => [...new Set([...prefLangs(), "fr", "en"])];
 function setNativeLang() { try { if (window.AndroidVideo && window.AndroidVideo.setLang) window.AndroidVideo.setLang(prefLangs()[0]); } catch { /* */ } }
 const dlAsking = new Map();   // id YouTube -> vidéo en attente des choix
 function dlAsk(v) {
@@ -430,29 +432,33 @@ function dlOptDone(y, json) {
   let o = null; try { o = JSON.parse(json); } catch { /* */ }
   if (!o || !o.ok) { ctx.toast(`${t("dlFail")}${o && o.m ? " : " + o.m : ""}`, "err"); return; }
   const au = o.audios || [], su = o.subs || [];
-  if (au.length <= 1 && su.length <= 1) return dlGo(v, "", null);
-  const P = prefLangs();
-  const aDef = (P.map(l => au.findIndex(a => lg(a.lang) === l)).find(i => i >= 0)) ?? 0;
+  const P = dlLangs(), DEF = "langs:" + P.join(",");
+  if (au.length <= 1 && su.length <= 1) return dlGo(v, DEF, ["lang:" + P.join(",")]);
+  // par défaut : une voix par langue (français, anglais) quand elle existe, sinon la voix d'origine ; sous-titres français et anglais
+  let aDef = new Set(P.map(l => au.findIndex(a => lg(a.lang) === l)).filter(i => i >= 0));
+  if (!aDef.size) aDef = new Set([Math.max(0, au.findIndex(a => a.orig))]);
   const rank = (x, l) => (lg(x.code) !== l ? 99 : x.tr ? 2 : x.auto ? 1 : 0);
-  let sDef = -1;
-  for (const l of P) { let b = -1; su.forEach((x, i) => { if (rank(x, l) < 99 && (b < 0 || rank(x, l) < rank(su[b], l))) b = i; }); if (b >= 0) { sDef = b; break; } }
+  const sDef = new Set();
+  for (const l of P) { let b = -1; su.forEach((x, i) => { if (rank(x, l) < 99 && (b < 0 || rank(x, l) < rank(su[b], l))) b = i; }); if (b >= 0) sDef.add(b); }
   const d = document.createElement("dialog");
   d.className = "vd-dlg";
   d.innerHTML = `<form method="dialog" class="vd-dlgf">
     <h3>⬇ ${esc(t("dlChoose"))}</h3><p class="muted small">${esc(v.t || o.t || "")}</p>
-    ${au.length > 1 ? `<fieldset><legend class="mono small">${esc(t("dlVoice"))}</legend>${au.map((a, i) => `<label class="sv-chk"><input type="radio" name="a" value="${esc(a.k)}"${i === aDef ? " checked" : ""}> ${esc(a.l)}</label>`).join("")}</fieldset>` : ""}
+    ${au.length > 1 ? `<fieldset><legend class="mono small">${esc(t("dlVoice"))}</legend>${au.map((a, i) => `<label class="sv-chk"><input type="checkbox" name="a" value="${esc(a.k)}"${aDef.has(i) ? " checked" : ""}> ${esc(a.l)}</label>`).join("")}</fieldset>` : ""}
     ${su.length ? `<fieldset><legend class="mono small">${esc(t("dlSubs"))} <button type="button" class="btn btn-ghost btn-xs" data-all="1">${esc(t("dlAll"))}</button> <button type="button" class="btn btn-ghost btn-xs" data-all="0">${esc(t("dlNone"))}</button></legend>
-      <div class="vd-dlgsubs">${su.map((x, i) => `<label class="sv-chk"><input type="checkbox" name="s" value="${esc(x.k)}"${i === sDef ? " checked" : ""}> ${esc(x.l)}${x.spoken ? ` <span class="muted small">· ${esc(t("dlSpoken"))}</span>` : ""}</label>`).join("")}</div></fieldset>` : ""}
+      <div class="vd-dlgsubs">${su.map((x, i) => `<label class="sv-chk"><input type="checkbox" name="s" value="${esc(x.k)}"${sDef.has(i) ? " checked" : ""}> ${esc(x.l)}${x.spoken ? ` <span class="muted small">· ${esc(t("dlSpoken"))}</span>` : ""}</label>`).join("")}</div></fieldset>` : ""}
     <div class="vd-form-acts"><button class="btn btn-primary btn-sm" value="ok">${esc(t("dlGo"))}</button><button class="btn btn-ghost btn-sm" value="no">${esc(t("cancel"))}</button></div>
   </form>`;
   document.body.appendChild(d);
   d.addEventListener("click", e => { const b = e.target.closest("[data-all]"); if (b) { e.preventDefault(); d.querySelectorAll("input[name=s]").forEach(c => { c.checked = b.dataset.all === "1"; }); } });
   d.addEventListener("close", () => {
     if (d.returnValue === "ok") {
-      const a = d.querySelector("input[name=a]:checked");
+      const as = [...d.querySelectorAll("input[name=a]:checked")].map(c => c.value);
       const ss = [...d.querySelectorAll("input[name=s]")];
       const sel = ss.filter(c => c.checked).map(c => c.value);
-      dlGo(v, a ? a.value : "", sel.length === ss.length ? null : sel);
+      // voix : une clé, plusieurs clés « k1|k2| », ou aucune case (pas de choix proposé) = français et anglais
+      const audio = !d.querySelector("input[name=a]") ? DEF : as.length > 1 ? as.join("|") + "|" : (as[0] || "");
+      dlGo(v, audio, !ss.length ? ["lang:" + P.join(",")] : sel.length === ss.length ? null : sel);
     }
     d.remove();
   });
@@ -727,9 +733,10 @@ function del(ref) {
 }
 
 function onClick(e) {
-  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc],[data-vd-ghsetup]");
+  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc],[data-vd-ghsetup],[data-vd-offsync]");
   if (!b) return;
   const d = b.dataset;
+  if (d.vdOffsync) { setNativeLang(); try { window.AndroidVideo.dlSyncVoices(dlLangs().join(",")); } catch { return; } return ctx.toast(t("offSyncGo"), "ok"); }
   if (d.vdGhsetup) { ctx.toast(t("ghSetup"), "err"); location.hash = "#/settings"; setTimeout(() => { const r = document.getElementById("vd-gh-repo"); if (r) { r.scrollIntoView({ block: "center", behavior: "smooth" }); r.focus(); } }, 400); return; }
   if (d.vdGh) return ghSend(d.vdGh, d.t || "");
   if (d.vdLoc) return locClick(d.vdLoc, d.t || "");
@@ -1147,9 +1154,9 @@ function plDlAll(v) {
   const todo = (v.it || []).filter(x => dlState(x.y).s !== "done" && dlState(x.y).s !== "dl" && dlState(x.y).s !== "queued");
   if (!todo.length) return ctx.toast(t("plDlNone"), "ok");
   if (!confirm(t("plDlQ").replace("{n}", todo.length))) return;
-  // voix dans la langue de l'appli (sinon anglais, sinon d'origine), tous les sous-titres
+  // voix et sous-titres en français et en anglais (voix d'origine si aucune des deux)
   setNativeLang();
-  for (const x of todo) { try { if (window.AndroidVideo.dlStart2) window.AndroidVideo.dlStart2(x.y, x.t || "", "lang:" + prefLangs().join(","), null); else window.AndroidVideo.dlStart(x.y, x.t || ""); } catch { /* */ } }
+  for (const x of todo) { try { if (window.AndroidVideo.dlStart2) window.AndroidVideo.dlStart2(x.y, x.t || "", "langs:" + dlLangs().join(","), JSON.stringify(["lang:" + dlLangs().join(",")])); else window.AndroidVideo.dlStart(x.y, x.t || ""); } catch { /* */ } }
   ctx.toast(t("dlStarted"), "ok");
   plOpen.add(v.i);
   setTimeout(() => { refresh(); dlWatch(); }, 400);
@@ -1188,15 +1195,20 @@ function fsecFill(sec) {
 
 /* ---------- page « Mes vidéos » (#/videos) ---------- */
 /** Bloc « Hors ligne » de #/videos : copies téléchargées sur cet appareil (lecture, suppression). */
+const OFF_OPEN = "mycertif-vd-offopen";
 function offHtml() {
   if (!canDl()) return "";
   const list = dlList();
   if (!list.length) return "";
   const mb = list.reduce((a, x) => a + (x.mb || 0), 0);
-  return `<section class="panel vd-group vd-off" data-hay="${esc(list.map(x => x.t).join(" ").toLowerCase())}"><h2 class="cy-h">⬇ ${esc(t("offTitle"))} <span class="muted small">${list.length} · ${Math.round(mb)} ${esc(t("mb"))}</span></h2>
+  let open = false; try { open = localStorage.getItem(OFF_OPEN) === "1"; } catch { /* */ }
+  const sync = window.AndroidVideo && window.AndroidVideo.dlSyncVoices;
+  return `<details class="panel vd-group vd-off" data-hay="${esc(list.map(x => x.t).join(" ").toLowerCase())}"${open ? " open" : ""}>
+    <summary class="cy-h vd-offsum"><h2 class="cy-h">⬇ ${esc(t("offTitle"))} <span class="muted small">${list.length} · ${Math.round(mb)} ${esc(t("mb"))}</span></h2><span class="vd-offchev" aria-hidden="true">▾</span></summary>
+    ${sync ? `<p class="vd-offsync"><button type="button" class="btn btn-ghost btn-xs" data-vd-offsync="1" title="${esc(t("offSyncTip"))}">🔊 ${esc(t("offSync"))}</button></p>` : ""}
     <ul class="vd-offl">${list.map(x => `<li><button type="button" class="btn btn-ghost btn-xs" data-vd-offplay="${esc(x.id)}" data-t="${esc(x.t || "")}">▶</button>
-      <span class="vd-offt">${esc(x.t || x.id)}</span><span class="mono small muted">${x.mb} ${esc(t("mb"))}${x.subs ? ` · ${x.subs} ${esc(t("subs"))}` : ""}</span>
-      <button type="button" class="btn btn-ghost btn-xs" data-vd-offdel="${esc(x.id)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button></li>`).join("")}</ul></section>`;
+      <span class="vd-offt">${esc(x.t || x.id)}</span><span class="mono small muted">${x.mb} ${esc(t("mb"))}${x.voices && x.voices.length > 1 ? ` · 🔊 ${x.voices.length}` : ""}${x.subs ? ` · ${x.subs} ${esc(t("subs"))}` : ""}</span>
+      <button type="button" class="btn btn-ghost btn-xs" data-vd-offdel="${esc(x.id)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button></li>`).join("")}</ul></details>`;
 }
 export function renderVideos(el) {
   S = load();
@@ -1226,6 +1238,7 @@ function scan() { const sl = document.querySelectorAll(".vd-slot:not([data-vd-on
 let scheduled = false;
 export function initVideos(c) {
   ctx = c;
+  document.addEventListener("toggle", e => { const d = e.target; if (d && d.classList && d.classList.contains("vd-off")) { try { localStorage.setItem(OFF_OPEN, d.open ? "1" : "0"); } catch { /* */ } } }, true);
   // compte rendu de l'appli Android après « Ouvrir dans … »
   window.__vdOpened = (pk, how) => { try { localStorage.setItem("mycertif-video-last", JSON.stringify({ pk, how, at: Date.now() })); } catch { /* */ } if (how === "chooser" && pk) ctx.toast((ctx.getLang && ctx.getLang() === "en" ? "App not found on this device: " : "Appli introuvable sur cet appareil : ") + pk + (ctx.getLang && ctx.getLang() === "en" ? ". Pick it in Settings > Videos." : ". Choisis-la dans Paramètres > Vidéos."), "err"); };
   document.addEventListener("click", onClick, true);
