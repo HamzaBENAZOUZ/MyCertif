@@ -1253,6 +1253,8 @@ export function initVideos(c) {
   ghPoll(true);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Object.keys(ghSrv).length) ghPoll(true); });
   if (ghOn()) { try { GH().ghList(); if (canDevUp()) GH().ghRuns(); } catch { /* */ } }
+  // hors ligne : synchro automatique des voix et sous-titres FR + EN des vidéos pas encore synchronisées
+  setTimeout(() => { try { if (window.AndroidVideo && window.AndroidVideo.dlSyncAuto && navigator.onLine !== false) { setNativeLang(); window.AndroidVideo.dlSyncAuto(dlLangs().join(",")); } } catch { /* */ } }, 8000);
   setNativeLang();
   document.addEventListener("input", e => {
     const u = e.target; if (!u || u.name !== "u" || !u.form || !u.form.dataset.vdForm) return;

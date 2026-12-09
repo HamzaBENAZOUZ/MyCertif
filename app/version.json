@@ -3,7 +3,7 @@
   "versionName": "3.85",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Lecteur : le bouton 🔊 liste aussi toutes les voix proposées par YouTube. Sur une vidéo hors ligne, « ⬇ Ajouter » télécharge la voix choisie sans retélécharger la vidéo.",
-    "en": "Player: the 🔊 button also lists every voice YouTube offers. On an offline video, « ⬇ Add » downloads the chosen voice without downloading the video again."
+    "fr": "Lecteur : le bouton 🔊 liste aussi toutes les voix proposées par YouTube. Sur une vidéo hors ligne, « ⬇ Ajouter » télécharge la voix choisie sans retélécharger la vidéo. Les vidéos hors ligne pas encore synchronisées reçoivent automatiquement les voix et sous-titres FR + EN (à l'ouverture de l'appli ou de la vidéo).",
+    "en": "Player: the 🔊 button also lists every voice YouTube offers. On an offline video, « ⬇ Add » downloads the chosen voice without downloading the video again. Offline videos not yet synced automatically get the FR + EN voices and subtitles (when the app or the video opens)."
   }
 }

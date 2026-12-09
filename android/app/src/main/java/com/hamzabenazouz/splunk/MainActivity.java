@@ -1176,6 +1176,12 @@ public class MainActivity extends Activity {
             VideoDownloadService.Companion.syncVoices(MainActivity.this, langs == null ? "fr,en" : langs);
         }
         /** Idem pour certaines vidéos seulement (identifiants séparés par des virgules). */
+        /** Synchro automatique : seulement les vidéos hors ligne jamais synchronisées dans ces langues. */
+        @JavascriptInterface public void dlSyncAuto(String langs) {
+            String l = langs == null ? "fr,en" : langs;
+            if (!VideoDownloadService.Companion.needSync(MainActivity.this, l)) return;
+            VideoDownloadService.Companion.syncVoices(MainActivity.this, l, "", true);
+        }
         @JavascriptInterface public void dlSyncVoices2(String langs, String ids) {
             askNotifications();
             VideoDownloadService.Companion.syncVoices(MainActivity.this, langs == null ? "fr,en" : langs, ids == null ? "" : ids);
