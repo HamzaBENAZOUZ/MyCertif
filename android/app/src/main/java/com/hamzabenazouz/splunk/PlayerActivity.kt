@@ -131,6 +131,7 @@ class PlayerActivity : Activity() {
         }
         applySubStyle()
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
+        fineSpeedsInMenu()
         // boutons en haut à droite, visibles avec les commandes : style des sous-titres, téléchargement hors ligne
         bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun chip(label: String, click: () -> Unit) = TextView(this).apply {
@@ -411,6 +412,20 @@ class PlayerActivity : Activity() {
             .setSingleChoiceItems(speeds.map { speedLabel(it).removePrefix("⏱ ") }.toTypedArray(), idx) { d, w ->
                 setSpeed(speeds[w]); d.dismiss()
             }.show()
+    }
+    /** Menu ⚙ > Vitesse de Media3 : ses valeurs (0,25 / 0,5 / 0,75…) sont figées dans le code ; on remplace sa liste par les vitesses fines. */
+    private fun fineSpeedsInMenu() {
+        try {
+            val ctl = PlayerView::class.java.getDeclaredField("controller").apply { isAccessible = true }.get(view) ?: return
+            val pcv = androidx.media3.ui.PlayerControlView::class.java
+            val cls = Class.forName("androidx.media3.ui.PlayerControlView\$PlaybackSpeedAdapter")
+            val k = cls.getDeclaredConstructor(pcv, Array<String>::class.java, FloatArray::class.java).apply { isAccessible = true }
+            val labels = speeds.map { if (it == 1f) "Normal" else "x " + speedLabel(it).removePrefix("⏱ ").removeSuffix("×") }.toTypedArray()
+            val ad = k.newInstance(ctl, labels, speeds)
+            pcv.getDeclaredField("playbackSpeedAdapter").apply { isAccessible = true }.set(ctl, ad)
+        } catch (e: Throwable) {
+            android.util.Log.w("MyCertif", "vitesses du menu : " + e)
+        }
     }
     private fun setSpeed(v: Float) {
         prefs.edit().putFloat("speed", v).apply()
