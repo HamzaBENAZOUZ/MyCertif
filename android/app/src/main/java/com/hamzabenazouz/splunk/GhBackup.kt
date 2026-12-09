@@ -196,11 +196,11 @@ object GhBackup {
     // ------------------------------------------------------------------ envoi par GitHub (sans passer par l'appareil)
     private const val WF = ".github/workflows/mycertif-video.yml"
 
-    /** Installe (ou met à jour) le workflow res/raw/mycertif_video_workflow.yml dans le dépôt privé. */
+    /** Installe (ou met à jour) le workflow assets/gh/mycertif-video.yml du site (même fichier que la version web) dans le dépôt privé. */
     private fun ensureWorkflow(ctx: Context): String {
         val repoInfo = call(get("/repos/$repo")) ?: throw IOException("dépôt introuvable")
         val branch = repoInfo.optString("default_branch").ifEmpty { "main" }
-        val text = ctx.resources.openRawResource(R.raw.mycertif_video_workflow).bufferedReader().readText()
+        val text = ctx.assets.open("site/assets/gh/mycertif-video.yml").bufferedReader().readText()
         val cur = try { call(get("/repos/$repo/contents/$WF?ref=$branch")) } catch (e: IOException) { null }
         val curText = cur?.optString("content")?.let { String(android.util.Base64.decode(it, android.util.Base64.DEFAULT)) }
         if (curText != text) {

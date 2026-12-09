@@ -707,7 +707,7 @@ async function boot() {
   initTV();
   initCast({ getLang, esc, toast, tts: TTS });     // Google TV : téléphone ↔ télé associée (appli Android seulement)
   // vidéos référencées : même ligne Supabase que le Suivi (clé « videos »)
-  initVideos({ toast, getLang, formations, getData: () => (state.store ? suivi().getExt("videos") : null), setData: v => suivi().setExt("videos", v) });
+  initVideos({ toast, getLang, formations, relay: (body, tok) => (state.store && state.store.sb && !state.store.offline ? state.store.sb.functions.invoke("gh-asset", { body, headers: { "x-gh-token": tok } }) : Promise.resolve({ error: new Error(getLang() === "en" ? "offline" : "hors ligne") })), getData: () => (state.store ? suivi().getExt("videos") : null), setData: v => suivi().setExt("videos", v) });
   checkUpdate();
   showVersion();
   setTheme(currentTheme());
