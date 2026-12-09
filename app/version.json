@@ -1,9 +1,9 @@
 {
-  "versionCode": 102,
-  "versionName": "3.81",
+  "versionCode": 103,
+  "versionName": "3.82",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Sur PC : le bouton ☁ s'affiche toujours (il mène au réglage du dépôt si besoin). Une playlist lit ses vidéos sauvegardées depuis ton dépôt GitHub (bouton « ☁ Lire ») et enchaîne la suivante.",
-    "en": "On PC: the ☁ button always shows (it leads to the repository setting if needed). A playlist plays its backed-up videos from your GitHub repository (« ☁ Play » button) and moves on to the next one."
+    "fr": "Sauvegarde GitHub : quand YouTube bloque les serveurs de GitHub, le téléphone envoie la vidéo à sa place, y compris pour les vidéos demandées depuis le PC. Le dépôt peut aussi utiliser des cookies YouTube (secret YT_COOKIES).",
+    "en": "GitHub backup: when YouTube blocks GitHub's servers, the phone sends the video instead, including videos requested from the PC. The repository can also use YouTube cookies (YT_COOKIES secret)."
   }
 }

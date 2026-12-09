@@ -39,7 +39,7 @@ const L = {
     ghStep1: "Sur github.com : New repository, nom MyCertif-videos, Private, coche « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate : Only select repositories = MyCertif-videos, Permissions : Contents, Actions et Workflows en Read and write.", ghStep3: "Colle le dépôt et le jeton ici (gardés sur cet appareil seulement, à refaire sur la tablette).",
     ghRepo: "Dépôt (propriétaire/nom)", ghToken: "Jeton", ghTokSet: "jeton enregistré (laisser vide pour le garder)", ghForget: "Oublier le jeton", ghForgot: "Jeton effacé.", ghTesting: "Vérification…",
     ghTestOk: "Dépôt privé prêt.", ghTestPublic: "Attention : ce dépôt est public. Rends-le privé avant d'y envoyer des vidéos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Envoi", ghSend: "GitHub",
-    ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghSetup: "Sur ce PC, règle d'abord ton dépôt GitHub et ton jeton (Paramètres > Vidéos).", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
+    ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghTakeOver: "YouTube a bloqué GitHub : ce téléphone envoie {n} vidéo(s) à sa place.", ghSrvFailWeb: "YouTube a bloqué GitHub. Ouvre MyCertif sur ton téléphone : il enverra la vidéo à sa place.", ghSetup: "Sur ce PC, règle d'abord ton dépôt GitHub et ton jeton (Paramètres > Vidéos).", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
     ghAlready: "Déjà sur GitHub : le lecteur intégré la lit depuis ta sauvegarde.", plGh: "Tout sur GitHub", plGhQ: "Envoyer les {n} vidéos de la playlist sur GitHub ?",
     ghModeL: "Envoi", ghModeSrv: "Par GitHub (sans passer par l'appareil)", ghModeDev: "Par cet appareil",
     ghModeHelp: "« Par GitHub » : ton dépôt télécharge lui-même la vidéo (720p, voix et sous-titres dans la langue de l'appli, sinon anglais), sans utiliser ta connexion ; compte quelques minutes par vidéo (minutes GitHub Actions de ton compte). Si YouTube bloque GitHub, passe à « Par cet appareil ».",
@@ -71,7 +71,7 @@ const L = {
     ghStep1: "On github.com: New repository, name MyCertif-videos, Private, tick « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate: Only select repositories = MyCertif-videos, Permissions: Contents, Actions and Workflows set to Read and write.", ghStep3: "Paste the repository and token here (kept on this device only, do it again on the tablet).",
     ghRepo: "Repository (owner/name)", ghToken: "Token", ghTokSet: "token saved (leave empty to keep it)", ghForget: "Forget the token", ghForgot: "Token deleted.", ghTesting: "Checking…",
     ghTestOk: "Private repository ready.", ghTestPublic: "Warning: this repository is public. Make it private before uploading videos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Upload", ghSend: "GitHub",
-    ghLoading: "Playing from your GitHub backup…", ghSetup: "On this PC, first set your GitHub repository and token (Settings > Videos).", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
+    ghLoading: "Playing from your GitHub backup…", ghTakeOver: "YouTube blocked GitHub: this phone is sending {n} video(s) instead.", ghSrvFailWeb: "YouTube blocked GitHub. Open MyCertif on your phone: it will send the video instead.", ghSetup: "On this PC, first set your GitHub repository and token (Settings > Videos).", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
     ghAlready: "Already on GitHub: the built-in player plays it from your backup.", plGh: "All to GitHub", plGhQ: "Send the {n} videos of the playlist to GitHub?",
     ghModeL: "Upload", ghModeSrv: "Through GitHub (not via this device)", ghModeDev: "From this device",
     ghModeHelp: "« Through GitHub »: your repository downloads the video itself (720p, voice and subtitles in the app language, else English) without using your connection; a few minutes per video (your GitHub Actions minutes). If YouTube blocks GitHub, switch to « From this device ».",
@@ -741,7 +741,7 @@ function onClick(e) {
     setNativeLang();
     if (ghMode() === "srv" && canSrv()) {
       // par GitHub : un lancement toutes les 2 s (le dépôt traite les vidéos en parallèle)
-      todo.forEach((x, k) => { ghSrv[x.y] = { at: Date.now(), st: "wait" }; setTimeout(() => { try { GH().ghServer(x.y, x.t || "", prefLangs().join(",")); } catch { /* */ } }, k * 2000); });
+      todo.forEach((x, k) => { ghSrv[x.y] = { at: Date.now(), st: "wait", t: x.t || "" }; setTimeout(() => { try { GH().ghServer(x.y, x.t || "", prefLangs().join(",")); } catch { /* */ } }, k * 2000); });
       srvSave(); ctx.toast(t("ghSrvStarted"), "ok"); plOpen.add(r.v.i); refresh(); return ghPoll();
     }
     for (const x of todo) { try { window.AndroidVideo.ghUp(x.y, x.t || "", "lang:" + prefLangs().join(",")); } catch { /* */ } }
@@ -873,14 +873,49 @@ function ghPoll(now = false) {
   const go = () => { try { GH().ghRuns(); GH().ghList(); } catch { /* */ } ghPoll(); };
   pollT = setTimeout(go, now ? 0 : 45000);
 }
+// GitHub n'a pas pu télécharger (YouTube bloque souvent ses serveurs) : sur le téléphone, l'appli prend le relais
+function titleOf(y) {
+  for (const arr of Object.values((S && S.m) || {})) for (const v of arr) {
+    if (v.y === y && v.t) return v.t;
+    const x = (v.it || []).find(z => z.y === y); if (x && x.t) return x.t;
+  }
+  return "";
+}
+const canDevUp = () => !!(window.AndroidVideo && window.AndroidVideo.ghUp);
+function devTakeOver(list) {
+  const todo = list.filter(x => !ghIds.has(x.y) && !["done", "up", "queued"].includes(ghState(x.y).s));
+  if (!todo.length) return 0;
+  setNativeLang();
+  for (const x of todo) { delete ghSrv[x.y]; try { window.AndroidVideo.ghUp(x.y, x.t || titleOf(x.y), "lang:" + prefLangs().join(",")); } catch { /* */ } }
+  srvSave(); setTimeout(() => { refresh(); ghWatch(); }, 400);
+  return todo.length;
+}
+const GH_TOOK = "mycertif-gh-took";
 function ghRunsDone(json) {
   let r = null; try { r = JSON.parse(json); } catch { /* */ }
   if (!r || !r.ok) return;
-  let ch = false;
+  let ch = false; const take = [];
   for (const [y, e] of Object.entries(ghSrv)) {
     if (e.st !== "wait") continue;
     const run = (r.runs || []).find(x => x.y === y && Date.parse(x.at) >= e.at - 120e3);
-    if (run && run.s === "completed" && run.c !== "success") { e.st = "err"; e.m = t("ghSrvFail"); e.u = run.u; ch = true; ctx.toast(`${t("ghFail")} : ${t("ghSrvFail")}`, "err"); }
+    if (run && run.s === "completed" && run.c !== "success") {
+      if (canDevUp()) { take.push({ y, t: e.t || "" }); continue; }
+      e.st = "err"; e.m = t(canDevUp() ? "ghSrvFail" : "ghSrvFailWeb"); e.u = run.u; ch = true; ctx.toast(`${t("ghFail")} : ${e.m}`, "err");
+    }
+  }
+  // sur le téléphone : vidéos demandées ailleurs (PC) que GitHub n'a pas pu récupérer ces 3 derniers jours
+  if (canDevUp()) {
+    let took = {}; try { took = JSON.parse(localStorage.getItem(GH_TOOK)) || {}; } catch { /* */ }
+    const last = {};
+    for (const x of r.runs || []) if (Date.now() - Date.parse(x.at) < 3 * 86400e3 && (!last[x.y] || x.at > last[x.y].at)) last[x.y] = x;
+    for (const x of Object.values(last)) if (x.s === "completed" && x.c !== "success" && !took[x.y] && !take.some(z => z.y === x.y)) take.push({ y: x.y, t: x.t || "" });
+    if (take.length) {
+      take.forEach(x => { took[x.y] = Date.now(); });
+      for (const k of Object.keys(took)) if (Date.now() - took[k] > 7 * 86400e3) delete took[k];
+      try { localStorage.setItem(GH_TOOK, JSON.stringify(took)); } catch { /* */ }
+      const n = devTakeOver(take);
+      if (n) ctx.toast(t("ghTakeOver").replace("{n}", n), "ok");
+    }
   }
   if (ch) { srvSave(); refresh(); }
 }
@@ -928,7 +963,7 @@ function ghSend(y, title) {
   if (st.s === "queued" || st.s === "up" || st.s === "srv") return;
   setNativeLang();
   if (ghMode() === "srv" && canSrv()) {
-    ghSrv[y] = { at: Date.now(), st: "wait" }; srvSave();
+    ghSrv[y] = { at: Date.now(), st: "wait", t: title || "" }; srvSave();
     try { GH().ghServer(y, title || "", prefLangs().join(",")); } catch { delete ghSrv[y]; srvSave(); return; }
     ctx.toast(t("ghSrvStarted"), "ok"); refresh(); ghPoll();
     return;
@@ -1203,7 +1238,7 @@ export function initVideos(c) {
   window.__vdGhSrv = ghSrvDone;
   ghPoll(true);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Object.keys(ghSrv).length) ghPoll(true); });
-  if (ghOn()) { try { GH().ghList(); } catch { /* */ } }
+  if (ghOn()) { try { GH().ghList(); if (canDevUp()) GH().ghRuns(); } catch { /* */ } }
   setNativeLang();
   document.addEventListener("input", e => {
     const u = e.target; if (!u || u.name !== "u" || !u.form || !u.form.dataset.vdForm) return;
