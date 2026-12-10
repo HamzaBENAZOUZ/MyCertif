@@ -1,7 +1,7 @@
 // Service worker du mode hors ligne : fichiers du site en cache, réseau d'abord (les mises à jour arrivent
 // tout de suite quand on est connecté), cache si le réseau ne répond pas. Les données (Supabase) ne passent
 // pas par ici : elles sont gardées dans IndexedDB par js/store.js.
-const CACHE = "splunk-site-v72";
+const CACHE = "splunk-site-v73";
 const FILES = [
   "./", "index.html", "css/style.css", "js/app.js", "js/store.js", "js/i18n.js", "js/offline.js", "js/matrix.js",
   "js/config.js", "js/suivi.js", "js/suivi-data.js", "js/aws-plan.js", "js/dbx-plan.js", "js/books.js", "js/doc-files.js", "js/doc-import.js", "js/tv.js", "js/speech.js", "js/cast.js", "js/settings.js", "js/exams.js", "js/cert-logos.js", "js/cyber.js", "js/cyber-data.js", "js/videos.js", "assets/favicon.svg", "assets/certs/aws-saa.png", "assets/certs/aws-scs.png", "assets/certs/databricks.png",
@@ -25,15 +25,17 @@ self.addEventListener("fetch", e => {
   if (url.host === self.location.host && (url.pathname.includes("/private/") || url.pathname.includes("/app/"))) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    try {
-      const res = await fetch(req);
-      if (res.ok || res.type === "opaque") cache.put(req, res.clone());
+    const hit = await cache.match(req, { ignoreSearch: url.host === self.location.host })
+      || (req.mode === "navigate" ? await cache.match("index.html") : undefined);
+    const net = fetch(req).then(res => {
+      if (res.ok || res.type === "opaque") cache.put(req, res.clone()).catch(() => {});
       return res;
-    } catch (err) {
-      const hit = await cache.match(req, { ignoreSearch: url.host === self.location.host });
-      if (hit) return hit;
-      if (req.mode === "navigate") { const home = await cache.match("index.html"); if (home) return home; }
-      throw err;
-    }
+    });
+    if (!hit) return net;
+    // Réseau d'abord, mais une connexion lente ou coupée ne bloque pas l'ouverture : la copie en cache
+    // répond après 4 s (le réseau continue de mettre le cache à jour en arrière-plan).
+    const late = new Promise(res => setTimeout(() => res(hit), 4000));
+    e.waitUntil(net.catch(() => {}));
+    return Promise.race([net.catch(() => hit), late]);
   })());
 });

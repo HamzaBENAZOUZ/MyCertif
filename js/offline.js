@@ -45,6 +45,8 @@ export const setAutonomous = on => { try { on ? localStorage.setItem(AUTO, "1") 
 // ---- Service worker : met en cache les fichiers du site pour qu'il s'ouvre sans connexion.
 export async function registerSW() {
   if (!("serviceWorker" in navigator)) return false;
+  // stockage persistant : le navigateur n'efface pas la copie hors ligne quand il manque de place
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch { /* */ }
   try { await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; return true; }
   catch (e) { console.warn("service worker", e); return false; }
 }

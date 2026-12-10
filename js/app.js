@@ -735,8 +735,9 @@ async function boot() {
   window.addEventListener("hashchange", () => setTimeout(paintNav, 0));
   window.addEventListener("online", () => setTimeout(backOnline, 1500));
   // Dans l'application Android, le code du site est embarqué dans l'APK : pas besoin de service worker.
+  // Sur le site, le service worker est toujours actif : l'application s'ouvre même sans Internet.
   if (IN_APP) unregisterSW();
-  else if (configured && offlineEnabled()) registerSW();
+  else if (configured) registerSW();
   window.addEventListener("pagehide", flushSave);
   window.__flushSave = flushSave;  // appelé par l'application Android quand elle passe en arrière-plan
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
@@ -776,8 +777,9 @@ async function start() {
     books().sync();
     if (window.AndroidCar) setTimeout(() => { carCourses(); books().carSyncAll(); }, 2500);   // Android Auto : cours et livres prêts dans la voiture
     applyStaticTexts();
-    // Application Android : tout est téléchargé automatiquement pour pouvoir réviser hors ligne.
-    if (IN_APP && state.store.kind === "supabase" && !state.store.offline && !offlineEnabled()) {
+    // Appli Android et site : tout est téléchargé automatiquement pour pouvoir réviser hors ligne
+    // (et rouvrir l'application sans connexion ni nouvelle authentification).
+    if (state.store.kind === "supabase" && !state.store.offline && !offlineEnabled()) {
       state.store.downloadOffline({ chapters, questions })
         .then(() => offlineBooks(null, true))
         .then(() => { toast(t("off.done", { n: questions.length }), "ok"); if (state.view === "home") renderHome(); })

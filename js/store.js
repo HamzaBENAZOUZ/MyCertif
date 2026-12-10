@@ -63,6 +63,12 @@ export class SupabaseStore {
       if (user) { this.offline = true; this.autonomous = true; return { user, offline: true }; }
       setAutonomous(false);   // copie incomplète : on revient au mode normal
     }
+    // Copie hors ligne présente et Supabase injoignable (pas de réseau, ou réseau qui ne répond pas) :
+    // on ouvre tout de suite avec le compte enregistré, sans jamais redemander l'authentification.
+    if (offlineEnabled() && !(await this.reachable())) {
+      const user = await idbGet("user");
+      if (user) { this.offline = true; return { user, offline: true }; }
+    }
     try {
       // Hors ligne avec un jeton expiré, getSession() peut attendre longtemps : on borne l'attente.
       const { data } = await withTimeout(this.sb.auth.getSession(), navigator.onLine ? 15000 : 3000);
@@ -81,12 +87,18 @@ export class SupabaseStore {
   /** Supabase répond-il ? */
   async reachable() {
     if (!navigator.onLine) return false;
-    try { await withTimeout(fetch(this.sb.supabaseUrl + "/auth/v1/health", { headers: { apikey: this.sb.supabaseKey } }), 5000); return true; }
+    try { await withTimeout(fetch(this.sb.supabaseUrl + "/auth/v1/health", { headers: { apikey: this.sb.supabaseKey } }), 4000); return true; }
     catch { return false; }
   }
   onAuth(cb) {
     this.sb.auth.onAuthStateChange((e, s) => {
       if (!s && this.offline && (this.autonomous || e !== "SIGNED_OUT")) return;   // hors ligne / autonome : on garde la session locale
+      // Session perdue pendant l'utilisation (jeton impossible à renouveler) : si le réseau est coupé et que
+      // la copie hors ligne existe, on passe hors ligne au lieu de redemander l'authentification.
+      if (!s && !this.signingOut && offlineEnabled()) {
+        this.reachable().then(ok => { if (ok) cb(s); else this.offline = true; });
+        return;
+      }
       cb(s);
     });
   }
@@ -118,6 +130,7 @@ export class SupabaseStore {
     if (error) throw error;
   }
   async signOut() {
+    this.signingOut = true;   // déconnexion demandée : l'écran de connexion doit s'afficher même hors ligne
     // Les questions téléchargées ne restent pas sur l'appareil après une déconnexion.
     await this.clearOffline();
     try { localStorage.removeItem(LS_SAVED_SB); localStorage.removeItem(LS_FLAGS_SB); } catch { /* */ }
