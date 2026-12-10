@@ -1,9 +1,9 @@
 {
-  "versionCode": 107,
-  "versionName": "3.86",
+  "versionCode": 108,
+  "versionName": "3.87",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Site sur PC : le lecteur de la sauvegarde GitHub a ses menus 🔊 Voix, CC Sous-titres et ⏱ Vitesse ; les sous-titres venant du téléphone s'affichent aussi. Copie 💾 sur ce PC : toutes les voix, « 💾 Tout sur ce PC » pour une playlist, et repli sur le stockage du navigateur quand le choix de dossier n'est pas possible.",
-    "en": "PC site: the GitHub backup player has 🔊 Voice, CC Subtitles and ⏱ Speed menus; subtitles uploaded from the phone show too. 💾 copy to this PC: every voice, « 💾 All on this PC » for a playlist, and browser storage when a folder can't be chosen."
+    "fr": "Sauvegarde GitHub des vidéos : le dépôt et le jeton sont enregistrés dans ton compte (lisibles seulement par toi) et suivent tous tes appareils et navigateurs ; plus besoin de les ressaisir.",
+    "en": "GitHub video backup: the repo and token are saved in your account (readable only by you) and follow every device and browser; no need to enter them again."
   }
 }

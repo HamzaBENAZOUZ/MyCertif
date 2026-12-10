@@ -126,6 +126,9 @@ export function normalize(s) {
   if (s.dbx && typeof s.dbx === "object" && !Array.isArray(s.dbx)) out.dbx = s.dbx;   // cursus Databricks (js/dbx-plan.js), même ligne Supabase
   if (s.cyber && typeof s.cyber === "object" && !Array.isArray(s.cyber)) out.cyber = s.cyber;   // onglet Projets (js/cyber.js), même ligne Supabase
   if (s.videos && typeof s.videos === "object" && !Array.isArray(s.videos)) out.videos = s.videos;   // vidéos référencées (js/videos.js), même ligne Supabase
+  // sauvegarde GitHub des vidéos (dépôt privé + jeton), propre au compte : la ligne n'est lisible que par son propriétaire (RLS)
+  if (s.gh && typeof s.gh === "object" && !Array.isArray(s.gh) && typeof s.gh.at === "number")
+    out.gh = { repo: String(s.gh.repo || "").slice(0, 200), token: String(s.gh.token || "").slice(0, 400), at: s.gh.at };
   if (s.lang === "fr" || s.lang === "en") out.lang = s.lang;   // langue de l'interface du compte (app.js langApply)
   if (s.arch && typeof s.arch === "object" && !Array.isArray(s.arch)) out.arch = s.arch;   // archives de toute l'appli (app.js), synchronisées
   if (s.pos && typeof s.pos === "object" && !Array.isArray(s.pos)) out.pos = s.pos;      // reprise de l'écoute / de la lecture par chapitre (app.js)
@@ -437,5 +440,6 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
   const setExt = (k, v) => { S[k] = v; save(); };
   const detach = () => { root = null; };
   const statusOf = () => (remote() ? status : "local");
-  return { render, sync, forget, getExt, setExt, detach, statusOf };
+  const synced = () => !remote() || (meta().syncedAt || 0) > 0;
+  return { render, sync, forget, getExt, setExt, detach, statusOf, synced };
 }

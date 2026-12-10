@@ -68,6 +68,8 @@ object GhBackup {
         load(ctx)
     }
 
+    /** Jeton (pour l'enregistrer aussi dans le compte de l'utilisateur, depuis la page de l'appli seulement). */
+    fun tokenOf(ctx: Context): String { load(ctx); return token }
     fun conf(ctx: Context): String { load(ctx); return JSONObject().put("repo", repo).put("token", token.isNotEmpty()).toString() }
 
     private fun call(req: Request): JSONObject? {
