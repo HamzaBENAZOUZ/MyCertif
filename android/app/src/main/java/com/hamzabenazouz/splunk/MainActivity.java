@@ -1143,6 +1143,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String ghConf() { return GhBackup.INSTANCE.conf(MainActivity.this); }
         /** Jeton vide = inchangé, « - » = effacé. */
         @JavascriptInterface public void ghSet(String repo, String token) { GhBackup.INSTANCE.set(MainActivity.this, repo == null ? "" : repo, token); }
+        @JavascriptInterface public String ghToken() { return GhBackup.INSTANCE.tokenOf(MainActivity.this); }
         @JavascriptInterface public void ghTest() { ghAsync("__vdGhTest", 0); }
         @JavascriptInterface public void ghList() { ghAsync("__vdGhList", 1); }
         @JavascriptInterface public String ghState(String id) { return GhBackup.INSTANCE.state(id); }

@@ -875,7 +875,27 @@ const GH_IDS = "mycertif-gh-ids";
 /* Site (PC) : même interface que le pont Android, en JavaScript ; dépôt et jeton gardés dans ce navigateur (localStorage).
    Seul l'envoi « par GitHub » existe ici (le dépôt télécharge la vidéo) ; la lecture reste YouTube. */
 const WGH_KEY = "mycertif-gh-web";
-const wConf = () => { try { return JSON.parse(localStorage.getItem(WGH_KEY)) || {}; } catch { return {}; } };
+/* Dépôt et jeton enregistrés aussi dans le compte (ligne splunk_suivi, lisible seulement par son propriétaire) :
+   ils suivent l'utilisateur sur tous ses appareils et navigateurs. Le plus récent (« at ») l'emporte. */
+function acctGh() { try { const g = ctx && ctx.getGh && ctx.getGh(); return g && typeof g.at === "number" ? g : null; } catch { return null; } }
+function acctGhSave(repo, token) { try { if (ctx && ctx.setGh) ctx.setGh({ repo: repo || "", token: token || "", at: Date.now() }); } catch { /* */ } }
+const wLocal = () => { try { return JSON.parse(localStorage.getItem(WGH_KEY)) || {}; } catch { return {}; } };
+const wConf = () => {
+  const l = wLocal(), a = acctGh();
+  if (a && (a.at || 0) > (l.at || 0)) { const c = { repo: a.repo, token: a.token, at: a.at }; try { localStorage.setItem(WGH_KEY, JSON.stringify(c)); } catch { /* */ } return c; }
+  return l;
+};
+/** Appli Android : jeton gardé par l'appli, aligné sur celui du compte (dans les deux sens). */
+let ghAcctDone = 0;
+function ghAcctAndroid() {
+  const A = window.AndroidVideo; if (!A || !A.ghConf || Date.now() - ghAcctDone < 5000) return;
+  ghAcctDone = Date.now();
+  let n = {}; try { n = JSON.parse(A.ghConf()) || {}; } catch { /* */ }
+  const a = acctGh();
+  if (a && a.token && a.repo && (!n.token || n.repo !== a.repo)) { try { A.ghSet(a.repo, a.token); } catch { /* */ } return; }
+  if (a && !a.token && n.token && A.ghToken) return;   // effacé ailleurs : on garde celui de l'appareil, réenvoyé ci-dessous seulement s'il change
+  if (n.token && n.repo && A.ghToken && !a && ctx.ghReady && ctx.ghReady()) { try { acctGhSave(n.repo, A.ghToken()); } catch { /* */ } }
+}
 async function wApi(path, opt = {}) {
   const c = wConf();
   const r = await fetch("https://api.github.com" + path, { ...opt, headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + c.token, "X-GitHub-Api-Version": "2022-11-28", ...(opt.body ? { "Content-Type": "application/json" } : {}), ...(opt.headers || {}) } });
@@ -894,7 +914,9 @@ const WEBGH = {
     const c = wConf(), rr = String(repo || "").trim().replace(/^https:\/\/github\.com\//, "").replace(/\/$|\.git$/g, "");
     c.repo = /^[\w.-]+\/[\w.-]+$/.test(rr) ? rr : "";
     if (tok && tok.trim()) c.token = tok.trim() === "-" ? "" : tok.trim();
+    c.at = Date.now();
     try { localStorage.setItem(WGH_KEY, JSON.stringify(c)); } catch { /* */ }
+    acctGhSave(c.repo, c.token);
   },
   ghState: () => JSON.stringify({ s: "none" }),
   ghTest: async () => {
@@ -944,7 +966,7 @@ const WEBGH = {
 /** Pont GitHub : appli Android (3.76+) ou version web ci-dessus. */
 const GH = () => (window.AndroidVideo && window.AndroidVideo.ghConf ? window.AndroidVideo : !window.AndroidVideo ? WEBGH : null);
 export const canGh = () => !!GH();
-export function ghConf() { try { return JSON.parse(GH().ghConf()) || {}; } catch { return {}; } }
+export function ghConf() { ghAcctAndroid(); try { return JSON.parse(GH().ghConf()) || {}; } catch { return {}; } }
 export const ghOn = () => { if (!canGh()) return false; const c = ghConf(); return !!(c.repo && c.token); };
 let ghIds = (() => { try { return new Set(JSON.parse(localStorage.getItem(GH_IDS)) || []); } catch { return new Set(); } })();
 const ghSave = () => { try { localStorage.setItem(GH_IDS, JSON.stringify([...ghIds])); } catch { /* */ } };
@@ -1116,6 +1138,8 @@ export function ghSettingsBind(root) {
   sv.onclick = () => {
     const repo = root.querySelector("#vd-gh-repo").value.trim(), tok = root.querySelector("#vd-gh-tok").value.trim();
     try { GH().ghSet(repo, tok); } catch { return; }
+    // appli Android : le compte reçoit aussi le dépôt et le jeton (la version web le fait dans son ghSet)
+    if (!GH().web) { try { acctGhSave(repo, tok ? tok : (window.AndroidVideo.ghToken ? window.AndroidVideo.ghToken() : "")); } catch { /* */ } }
     root.querySelector("#vd-gh-tok").value = "";
     st.textContent = t("ghTesting");
     try { GH().ghTest(); } catch { /* */ }
@@ -1125,7 +1149,7 @@ export function ghSettingsBind(root) {
     root.querySelectorAll("[data-ghmode]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   }));
   const fg = root.querySelector("#vd-gh-forget");
-  if (fg) fg.onclick = () => { try { GH().ghSet(ghConf().repo || "", "-"); } catch { /* */ } st.textContent = t("ghForgot"); fg.remove(); };
+  if (fg) fg.onclick = () => { try { const r = ghConf().repo || ""; GH().ghSet(r, "-"); if (!GH().web) acctGhSave(r, ""); } catch { /* */ } st.textContent = t("ghForgot"); fg.remove(); };
 }
 
 /* ---------- playlists ---------- */
@@ -1337,6 +1361,9 @@ export function initVideos(c) {
   ghPoll(true);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Object.keys(ghSrv).length) ghPoll(true); });
   if (ghOn()) { try { GH().ghList(); if (canDevUp()) GH().ghRuns(); } catch { /* */ } }
+  // le compte se synchronise après l'ouverture : on reprend alors le dépôt et le jeton qu'il contient
+  let ghWas = ghOn();
+  [3000, 8000, 20000].forEach(d => setTimeout(() => { ghAcctDone = 0; const on = ghOn(); if (on && !ghWas) { ghWas = true; try { GH().ghList(); if (canDevUp()) GH().ghRuns(); } catch { /* */ } } }, d));
   // hors ligne : synchro automatique des voix et sous-titres FR + EN des vidéos pas encore synchronisées
   setTimeout(() => { try { if (window.AndroidVideo && window.AndroidVideo.dlSyncAuto && navigator.onLine !== false) { setNativeLang(); window.AndroidVideo.dlSyncAuto(dlLangs().join(",")); } } catch { /* */ } }, 8000);
   setNativeLang();
