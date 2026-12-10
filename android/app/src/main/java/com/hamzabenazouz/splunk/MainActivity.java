@@ -1180,7 +1180,7 @@ public class MainActivity extends Activity {
         /** Synchro automatique : seulement les vidéos hors ligne jamais synchronisées dans ces langues. */
         @JavascriptInterface public void dlSyncAuto(String langs) {
             String l = langs == null ? "fr,en" : langs;
-            if (!VideoDownloadService.Companion.needSync(MainActivity.this, l)) return;
+            if (!VideoDownloadService.Companion.needSync(MainActivity.this, l) && !GhBackup.INSTANCE.configured(MainActivity.this)) return;
             VideoDownloadService.Companion.syncVoices(MainActivity.this, l, "", true);
         }
         @JavascriptInterface public void dlSyncVoices2(String langs, String ids) {

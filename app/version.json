@@ -1,9 +1,9 @@
 {
-  "versionCode": 108,
-  "versionName": "3.87",
+  "versionCode": 109,
+  "versionName": "3.88",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Sauvegarde GitHub des vidéos : le dépôt et le jeton sont enregistrés dans ton compte (lisibles seulement par toi) et suivent tous tes appareils et navigateurs ; plus besoin de les ressaisir.",
-    "en": "GitHub video backup: the repo and token are saved in your account (readable only by you) and follow every device and browser; no need to enter them again."
+    "fr": "Synchro des voix : le bouton et la synchro automatique ajoutent aussi les voix et sous-titres FR + EN manquants dans la sauvegarde GitHub (copiés depuis le téléphone quand ils y sont déjà), pour les retrouver sur PC. Les nouvelles sauvegardes faites par GitHub prennent directement les voix FR et EN. La notification « Voix · 0 % » ne reste plus bloquée.",
+    "en": "Voice sync: the button and the automatic sync also add the missing FR + EN voices and subtitles to the GitHub backup (copied from the phone when already there), so they show on PC. New GitHub backups get both FR and EN voices. The « Voice · 0 % » notification no longer stays stuck."
   }
 }
