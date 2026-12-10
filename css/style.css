@@ -1560,3 +1560,10 @@ body:has(.vd-frame.on)::before, body:has(.vd-frame.on)::after, body:has(.vd-fram
 .vd-offchev { transition: transform .2s; opacity: .7; }
 .vd-off:not([open]) .vd-offchev { transform: rotate(-90deg); }
 .vd-offsync { margin: .5rem 0 0; }
+/* lecteur web (sauvegarde GitHub / copie sur ce PC) : voix, sous-titres, vitesse */
+.vd-wbar { position: absolute; top: .4rem; right: .4rem; z-index: 2; display: flex; gap: .35rem; flex-wrap: wrap; justify-content: flex-end;
+  font-size: .75rem; opacity: .25; transition: opacity .2s; }
+.vd-frame:hover .vd-wbar, .vd-wbar:focus-within { opacity: 1; }
+.vd-wbar label { display: flex; align-items: center; gap: .25rem; background: rgba(0,0,0,.7); color: #fff; padding: .2rem .4rem; border-radius: .4rem; }
+.vd-wbar select { background: transparent; color: #fff; border: 0; font: inherit; max-width: 11rem; }
+.vd-wbar select option { color: #000; }

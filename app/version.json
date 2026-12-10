@@ -1,9 +1,9 @@
 {
-  "versionCode": 106,
-  "versionName": "3.85",
+  "versionCode": 107,
+  "versionName": "3.86",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Lecteur : le bouton 🔊 liste aussi toutes les voix proposées par YouTube. Sur une vidéo hors ligne, « ⬇ Ajouter » télécharge la voix choisie sans retélécharger la vidéo. Les vidéos hors ligne pas encore synchronisées reçoivent automatiquement les voix et sous-titres FR + EN (à l'ouverture de l'appli ou de la vidéo).",
-    "en": "Player: the 🔊 button also lists every voice YouTube offers. On an offline video, « ⬇ Add » downloads the chosen voice without downloading the video again. Offline videos not yet synced automatically get the FR + EN voices and subtitles (when the app or the video opens)."
+    "fr": "Site sur PC : le lecteur de la sauvegarde GitHub a ses menus 🔊 Voix, CC Sous-titres et ⏱ Vitesse ; les sous-titres venant du téléphone s'affichent aussi. Copie 💾 sur ce PC : toutes les voix, « 💾 Tout sur ce PC » pour une playlist, et repli sur le stockage du navigateur quand le choix de dossier n'est pas possible.",
+    "en": "PC site: the GitHub backup player has 🔊 Voice, CC Subtitles and ⏱ Speed menus; subtitles uploaded from the phone show too. 💾 copy to this PC: every voice, « 💾 All on this PC » for a playlist, and browser storage when a folder can't be chosen."
   }
 }
