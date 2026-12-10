@@ -40,7 +40,7 @@ const L = {
     ghRepo: "Dépôt (propriétaire/nom)", ghToken: "Jeton", ghTokSet: "jeton enregistré (laisser vide pour le garder)", ghForget: "Oublier le jeton", ghForgot: "Jeton effacé.", ghTesting: "Vérification…",
     ghTestOk: "Dépôt privé prêt.", ghTestPublic: "Attention : ce dépôt est public. Rends-le privé avant d'y envoyer des vidéos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Envoi", ghSend: "GitHub",
     ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghTakeOver: "YouTube a bloqué GitHub : ce téléphone envoie {n} vidéo(s) à sa place.", ghSrvFailWeb: "YouTube a bloqué GitHub. Ouvre MyCertif sur ton téléphone : il enverra la vidéo à sa place.", plLoc: "Tout sur ce PC", locOpfs: "Dossier impossible ici : copie dans le stockage du navigateur.", locNoFs: "ce navigateur ne permet pas d'enregistrer des fichiers (essaie Chrome ou Edge)", voice: "Voix", subOff: "Sans sous-titres", speed: "Vitesse", ghSetup: "Sur ce PC, règle d'abord ton dépôt GitHub et ton jeton (Paramètres > Vidéos).", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
-    ghAlready: "Déjà sur GitHub : le lecteur intégré la lit depuis ta sauvegarde.", plGh: "Tout sur GitHub", plGhQ: "Envoyer les {n} vidéos de la playlist sur GitHub ?",
+    ghAlready: "Déjà sur GitHub : le lecteur intégré la lit depuis ta sauvegarde.", plGh: "Tout sur GitHub", ghCheck: "Vérification sur GitHub", plGhQ: "Envoyer les {n} vidéos de la playlist sur GitHub ?",
     ghModeL: "Envoi", ghModeSrv: "Par GitHub (sans passer par l'appareil)", ghModeDev: "Par cet appareil",
     ghModeHelp: "« Par GitHub » : ton dépôt télécharge lui-même la vidéo (720p, voix et sous-titres dans la langue de l'appli, sinon anglais), sans utiliser ta connexion ; compte quelques minutes par vidéo (minutes GitHub Actions de ton compte). Si YouTube bloque GitHub, passe à « Par cet appareil ».",
     ghSrv: "GitHub en cours…", ghSrvStarted: "GitHub télécharge la vidéo (quelques minutes). Elle sera lisible depuis ta sauvegarde quand ce sera fini.", ghSrvFail: "échec du téléchargement sur GitHub (YouTube a peut-être bloqué ; essaie « Par cet appareil » dans Paramètres)" },
@@ -72,7 +72,7 @@ const L = {
     ghRepo: "Repository (owner/name)", ghToken: "Token", ghTokSet: "token saved (leave empty to keep it)", ghForget: "Forget the token", ghForgot: "Token deleted.", ghTesting: "Checking…",
     ghTestOk: "Private repository ready.", ghTestPublic: "Warning: this repository is public. Make it private before uploading videos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Upload", ghSend: "GitHub",
     ghLoading: "Playing from your GitHub backup…", ghTakeOver: "YouTube blocked GitHub: this phone is sending {n} video(s) instead.", ghSrvFailWeb: "YouTube blocked GitHub. Open MyCertif on your phone: it will send the video instead.", plLoc: "All on this PC", locOpfs: "No folder access here: copied into the browser storage.", locNoFs: "this browser cannot save files (try Chrome or Edge)", voice: "Voice", subOff: "No subtitles", speed: "Speed", ghSetup: "On this PC, first set your GitHub repository and token (Settings > Videos).", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
-    ghAlready: "Already on GitHub: the built-in player plays it from your backup.", plGh: "All to GitHub", plGhQ: "Send the {n} videos of the playlist to GitHub?",
+    ghAlready: "Already on GitHub: the built-in player plays it from your backup.", plGh: "All to GitHub", ghCheck: "Checking GitHub", plGhQ: "Send the {n} videos of the playlist to GitHub?",
     ghModeL: "Upload", ghModeSrv: "Through GitHub (not via this device)", ghModeDev: "From this device",
     ghModeHelp: "« Through GitHub »: your repository downloads the video itself (720p, voice and subtitles in the app language, else English) without using your connection; a few minutes per video (your GitHub Actions minutes). If YouTube blocks GitHub, switch to « From this device ».",
     ghSrv: "GitHub working…", ghSrvStarted: "GitHub is downloading the video (a few minutes). It will play from your backup when done.", ghSrvFail: "download failed on GitHub (YouTube may have blocked it; try « From this device » in Settings)" },
@@ -825,18 +825,7 @@ function onClick(e) {
   }
   if (d.vdPlgh) {
     const r = findV(d.vdPlgh); if (!r.v) return;
-    const todo = (r.v.it || []).filter(x => !["done", "up", "queued", "srv"].includes(ghState(x.y).s));
-    if (!todo.length) return ctx.toast(t("ghAlready"), "ok");
-    if (!confirm(t("plGhQ").replace("{n}", todo.length))) return;
-    setNativeLang();
-    if (ghMode() === "srv" && canSrv()) {
-      // par GitHub : un lancement toutes les 2 s (le dépôt traite les vidéos en parallèle)
-      todo.forEach((x, k) => { ghSrv[x.y] = { at: Date.now(), st: "wait", t: x.t || "" }; setTimeout(() => { try { GH().ghServer(x.y, x.t || "", prefLangs().join(",")); } catch { /* */ } }, k * 2000); });
-      srvSave(); ctx.toast(t("ghSrvStarted"), "ok"); plOpen.add(r.v.i); refresh(); return ghPoll();
-    }
-    for (const x of todo) { try { window.AndroidVideo.ghUp(x.y, x.t || "", "lang:" + prefLangs().join(",")); } catch { /* */ } }
-    ctx.toast(t("ghStarted"), "ok"); plOpen.add(r.v.i);
-    return setTimeout(() => { refresh(); ghWatch(); dlWatch(); }, 400);
+    return plGhAll(r, b);
   }
   if (d.vdFadd != null) { editing.set("pj", "new"); refresh("pj"); const u = document.querySelector('#vd-fsec form[data-vd-form="pj"] input[name=u]'); if (u) { u.focus(); u.scrollIntoView({ block: "nearest", behavior: "smooth" }); } return; }
   if (d.vdFf != null) { try { localStorage.setItem(FF_KEY, d.vdFf); } catch { /* */ } return refresh("pj"); }
@@ -1083,6 +1072,28 @@ function ghSend(y, title) {
   try { window.AndroidVideo.ghUp(y, title || "", "lang:" + prefLangs().join(",")); } catch { return; }
   ctx.toast(t("ghStarted"), "ok");
   setTimeout(() => { refresh(); ghWatch(); }, 400);
+}
+/** « Tout sur GitHub » : sur le site, revérifie d'abord le dépôt (vidéos déjà sauvegardées et envois en cours),
+ *  n'envoie que ce qui manque, puis réactualise l'affichage. */
+async function plGhAll(r, btn) {
+  if (GH() && GH().web) {
+    if (btn) { btn.disabled = true; btn.textContent = `☁ ${t("ghCheck")}…`; }
+    try { await GH().ghList(); await GH().ghRuns(); } catch { /* */ }
+    if (btn && btn.isConnected) btn.disabled = false;
+    refresh();
+  }
+  const todo = (r.v.it || []).filter(x => !["done", "up", "queued", "srv"].includes(ghState(x.y).s));
+  if (!todo.length) { refresh(); return ctx.toast(t("ghAlready"), "ok"); }
+  if (!confirm(t("plGhQ").replace("{n}", todo.length))) return;
+  setNativeLang();
+  if (ghMode() === "srv" && canSrv()) {
+    // par GitHub : un lancement toutes les 2 s (le dépôt traite les vidéos en parallèle)
+    todo.forEach((x, k) => { ghSrv[x.y] = { at: Date.now(), st: "wait", t: x.t || "" }; setTimeout(() => { try { GH().ghServer(x.y, x.t || "", prefLangs().join(",")); } catch { /* */ } }, k * 2000); });
+    srvSave(); ctx.toast(t("ghSrvStarted"), "ok"); plOpen.add(r.v.i); refresh(); return ghPoll();
+  }
+  for (const x of todo) { try { window.AndroidVideo.ghUp(x.y, x.t || "", "lang:" + prefLangs().join(",")); } catch { /* */ } }
+  ctx.toast(t("ghStarted"), "ok"); plOpen.add(r.v.i);
+  return setTimeout(() => { refresh(); ghWatch(); dlWatch(); }, 400);
 }
 function ghListDone(json) {
   let r = null; try { r = JSON.parse(json); } catch { /* */ }
