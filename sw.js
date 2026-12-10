@@ -3,7 +3,7 @@
 // pas par ici : elles sont gardées dans IndexedDB par js/store.js.
 const CACHE = "splunk-site-v73";
 const FILES = [
-  "./", "index.html", "css/style.css", "js/app.js", "js/store.js", "js/i18n.js", "js/offline.js", "js/matrix.js",
+  "./", "index.html", "manifest.webmanifest", "css/style.css", "js/app.js", "js/store.js", "js/i18n.js", "js/offline.js", "js/matrix.js",
   "js/config.js", "js/suivi.js", "js/suivi-data.js", "js/aws-plan.js", "js/dbx-plan.js", "js/books.js", "js/doc-files.js", "js/doc-import.js", "js/tv.js", "js/speech.js", "js/cast.js", "js/settings.js", "js/exams.js", "js/cert-logos.js", "js/cyber.js", "js/cyber-data.js", "js/videos.js", "assets/favicon.svg", "assets/certs/aws-saa.png", "assets/certs/aws-scs.png", "assets/certs/databricks.png",
   "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs", "vendor/jszip/jszip.min.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js",
@@ -27,7 +27,9 @@ self.addEventListener("fetch", e => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req, { ignoreSearch: url.host === self.location.host })
       || (req.mode === "navigate" ? await cache.match("index.html") : undefined);
-    const net = fetch(req).then(res => {
+    // fichiers du site : toujours revalidés auprès du serveur (pas de copie périmée du cache HTTP du navigateur)
+    const own = url.host === self.location.host;
+    const net = fetch(!own ? req : req.mode === "navigate" ? new Request(req.url, { cache: "no-cache", credentials: "same-origin" }) : new Request(req, { cache: "no-cache" })).then(res => {
       if (res.ok || res.type === "opaque") cache.put(req, res.clone()).catch(() => {});
       return res;
     });

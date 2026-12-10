@@ -49,6 +49,9 @@ export function latestByQuestion(answers) {
   return map;
 }
 
+/** Durée pendant laquelle l'appli s'ouvre sans redemander l'authentification après la dernière connexion valide. */
+const KEEP_MS = 30 * 24 * 3600 * 1000;
+
 // ------------------------------------------------------------------ Supabase
 export class SupabaseStore {
   constructor(url, key) {
@@ -73,14 +76,21 @@ export class SupabaseStore {
       // Hors ligne avec un jeton expiré, getSession() peut attendre longtemps : on borne l'attente.
       const { data } = await withTimeout(this.sb.auth.getSession(), navigator.onLine ? 15000 : 3000);
       if (data.session) {
-        if (offlineEnabled()) idbSet("user", { id: data.session.user.id, email: data.session.user.email }).catch(() => {});
+        if (offlineEnabled()) {
+          const prev = await idbGet("user");
+          if (prev && prev.id !== data.session.user.id) await this.clearOffline();   // autre compte : on ne mélange pas les copies
+          else idbSet("user", { id: data.session.user.id, email: data.session.user.email, at: Date.now() }).catch(() => {});
+        }
         return data.session;
       }
     } catch (e) { if (!isNetErr(e)) throw e; }
-    // Pas de session utilisable : si le contenu a été téléchargé et qu'on est hors ligne, on continue avec.
-    if (offlineEnabled() && !(await this.reachable())) {
+    // Pas de session utilisable : si le contenu a été téléchargé, on continue avec la copie de l'appareil
+    // (hors ligne, ou session expirée depuis moins de 30 jours : rien n'est demandé, la synchro attend une reconnexion).
+    if (offlineEnabled()) {
       const user = await idbGet("user");
-      if (user) { this.offline = true; return { user, offline: true }; }
+      if (user && (!(await this.reachable()) || Date.now() - (user.at || 0) < KEEP_MS)) {
+        this.offline = true; this.expired = navigator.onLine; return { user, offline: true };
+      }
     }
     return null;
   }
@@ -92,7 +102,7 @@ export class SupabaseStore {
   }
   onAuth(cb) {
     this.sb.auth.onAuthStateChange((e, s) => {
-      if (!s && this.offline && (this.autonomous || e !== "SIGNED_OUT")) return;   // hors ligne / autonome : on garde la session locale
+      if (!s && this.offline && (this.autonomous || this.expired || e !== "SIGNED_OUT") && !this.signingOut) return;   // hors ligne / autonome : on garde la session locale
       // Session perdue pendant l'utilisation (jeton impossible à renouveler) : si le réseau est coupé et que
       // la copie hors ligne existe, on passe hors ligne au lieu de redemander l'authentification.
       if (!s && !this.signingOut && offlineEnabled()) {
@@ -147,7 +157,7 @@ export class SupabaseStore {
     const s = await this.session();
     await idbSet("content", { ...content, at: Date.now() });
     await Promise.all([idbSet("attempts", attempts), idbSet("answers", answers), idbSet("saved", saved), idbSet("flags", flags),
-      idbSet("user", { id: s.user.id, email: s.user.email })]);
+      idbSet("user", { id: s.user.id, email: s.user.email, at: Date.now() })]);
     setOfflineEnabled(true);
   }
   async clearOffline() { setOfflineEnabled(false); setAutonomous(false); await idbClear(); }

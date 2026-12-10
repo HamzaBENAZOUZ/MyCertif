@@ -570,6 +570,8 @@ function renderSettingsView() {
       info: async () => { const on = offlineEnabled(), i = on ? await state.store.offlineInfo() : null, b = on ? books().offlineBooks() : null;
         return on ? t("off.status", { n: i.n, d: i.at ? fmtDate(i.at) : "?" }) + (b ? " " + t("off.booksSt", { b: b.books, n: b.total }) : " " + t("off.booksNo")) : t("off.desc"); },
       offline: () => !!state.store.offline,
+      expired: () => !!state.store.expired,
+      reconnect: () => { state.reconnect = true; renderLogin("login"); },
       run: async btn => { await downloadAll(btn); renderSettingsView(); } } : null,
     setLang: l => { setLang(l); langPush(); applyStaticTexts(); renderSettingsView(); renderUpdate(); paintNav(); },
     theme: currentTheme, setTheme, checkUpdate: async () => { try { localStorage.removeItem(UPD_KEY); } catch {} await checkUpdate(); return !!(updInfo && updInfo.versionCode > APP_VC); } });
@@ -694,14 +696,42 @@ async function showVersion() {
     el.title = getLang() === "fr" ? (app ? `Version de l'appli : ${vn}` : `Version du site : ${vn}`) : (app ? `App version: ${vn}` : `Site version: ${vn}`);
   };
   if (APP_VC) return put(APP_VN, true);
+  el.onclick = e => { e.preventDefault(); e.stopPropagation(); refreshSite(); };   // site : un clic revérifie la version publiée et recharge le site à jour
+  el.classList.add("brand-ver-btn"); el.setAttribute("role", "button");
+  try { const last = localStorage.getItem("mycertif-site-ver"); if (last) put(last, false); } catch {}
   try {
     let r = null;
-    try { r = await fetch("app/version.json", { cache: "no-cache" }); } catch { r = null; }
-    if (!r || !r.ok) return;
+    try { r = await fetch("app/version.json", { cache: "no-store" }); } catch { r = null; }
+    if (!r || !r.ok) return null;
     const j = await r.json();
-    if (j && j.versionName) put(String(j.versionName), false);
+    if (j && j.versionName) {
+      put(String(j.versionName), false);
+      try { localStorage.setItem("mycertif-site-ver", String(j.versionName)); } catch {}
+      return String(j.versionName);
+    }
   } catch {}
+  return null;
 }
+/** Clic sur le numéro de version (site, navigateur ou appli Edge) : vérifie la version publiée, met à jour le
+ *  service worker et recharge la page sans passer par le cache. Hors ligne, on garde la copie de l'appareil. */
+let refreshing = false;
+async function refreshSite() {
+  if (refreshing) return;
+  const fr = getLang() === "fr";
+  if (navigator.onLine === false) return toast(fr ? "Hors ligne : la version enregistrée sur l'appareil reste utilisée." : "Offline: the copy saved on this device stays in use.", "info");
+  refreshing = true;
+  const el = document.getElementById("app-ver"), before = el ? el.textContent : "";
+  if (el) el.textContent = "↻ …";
+  const vn = await showVersion();
+  if (!vn) { refreshing = false; if (el) el.textContent = before; return toast(fr ? "Impossible de joindre le site : réessayez plus tard." : "Can't reach the site: try again later.", "err"); }
+  toast(fr ? `Version ${vn} : actualisation…` : `Version ${vn}: refreshing…`, "ok");
+  try { flushSave(); } catch {}
+  try {
+    if ("serviceWorker" in navigator) for (const reg of await navigator.serviceWorker.getRegistrations()) await withTimeoutMs(reg.update(), 5000);
+  } catch {}
+  setTimeout(() => location.reload(), 600);
+}
+const withTimeoutMs = (p, ms) => Promise.race([p, new Promise(res => setTimeout(res, ms))]);
 
 async function boot() {
   initTV();
@@ -749,7 +779,7 @@ async function boot() {
   }
   state.session = await state.store.session();
   state.store.onAuth(s => {
-    if (s && state.store.offline) backOnline();   // jeton renouvelé : la connexion est revenue
+    if (s && state.store.offline && !state.reconnect) backOnline();   // jeton renouvelé : la connexion est revenue
     const was = !!state.session; state.session = s;
     if (s && !was) start();
   });
@@ -790,6 +820,7 @@ async function start() {
     }
     route();
     paintNav();
+    if (state.store.expired) toast(t("off.expired"), "info");
   } catch (e) {
     console.error(e);
     errorPanel(t("err.title"), e.message || String(e), t("err.seeReadme"));
@@ -865,7 +896,7 @@ async function offlinePanel() {
         <button class="switch${auto ? " on" : ""}" id="btn-auto" role="switch" aria-checked="${auto}"><span class="knob"></span><span class="mono">${auto ? "ON" : "OFF"}</span></button>
         <span><strong>✈️ ${esc(t("auto.title"))}</strong> <span class="muted">${esc(auto ? t("auto.onDesc") : t("auto.offDesc"))}</span></span>
       </div></div>
-    <div class="row">${on
+    <div class="row">${state.store.expired ? `<button class="btn btn-primary btn-sm" id="btn-reconnect">🔑 ${esc(t("off.reconnect"))}</button>` : ""}${on
       ? `<button class="btn btn-ghost btn-sm" id="btn-off-dl" ${state.store.offline ? "disabled" : ""}>${esc(t("off.update"))}</button>
          <button class="btn btn-ghost btn-sm" id="btn-off-rm" ${state.store.offline ? "disabled" : ""}>${esc(t("off.remove"))}</button>`
       : `<button class="btn btn-primary btn-sm" id="btn-off-dl">${esc(t("off.download"))}</button>`}</div>
@@ -982,6 +1013,7 @@ function renderLogin(mode = "login") {
         if (res === "check-email") { toast(t("auth.checkEmail"), "ok"); renderLogin("login"); }
       } else {
         await state.store.signIn(fd.get("email"), fd.get("password"));
+        if (state.reconnect) location.reload();   // reconnexion depuis le mode hors ligne : redémarre et envoie la file d'attente
       }
     } catch (err) { toast(err.message, "err"); btn.disabled = false; }
   };
@@ -1251,6 +1283,8 @@ function renderHome() {
     slot.innerHTML = html;
     const dl = document.getElementById("btn-off-dl"), rm = document.getElementById("btn-off-rm");
     if (dl) dl.onclick = () => downloadOffline(dl);
+    const rc = document.getElementById("btn-reconnect");
+    if (rc) rc.onclick = () => { state.reconnect = true; renderLogin("login"); };
     const au = document.getElementById("btn-auto");
     if (au) au.onclick = () => toggleAutonomous(au);
     if (rm) rm.onclick = async () => {

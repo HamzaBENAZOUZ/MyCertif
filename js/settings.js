@@ -133,6 +133,7 @@ export function renderSettings(ctx) {
       ${ctx.offline ? `<section class="panel set-sec" id="set-off">
         <h3 class="mono">✈️ ${esc(fr() ? "// HORS LIGNE" : "// OFFLINE")}</h3>
         <p class="muted" id="set-off-st">…</p>
+        ${ctx.offline.expired && ctx.offline.expired() ? `<button class="btn btn-primary btn-sm" id="set-off-rc">🔑 ${esc(fr() ? "Se reconnecter pour synchroniser" : "Sign in again to sync")}</button>` : ""}
         <button class="btn btn-primary btn-sm" id="set-off-dl" ${ctx.offline.offline() ? "disabled" : ""}>📥 ${esc(fr() ? "Tout télécharger sur l'appareil" : "Download everything to the device")}</button>
         <p class="muted small">${esc(fr() ? "Questions, résumés, livres importés et progression. Le mode autonome (sans Internet) s'active dans Entraînement, encadré Hors ligne." : "Questions, summaries, imported books and progress. Standalone mode (no Internet) is turned on in Practice, Offline box.")}</p>
       </section>` : ""}
@@ -228,6 +229,8 @@ export function renderSettings(ctx) {
       ctx.offline.info().then(x => { const el = app.querySelector("#set-off-st"); if (el) el.textContent = x; }).catch(() => {});
       const ob = app.querySelector("#set-off-dl");
       if (ob) ob.onclick = () => ctx.offline.run(ob);
+      const rc = app.querySelector("#set-off-rc");
+      if (rc) rc.onclick = () => ctx.offline.reconnect();
     }
     app.querySelectorAll("[data-vdl]").forEach(b => b.onclick = () => { AV.download(b.dataset.vdl); });
     app.querySelectorAll("[data-vcancel]").forEach(b => b.onclick = () => AV.cancel());
