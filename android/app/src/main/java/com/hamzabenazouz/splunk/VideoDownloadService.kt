@@ -45,7 +45,7 @@ class VideoDownloadService : Service() {
     private val queue = Channel<Req>(Channel.UNLIMITED)
     /** Une demande : vidéo, voix choisie (null = originale), sous-titres choisis (null = tous). */
     class Req(val id: String, val title: String, val audio: String?, val subs: Set<String>?, val up: Boolean = false, val sync: Boolean = false)
-    private var synced = 0; private var syncAdded = 0
+    private var synced = 0; private var syncAdded = 0; private var ghSynced = 0; private var ghAdded = 0; private var ghErr: String? = null
     private var pending = 0
     private lateinit var nm: NotificationManager
     private var lastNotif = 0L
@@ -67,14 +67,18 @@ class VideoDownloadService : Service() {
             for (r in queue) {
                 val id = r.id
                 try {
-                    if (r.sync) syncVoices(id, r.audio ?: "fr,en")
+                    if (r.sync && r.up) ghSyncAll(r.audio ?: "fr,en", r.subs.orEmpty(), r.title == "auto")
+                    else if (r.sync) syncVoices(id, r.audio ?: "fr,en")
                     else if (!r.up || !OfflineVideos.isDone(this@VideoDownloadService, id)) download(id, r.title, r.audio, r.subs)
                     if (r.up && !r.sync) upload(id, r.title)
                 } catch (e: Throwable) {
                     Log.w(TAG, "download $id", e)
                     OfflineVideos.jobs[id]?.let { it.status = "err"; it.msg = e.message ?: e.javaClass.simpleName }
                 }
-                synchronized(this@VideoDownloadService) { pending-- ; if (pending <= 0) { finishAll(); } }
+                synchronized(this@VideoDownloadService) {
+                    if (r.sync && pending <= 1) syncSummary()
+                    pending-- ; if (pending <= 0) { finishAll(); }
+                }
             }
         }
     }
@@ -89,10 +93,13 @@ class VideoDownloadService : Service() {
                 val auto = i.getBooleanExtra("auto", false)
                 val ids = OfflineVideos.ids(this).filter { OfflineVideos.jobs[it] == null && (only.isEmpty() || it in only) &&
                     (!auto || !synced(OfflineVideos.meta(this, it), langs)) }
-                if (auto && ids.isEmpty()) { synchronized(this) { if (pending <= 0) finishAll() }; return START_NOT_STICKY }
-                synchronized(this) { if (pending <= 0) { synced = 0; syncAdded = 0 }; pending += ids.size }
+                // sauvegarde GitHub : les voix et sous-titres qui manquent y sont ajoutés aussi (lecture sur PC et en streaming)
+                val gh = GhBackup.configured(this) && !ghRunning
+                if (auto && ids.isEmpty() && !gh) { synchronized(this) { if (pending <= 0) finishAll() }; return START_NOT_STICKY }
+                synchronized(this) { if (pending <= 0) { synced = 0; syncAdded = 0; ghSynced = 0; ghAdded = 0; ghErr = null }; pending += ids.size + (if (gh) 1 else 0) }
                 for (v in ids) queue.trySend(Req(v, "", langs, null, sync = true))
-                if (ids.isEmpty()) nm.notify(NOTIF + 1, Notification.Builder(this, CH).setSmallIcon(android.R.drawable.stat_sys_download_done)
+                if (gh) { ghRunning = true; queue.trySend(Req("", if (auto) "auto" else "", langs, only, up = true, sync = true)) }
+                if (ids.isEmpty() && !gh) nm.notify(NOTIF + 1, Notification.Builder(this, CH).setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle("Voix hors ligne").setContentText("Aucune vidéo téléchargée sur cet appareil.").setAutoCancel(true).build())
             }
             A_UP -> if (VideoActivity.validId(id) && GhBackup.jobs[id]?.status.let { it != "queued" && it != "up" }) {
@@ -120,7 +127,7 @@ class VideoDownloadService : Service() {
         stopSelf()
     }
 
-    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+    override fun onDestroy() { scope.cancel(); try { nm.cancel(NOTIF) } catch (_: Exception) { }; super.onDestroy() }
 
     // ------------------------------------------------------------------ notification
     private fun notif(title: String, text: String, pct: Int): Notification {
@@ -131,16 +138,18 @@ class VideoDownloadService : Service() {
             .setContentTitle(title).setContentText(text)
             .setOnlyAlertOnce(true).setOngoing(true).setContentIntent(open)
             .setProgress(100, maxOf(0, pct), pct < 0)
+            .setTimeoutAfter(15 * 60_000L)   // jamais de notification « 0 % » laissée bloquée si le service s'arrête
             .build()
     }
 
     private fun progress(id: String, title: String, step: String, pct: Int) {
-        val j = OfflineVideos.jobs[id] ?: return
-        j.status = "dl"; j.pct = pct.coerceIn(0, 99)
+        val j = OfflineVideos.jobs[id]
+        val p = pct.coerceIn(0, 99)
+        if (j != null) { j.status = "dl"; j.pct = p }
         val now = System.currentTimeMillis()
-        if (now - lastNotif > 700) {
+        if (now - lastNotif > 700 || pct == 0) {
             lastNotif = now
-            nm.notify(NOTIF, notif(title.ifEmpty { "Vidéo" }, "$step · ${j.pct} %", j.pct))
+            nm.notify(NOTIF, notif(title.ifEmpty { "Vidéo" }, "$step · $p %", p))
         }
     }
 
@@ -308,11 +317,105 @@ class VideoDownloadService : Service() {
             Log.w(TAG, "sync $id", e)
         } finally {
             OfflineVideos.jobs.remove(id)
-            synchronized(this) {
-                if (pending <= 1) nm.notify(NOTIF + 1, Notification.Builder(this, CH).setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentTitle("Voix hors ligne synchronisées").setContentText("$synced vidéo(s) vérifiée(s), $syncAdded voix ou sous-titres ajoutés.").setAutoCancel(true).build())
-            }
         }
+    }
+
+    private fun syncSummary() {
+        val txt = "Sur l'appareil : $synced vidéo(s) vérifiée(s), $syncAdded voix ou sous-titres ajoutés." +
+            (if (ghSynced > 0 || ghAdded > 0 || ghErr != null) "\nSur GitHub : $ghSynced vidéo(s) vérifiée(s), $ghAdded ajoutés." else "") +
+            (ghErr?.let { "\nGitHub : $it" } ?: "")
+        nm.notify(NOTIF + 1, Notification.Builder(this, CH).setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle("Voix synchronisées").setContentText(txt.lineSequence().first())
+            .setStyle(Notification.BigTextStyle().bigText(txt)).setAutoCancel(true).build())
+    }
+
+    // ------------------------------------------------------------------ voix et sous-titres de la sauvegarde GitHub
+    /** Toutes les vidéos sauvegardées sur GitHub (ou seulement « only ») : ajoute les voix et sous-titres manquants dans ces langues. */
+    private fun ghSyncAll(langs: String, only: Set<String>, auto: Boolean) {
+        try {
+            val l = JSONObject(GhBackup.list(this))
+            if (!l.optBoolean("ok")) throw IOException(l.optString("m"))
+            val a = l.optJSONArray("ids") ?: JSONArray()
+            val prefs = getSharedPreferences("mycertif_ghvsync", MODE_PRIVATE)
+            for (i in 0 until a.length()) {
+                val id = a.getString(i)
+                if (only.isNotEmpty() && id !in only) continue
+                if (auto && prefs.getString(id, "") == langs) continue
+                try { if (ghSyncOne(id, langs)) prefs.edit().putString(id, langs).apply() }
+                catch (e: Throwable) { Log.w(TAG, "gh sync $id", e); ghErr = (e.message ?: e.javaClass.simpleName).take(160) }
+            }
+        } catch (e: Throwable) { Log.w(TAG, "gh sync", e); ghErr = (e.message ?: e.javaClass.simpleName).take(160) }
+        finally { ghRunning = false }
+    }
+
+    /** Une vidéo de la sauvegarde : voix (copiées depuis l'appareil si elles y sont, sinon prises sur YouTube) et sous-titres. */
+    private fun ghSyncOne(id: String, langs: String): Boolean {
+        val (meta, urls) = GhBackup.remote(this, id) ?: return false
+        val want = langs.split(",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
+        if (synced(meta, langs)) return true
+        val title = meta.optString("title").ifEmpty { id }
+        progress(id, "☁ $title", "GitHub · voix", 0)
+        val tmp = File(cacheDir, "ghsync/$id").apply { deleteRecursively(); mkdirs() }
+        val local = OfflineVideos.meta(this, id); val ldir = OfflineVideos.dir(this, id)
+        val localAud = local?.optJSONArray("audios")
+        val localSubs = local?.optJSONArray("subs")
+        var streams: Streams? = null
+        fun st(): Streams { streams?.let { return it }; PlayerActivity.initEngine(applicationContext); return PlayerActivity.fetch(id).also { streams = it } }
+        val have = meta.optJSONArray("audios") ?: JSONArray().put(JSONObject().put("f", meta.optString("audio")).put("mime", meta.optString("amime"))
+            .put("lang", meta.optString("spoken")).put("l", meta.optString("spoken").takeIf { it.isNotEmpty() }
+                ?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.FRENCH).replaceFirstChar { c -> c.uppercase() } + " (originale)" } ?: "Voix originale"))
+        val haveLangs = (0 until have.length()).map { have.getJSONObject(it).optString("lang") }.toMutableSet()
+        val out = ArrayList<Pair<File, String>>()
+        fun free(base: String, ext: String): String { var n = 0; var x: String; do { x = "${base}_$n.$ext"; n++ } while (urls.containsKey(x) || out.any { it.second == x }); return x }
+        for (l in want) {
+            if (l in haveLangs) continue
+            // voix déjà sur l'appareil : simple copie
+            val lo = localAud?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("lang") == l && File(ldir, it.optString("f")).isFile } }
+            if (lo != null) {
+                val f = File(ldir, lo.optString("f")); val name = free("audio_$l", f.extension.ifEmpty { "m4a" })
+                out += f to name
+                have.put(JSONObject().put("f", name).put("mime", lo.optString("mime")).put("lang", l).put("l", lo.optString("l").ifEmpty { l }))
+                haveLangs += l; continue
+            }
+            val s = st(); val orig = autoLang(s)
+            val a = pickAudio(s.audioStreams, "lang:$l", orig)?.takeIf { audioLang(it, orig) == l } ?: continue
+            val name = free("audio_$l", ext(a.mimeType, "m4a")); val f = File(tmp, name)
+            val aLen = a.contentLength.coerceAtLeast(0); val durMs = s.duration * 1000
+            fetchStream(id, s, a, f) { b, posMs -> progress(id, "☁ $title", "GitHub · voix « $l »", (60 * frac(b, aLen, posMs, durMs)).toInt()) }
+            out += f to name
+            have.put(JSONObject().put("f", name).put("mime", a.mimeType ?: "").put("lang", l).put("l", voiceName(a, orig)))
+            haveLangs += l
+        }
+        val subs = meta.optJSONArray("subs") ?: JSONArray()
+        val subLangs = (0 until subs.length()).map { subs.getJSONObject(it).optString("code").substringBefore('-').lowercase() }.toMutableSet()
+        for (l in want) {
+            if (l in subLangs) continue
+            val lo = localSubs?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }
+                .firstOrNull { it.optString("code").substringBefore('-').lowercase() == l && File(ldir, it.optString("f")).isFile } }
+            if (lo != null) {
+                val f = File(ldir, lo.optString("f")); val name = free("sub_$l", f.extension.ifEmpty { "vtt" })
+                out += f to name; subs.put(JSONObject(lo.toString()).put("f", name).put("spoken", false)); subLangs += l; continue
+            }
+            val s = st()
+            fun lang(x: Subtitle) = x.code.orEmpty().substringBefore('-').lowercase()
+            val base = s.subtitles.filter { !it.url.isNullOrEmpty() && it.url?.contains("tlang=") != true }
+            val sub = base.filter { lang(it) == l }.minByOrNull { if (it.autoGenerated == true) 1 else 0 }
+                ?: base.minByOrNull { if (it.autoGenerated == true) 0 else 1 }?.let { b ->
+                    val u = b.url!!; Subtitle(u + (if (u.contains('?')) "&" else "?") + "tlang=" + l, b.mimeType, java.util.Locale.forLanguageTag(l).displayLanguage + " (traduit)", l, true) }
+                ?: continue
+            val got = sub.url?.let { SubFetch.text(it, sub.mimeType) } ?: continue
+            val name = free("sub_$l", if (got.second.contains("vtt")) "vtt" else subExt(sub)); val f = File(tmp, name)
+            f.writeText(got.first)
+            out += f to name
+            subs.put(JSONObject().put("f", name).put("code", sub.code.orEmpty()).put("name", sub.name.orEmpty())
+                .put("auto", sub.autoGenerated == true).put("mime", got.second).put("spoken", false))
+            subLangs += l
+        }
+        meta.put("audios", have).put("subs", subs).put("vsync", (meta.optString("vsync").split(",").filter { it.isNotEmpty() } + want).distinct().sorted().joinToString(","))
+        GhBackup.addAssets(this, id, out, meta) { pct -> progress(id, "☁ $title", "GitHub · envoi", 60 + pct * 39 / 100) }
+        tmp.deleteRecursively()
+        synchronized(this) { ghSynced++; ghAdded += out.size }
+        return true
     }
 
     // ------------------------------------------------------------------ sauvegarde GitHub (dépôt privé)
@@ -515,6 +618,7 @@ class VideoDownloadService : Service() {
         const val A_CANCEL = "cancel"
         const val A_UP = "upload"
         const val A_SYNC = "sync"
+        @Volatile private var ghRunning = false
 
         /** Ajoute les voix et sous-titres (langues « fr,en ») qui manquent aux vidéos déjà téléchargées. */
         @JvmOverloads fun syncVoices(ctx: Context, langs: String, ids: String = "", auto: Boolean = false) {

@@ -1,4 +1,4 @@
-# MyCertif workflow v2 — installé par l'appli MyCertif (Paramètres > Vidéos > Sauvegarde GitHub).
+# MyCertif workflow v3 — installé par l'appli MyCertif (Paramètres > Vidéos > Sauvegarde GitHub).
 # Télécharge une vidéo YouTube (720p max, voix et sous-titres choisis) directement sur GitHub et l'enregistre
 # dans une Release « v-<id> » de ce dépôt privé, dans le format lu par le lecteur intégré de MyCertif.
 # Usage personnel uniquement : garder ce dépôt privé.
@@ -49,14 +49,16 @@ jobs:
           fmts = info.get("formats") or []
           def lang(f): return (f.get("language") or "").split("-")[0].lower()
           auds = [f for f in fmts if f.get("vcodec") == "none" and f.get("acodec") not in (None, "none") and f.get("protocol", "").startswith("http")]
-          pick = None
+          best = lambda c: sorted(c, key=lambda f: (f.get("ext") == "m4a", f.get("abr") or 0), reverse=True)[0]
+          # une voix par langue préférée (fr, en…), sinon la voix d'origine
+          picks = []
           for l in prefs:
               c = [f for f in auds if lang(f) == l or (not f.get("language") and l == orig)]
-              if c: pick = c; break
-          if not pick:
-              pick = [f for f in auds if "original" in (f.get("format_note") or "").lower() or not f.get("language")] or auds
-          pick.sort(key=lambda f: (f.get("ext") == "m4a", f.get("abr") or 0), reverse=True)
-          a = pick[0] if pick else None
+              if c: picks.append((l, best(c)))
+          if not picks:
+              c = [f for f in auds if "original" in (f.get("format_note") or "").lower() or not f.get("language")] or auds
+              if c: picks.append((orig, best(c)))
+          a = picks[0][1] if picks else None
           spoken = (lang(a) if a and a.get("language") else orig) or orig
           vids = [f for f in fmts if f.get("acodec") == "none" and f.get("vcodec") not in (None, "none") and (f.get("height") or 0) <= 720 and f.get("protocol", "").startswith("http")]
           vids.sort(key=lambda f: (f.get("height") or 0, f.get("ext") == "mp4" and str(f.get("vcodec", "")).startswith("avc"), f.get("tbr") or 0), reverse=True)
@@ -72,21 +74,29 @@ jobs:
               for k in (f"{l}-orig", l):
                   if k in auto: want.append((k, True)); break
           open("plan.json", "w").write(json.dumps({"v": v and v["format_id"], "a": a and a["format_id"], "spoken": spoken,
+              "audios": [{"id": f["format_id"], "lang": l, "l": (f.get("format_note") or l)} for l, f in picks],
               "subs": want, "title": info.get("title") or "", "duration": info.get("duration") or 0, "height": v and v.get("height") or 0}))
           PY
           V=$(python3 -c 'import json;print(json.load(open("plan.json"))["v"] or "")')
           A=$(python3 -c 'import json;print(json.load(open("plan.json"))["a"] or "")')
           [ -n "$V" ] && [ -n "$A" ] || { echo "aucune piste vidéo ou audio"; exit 1; }
           yt-dlp $YTC --no-playlist -f "$V" -o "video.%(ext)s" "$URL"
-          yt-dlp $YTC --no-playlist -f "$A" -o "audio.%(ext)s" "$URL"
+          python3 -c 'import json;[print(i, a["id"]) for i, a in enumerate(json.load(open("plan.json"))["audios"])]' | while read N F; do
+            yt-dlp $YTC --no-playlist -f "$F" -o "audio_$N.%(ext)s" "$URL"
+          done
           SL=$(python3 -c 'import json;print(",".join(k for k,_ in json.load(open("plan.json"))["subs"]))')
           if [ -n "$SL" ]; then yt-dlp $YTC --no-playlist --skip-download --write-subs --write-auto-subs --sub-langs "$SL" --sub-format vtt -o "sub" "$URL" || true; fi
           curl -sfL "https://i.ytimg.com/vi/$VID/hqdefault.jpg" -o thumb.jpg || true
           python3 - <<'PY'
           import json, os, glob, time
           p = json.load(open("plan.json"))
-          vf = sorted(glob.glob("video.*"))[0]; af = sorted(glob.glob("audio.*"))[0]
+          vf = sorted(glob.glob("video.*"))[0]
           mime = lambda f, k: {"mp4": "video/mp4", "webm": f"{k}/webm", "m4a": "audio/mp4"}.get(f.rsplit(".", 1)[-1], "application/octet-stream")
+          audios = []
+          for n, a in enumerate(p["audios"]):
+              g = sorted(glob.glob(f"audio_{n}.*"))
+              if g: audios.append({"f": g[0], "mime": mime(g[0], "audio"), "lang": a["lang"], "l": a["l"]})
+          af = audios[0]["f"]
           subs = []
           for n, (k, is_auto) in enumerate(p["subs"]):
               src = f"sub.{k}.vtt"
@@ -96,7 +106,7 @@ jobs:
               subs.append({"f": dst, "code": code, "name": code + (" (auto)" if is_auto else ""), "auto": is_auto, "mime": "text/vtt",
                            "spoken": code.split("-")[0].lower() == p["spoken"]})
           meta = {"id": os.environ["VID"], "title": os.environ.get("VTITLE") or p["title"], "duration": p["duration"],
-                  "video": vf, "vmime": mime(vf, "video"), "height": p["height"], "audio": af, "amime": mime(af, "audio"),
+                  "video": vf, "vmime": mime(vf, "video"), "height": p["height"], "audio": af, "amime": mime(af, "audio"), "audios": audios,
                   "subs": subs, "spoken": p["spoken"], "at": int(time.time() * 1000), "src": "github"}
           json.dump(meta, open("meta.json", "w"), ensure_ascii=False)
           PY

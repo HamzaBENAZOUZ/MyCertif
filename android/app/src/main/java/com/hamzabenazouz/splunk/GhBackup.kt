@@ -195,6 +195,28 @@ object GhBackup {
         known[id] = rid
     }
 
+    /** Ajoute des fichiers à une sauvegarde existante, puis remplace son meta.json ; progress(%). */
+    fun addAssets(ctx: Context, id: String, files: List<Pair<File, String>>, meta: JSONObject, progress: (Int) -> Unit) {
+        if (!configured(ctx)) throw IOException("sauvegarde GitHub non configurée")
+        val rel = release(id) ?: throw IOException("sauvegarde introuvable")
+        val rid = rel.optLong("id")
+        val have = HashMap<String, JSONObject>()
+        rel.optJSONArray("assets")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { have[it.optString("name")] = it } }
+        val mf = File(ctx.cacheDir, "ghmeta-$id.json").apply { writeText(meta.toString()) }
+        val all = files + (mf to "meta.json")
+        val total = all.sumOf { it.first.length() }.coerceAtLeast(1)
+        var sent = 0L
+        for ((f, name) in all) {
+            have[name]?.let { call(Request.Builder().url("$API/repos/$repo/releases/assets/${it.optLong("id")}").delete().build()) }
+            val base = sent
+            call(Request.Builder().url("https://uploads.github.com/repos/$repo/releases/$rid/assets?name=$name")
+                .header("Accept", "application/vnd.github+json")
+                .post(FileBody(f, mime(name)) { b -> progress(((base + b) * 100 / total).toInt()) }).build())
+            sent += f.length()
+        }
+        mf.delete()
+    }
+
     // ------------------------------------------------------------------ envoi par GitHub (sans passer par l'appareil)
     private const val WF = ".github/workflows/mycertif-video.yml"
 
