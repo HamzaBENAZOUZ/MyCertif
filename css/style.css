@@ -885,6 +885,8 @@ body.bk-playing .bk-seg { cursor: pointer; }
 .brand-ver { align-self: center; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted);
   font-family: var(--mono); font-size: .68rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; white-space: nowrap; }
 .brand-ver[hidden] { display: none; }
+.brand-ver-btn { cursor: pointer; }
+.brand-ver-btn:hover { color: var(--text, inherit); border-color: currentColor; }
 
 /* ---------- Mode télé (Android TV) : télécommande, lecture à 3 m ---------- */
 html.tv { font-size: calc(118% * var(--ui-font, 1)); }

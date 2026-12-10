@@ -1,0 +1,12 @@
+{
+  "name": "MyCertif",
+  "short_name": "MyCertif",
+  "description": "Révisions de certifications, utilisables hors ligne",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0c10",
+  "theme_color": "#0b0c10",
+  "lang": "fr",
+  "icons": [{ "src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
