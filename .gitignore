@@ -7,3 +7,7 @@ private/
 .DS_Store
 Thumbs.db
 __pycache__/
+
+# MyCertif pour Windows (desktop/)
+desktop/node_modules/
+desktop/dist/
