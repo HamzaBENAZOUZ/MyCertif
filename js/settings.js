@@ -133,9 +133,18 @@ export function renderSettings(ctx) {
       ${ctx.offline ? `<section class="panel set-sec" id="set-off">
         <h3 class="mono">✈️ ${esc(fr() ? "// HORS LIGNE" : "// OFFLINE")}</h3>
         <p class="muted" id="set-off-st">…</p>
-        ${ctx.offline.expired && ctx.offline.expired() ? `<button class="btn btn-primary btn-sm" id="set-off-rc">🔑 ${esc(fr() ? "Se reconnecter pour synchroniser" : "Sign in again to sync")}</button>` : ""}
-        <button class="btn btn-primary btn-sm" id="set-off-dl" ${ctx.offline.offline() ? "disabled" : ""}>📥 ${esc(fr() ? "Tout télécharger sur l'appareil" : "Download everything to the device")}</button>
-        <p class="muted small">${esc(fr() ? "Questions, résumés, livres importés et progression. Le mode autonome (sans Internet) s'active dans Entraînement, encadré Hors ligne." : "Questions, summaries, imported books and progress. Standalone mode (no Internet) is turned on in Practice, Offline box.")}</p>
+        <div class="auto-row">
+          <button class="switch${ctx.offline.auto() ? " on" : ""}" id="set-off-auto" role="switch" aria-checked="${ctx.offline.auto()}"><span class="knob"></span><span class="mono">${ctx.offline.auto() ? "ON" : "OFF"}</span></button>
+          <span><strong>${esc(fr() ? "Mode hors ligne complet" : "Full offline mode")}</strong> <span class="muted">${esc(ctx.offline.auto()
+            ? (fr() ? "Activé : tout le site tourne sur la copie de l'appareil, sans Internet ni connexion au compte. Ce que vous faites est envoyé quand vous le désactivez." : "On: the whole site runs on this device's copy, without Internet or sign-in. Your work is sent when you turn it off.")
+            : (fr() ? "Télécharge tout (questions, progression, suivi, résumés, livres, fichiers du site), puis l'application n'utilise plus Internet et ne demande jamais la connexion." : "Downloads everything (questions, progress, plan, summaries, books, site files), then the app no longer uses the Internet and never asks you to sign in."))}</span></span>
+        </div>
+        <div class="row">
+          ${ctx.offline.expired && ctx.offline.expired() ? `<button class="btn btn-primary btn-sm" id="set-off-rc">🔑 ${esc(fr() ? "Se reconnecter pour synchroniser" : "Sign in again to sync")}</button>` : ""}
+          <button class="btn btn-ghost btn-sm" id="set-off-dl" ${ctx.offline.offline() ? "disabled" : ""}>📥 ${esc(fr() ? "Mettre à jour la copie" : "Update the copy")}</button>
+        </div>
+        <p class="muted small" id="set-off-sto"></p>
+        <p class="muted small">${esc(fr() ? "Vidéos : sur PC, enregistrez-les dans un dossier (bouton 💾 des vidéos) pour les lire sans Internet." : "Videos: on PC, save them to a folder (💾 button on videos) to play them without Internet.")}</p>
       </section>` : ""}
 
       <section class="panel set-sec">
@@ -229,6 +238,16 @@ export function renderSettings(ctx) {
       ctx.offline.info().then(x => { const el = app.querySelector("#set-off-st"); if (el) el.textContent = x; }).catch(() => {});
       const ob = app.querySelector("#set-off-dl");
       if (ob) ob.onclick = () => ctx.offline.run(ob);
+      const au = app.querySelector("#set-off-auto");
+      if (au) au.onclick = () => ctx.offline.toggleAuto(au);
+      if (ctx.offline.storage) ctx.offline.storage().then(x => {
+        const el = app.querySelector("#set-off-sto"); if (!el) return;
+        const mb = v => Math.round(v / 1048576) + " Mo";
+        el.textContent = (x.persisted ? (fr() ? "🔒 Stockage protégé : le navigateur ne l'efface pas pour faire de la place." : "🔒 Protected storage: the browser won't evict it.")
+          : (fr() ? "⚠️ Stockage non protégé : le navigateur peut l'effacer." : "⚠️ Storage not protected: the browser may clear it."))
+          + (x.usage ? ` ${mb(x.usage)}${fr() ? " utilisés." : " used."}` : "")
+          + (fr() ? " Si Edge efface les données à la fermeture, ajoutez ce site à « Ne pas effacer » (edge://settings/clearBrowsingDataOnClose), sinon la session et la copie disparaissent." : " If Edge clears data on close, add this site to \"Don't clear\" (edge://settings/clearBrowsingDataOnClose), or the session and the copy are lost.");
+      }).catch(() => {});
       const rc = app.querySelector("#set-off-rc");
       if (rc) rc.onclick = () => ctx.offline.reconnect();
     }

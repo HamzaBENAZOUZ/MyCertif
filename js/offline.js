@@ -57,3 +57,21 @@ export async function unregisterSW() {
     if (window.caches) for (const k of await caches.keys()) if (k.startsWith("splunk-")) await caches.delete(k);
   } catch { /* */ }
 }
+
+/** Recopie tout le site dans le cache du service worker (mode hors ligne complet). Renvoie { ok, n } ou null. */
+export async function precacheSite() {
+  if (!("serviceWorker" in navigator)) return null;
+  try {
+    const reg = await navigator.serviceWorker.ready, sw = reg.active;
+    if (!sw) return null;
+    return await withTimeout(new Promise(res => { const ch = new MessageChannel(); ch.port1.onmessage = e => res(e.data); sw.postMessage({ type: "precache" }, [ch.port2]); }), 60000);
+  } catch { return null; }
+}
+/** Stockage : protégé contre l'effacement automatique ? place utilisée. */
+export async function storageInfo() {
+  const st = navigator.storage || {};
+  let persisted = null, usage = 0, quota = 0;
+  try { if (st.persist) persisted = (await st.persisted()) || (await st.persist()); } catch { /* */ }
+  try { if (st.estimate) ({ usage = 0, quota = 0 } = await st.estimate()); } catch { /* */ }
+  return { persisted, usage, quota };
+}
