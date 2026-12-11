@@ -1,0 +1,27 @@
+{
+  "name": "mycertif-desktop",
+  "productName": "MyCertif",
+  "version": "1.0.0",
+  "description": "MyCertif pour Windows (version portable)",
+  "author": "HamzaBENAZOUZ",
+  "license": "GPL-3.0",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "io.github.hamzabenazouz.mycertif",
+    "productName": "MyCertif",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "offline.html", "package.json"],
+    "win": { "target": [{ "target": "portable", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "portable": { "artifactName": "MyCertif-Portable.exe", "unpackDirName": "MyCertif-app" },
+    "compression": "normal"
+  }
+}

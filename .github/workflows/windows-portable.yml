@@ -1,0 +1,46 @@
+# Construit MyCertif pour Windows en version portable (un seul .exe, sans installation, données à côté du .exe)
+# et le publie toujours au même endroit, sans numéro de version :
+#   https://github.com/HamzaBENAZOUZ/MyCertif/releases/download/windows/MyCertif-Portable.exe
+# Sur une autre branche que main, le .exe est seulement gardé comme artefact du run (test).
+name: windows-portable
+on:
+  push:
+    paths: ["desktop/**", ".github/workflows/windows-portable.yml"]
+    branches-ignore: [ci-out]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: windows-portable-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: bash, working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Version
+        run: |
+          VN=$(jq -r .versionName ../app/version.json)
+          npm pkg set version="$VN.${{ github.run_number }}"
+          echo "VN=$VN" >> "$GITHUB_ENV"
+      - run: npm install --no-audit --no-fund
+      - name: Build
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with: { name: MyCertif-Portable, path: desktop/dist/MyCertif-Portable.exe, retention-days: 7 }
+      - name: Publier (lien stable)
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          NOTES="MyCertif pour Windows, version portable : un seul fichier, sans installation, à lancer depuis le PC ou une clé USB. Les données (connexion, copie hors ligne) sont gardées dans le dossier MyCertif-data à côté du .exe. Le contenu suit toujours le site ; ce .exe ne change que si la fenêtre Windows change. Construit depuis ${GITHUB_SHA::7}."
+          if gh release view windows >/dev/null 2>&1; then
+            gh release edit windows --notes "$NOTES" --title "MyCertif pour Windows (portable)" --prerelease --latest=false
+          else
+            gh release create windows --title "MyCertif pour Windows (portable)" --notes "$NOTES" --prerelease --latest=false --target "$GITHUB_SHA"
+          fi
+          gh release upload windows dist/MyCertif-Portable.exe --clobber
