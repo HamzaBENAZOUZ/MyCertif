@@ -1,6 +1,6 @@
 import { SupabaseStore, LocalStore, latestByQuestion } from "./store.js";
 import { t, getLang, setLang, locale } from "./i18n.js";
-import { offlineEnabled, registerSW, unregisterSW, autonomous, setAutonomous } from "./offline.js";
+import { offlineEnabled, registerSW, unregisterSW, autonomous, setAutonomous, precacheSite, storageInfo } from "./offline.js";
 import { createSuivi } from "./suivi.js";
 import { createAwsPlan } from "./aws-plan.js";
 import { createDbxPlan } from "./dbx-plan.js";
@@ -571,6 +571,9 @@ function renderSettingsView() {
         return on ? t("off.status", { n: i.n, d: i.at ? fmtDate(i.at) : "?" }) + (b ? " " + t("off.booksSt", { b: b.books, n: b.total }) : " " + t("off.booksNo")) : t("off.desc"); },
       offline: () => !!state.store.offline,
       expired: () => !!state.store.expired,
+      auto: () => autonomous(),
+      toggleAuto: btn => toggleAutonomous(btn),
+      storage: storageInfo,
       reconnect: () => { state.reconnect = true; renderLogin("login"); },
       run: async btn => { await downloadAll(btn); renderSettingsView(); } } : null,
     setLang: l => { setLang(l); langPush(); applyStaticTexts(); renderSettingsView(); renderUpdate(); paintNav(); },
@@ -873,9 +876,11 @@ async function toggleAutonomous(btn) {
   if (!confirm(t("auto.onConfirm"))) return;
   btn.disabled = true;
   try {
-    if (!state.store.offline) {   // copie fraîche avant de partir : questions, progression, livres et résumés
+    if (!state.store.offline) {   // copie fraîche avant de partir : questions, progression, livres et résumés, fichiers du site
       await state.store.downloadOffline({ chapters: state.chapters, questions: state.questions });
       await offlineBooks(btn);
+      if (!IN_APP) { btn.textContent = getLang() === "fr" ? "Copie du site…" : "Copying the site…"; await registerSW(); await precacheSite(); }
+      try { await suivi().sync(true); } catch { /* */ }
     } else if (!offlineEnabled()) throw new Error(t("auto.needDownload"));
     setAutonomous(true);
     location.reload();
