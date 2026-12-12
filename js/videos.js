@@ -1,3 +1,4 @@
+import { canCast, pairedTv, sendVideo, tvVideoProgress } from "./cast.js";
 /* Vidéos référencées (YouTube) partout dans l'appli.
    - Un « emplacement » (chapitre de résumé, séance du Suivi, étape d'un projet…) porte une clé stable, ex. « bk:<livre>:<n> ».
      Le module qui l'affiche y met videoSlot(clé, libellé, lien) ; ce module-ci le remplit tout seul (MutationObserver).
@@ -15,7 +16,7 @@ const L = {
   fr: { videos: "Vidéos", add: "Ajouter une vidéo", all: "Toutes mes vidéos", url: "Lien YouTube", urlPh: "https://youtu.be/… ou https://www.youtube.com/watch?v=…",
     title: "Titre (facultatif)", titlePh: "Ex. : Cours 3 – IAM policies", start: "Début (facultatif)", startPh: "ex. 1:23 ou 83",
     save: "Enregistrer", cancel: "Annuler", edit: "Modifier", del: "Supprimer", delQ: "Supprimer cette vidéo de cet endroit ?",
-    open: "Ouvrir dans une appli", share: "Partager", play: "Lire la vidéo", from: "à partir de", seen: "Vue", resumeAt: "Reprendre à {t}", bad: "Lien YouTube non reconnu.",
+    open: "Ouvrir dans une appli", share: "Partager", play: "Lire la vidéo", from: "à partir de", seen: "Vue", resumeAt: "Reprendre à {t}", onTv: "Regarder sur la télé", bad: "Lien YouTube non reconnu.",
     badT: "Début non reconnu (ex. 1:23, 83 ou 1h02m03s).", saved: "Vidéo enregistrée.", deleted: "Vidéo supprimée.", copied: "Lien copié.",
     hint: "Le bouton 📲 ouvre la vidéo dans l'appli choisie dans Paramètres > Vidéos (LibreTube par défaut). Si elle n'est pas installée, Android te propose les applis possibles.",
     libTitle: "Mes vidéos", libSub: "Toutes les vidéos que tu as référencées dans l'appli, avec l'endroit où elles sont rangées.",
@@ -47,7 +48,7 @@ const L = {
   en: { videos: "Videos", add: "Add a video", all: "All my videos", url: "YouTube link", urlPh: "https://youtu.be/… or https://www.youtube.com/watch?v=…",
     title: "Title (optional)", titlePh: "E.g. Lesson 3 – IAM policies", start: "Start (optional)", startPh: "e.g. 1:23 or 83",
     save: "Save", cancel: "Cancel", edit: "Edit", del: "Delete", delQ: "Remove this video from here?",
-    open: "Open in an app", share: "Share", play: "Play video", from: "from", seen: "Watched", resumeAt: "Resume at {t}", bad: "YouTube link not recognised.",
+    open: "Open in an app", share: "Share", play: "Play video", from: "from", seen: "Watched", resumeAt: "Resume at {t}", onTv: "Watch on the TV", bad: "YouTube link not recognised.",
     badT: "Start not recognised (e.g. 1:23, 83 or 1h02m03s).", saved: "Video saved.", deleted: "Video deleted.", copied: "Link copied.",
     hint: "The 📲 button opens the video in the app chosen in Settings > Videos (LibreTube by default). If it is not installed, Android lists the possible apps.",
     libTitle: "My videos", libSub: "Every video you referenced in the app, with where it is stored.",
@@ -319,7 +320,7 @@ function itemHtml(key, v) {
       <span class="vd-playico" aria-hidden="true">▶</span>${v.s ? `<span class="vd-at mono">${fmtTime(v.s)}</span>` : ""}${progHtml(v.y, true)}</button></div>
     <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>${v.s ? `<span class="mono small muted">${esc(t("from"))} ${fmtTime(v.s)}</span>` : ""}
       <div class="vd-acts">
-        <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(openLabel())}</button>
+        <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(openLabel())}</button>${tvBtn(`${esc(key)}|${esc(v.i)}`)}
         ${canDl() ? dlBtnHtml(v.y, v.t) : ""}${ghBtnHtml(v.y, v.t)}${locBtnHtml(v.y, v.t)}
         <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${esc(key)}|${esc(v.i)}">↗ ${esc(t("share"))}</button>
         <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${esc(key)}|${esc(v.i)}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
@@ -542,6 +543,35 @@ function dlOptDone(y, json) {
     d.remove();
   });
   d.showModal();
+}
+
+/* ---------- Google TV associée : la vidéo (ou la playlist) s'ouvre dans le lecteur intégré de la télé ---------- */
+const tvOn = () => { try { return canCast() && !!pairedTv(); } catch { return false; } };
+function tvBtn(ref, small) {
+  if (!tvOn()) return "";
+  return `<button type="button" class="btn btn-ghost btn-xs" data-vd-tv="${ref}" title="${esc(t("onTv"))}" aria-label="${esc(t("onTv"))}">📺${small ? "" : " " + esc(t("onTv"))}</button>`;
+}
+async function toTv(v) {
+  const it = v.p ? (v.it || []) : [{ y: v.y, t: v.t }];
+  if (!it.length || !it[0].y) return ctx.toast(t("bad"), "err");
+  const qi = v.p ? Math.max(0, plLast(v)) : 0;
+  progFlush();
+  const all = load().p, prog = {};
+  for (const x of it) if (all[x.y]) prog[x.y] = all[x.y];
+  // début référencé (« à partir de ») plus loin que l'avancement : la télé y commence
+  if (!v.p && v.s && !(prog[v.y] && prog[v.y].s > v.s)) prog[v.y] = { s: v.s, d: (prog[v.y] || {}).d || 0, at: Date.now(), f: (prog[v.y] || {}).f || 0 };
+  const g = ctx.getGh ? ctx.getGh() : null;
+  const ok = await sendVideo({ ids: it.map(x => x.y), titles: it.map(x => x.t || ""), qi, prog, gh: g && g.repo && g.token ? { repo: g.repo, token: g.token } : null });
+  if (ok && v.p) { plSetLast(v, qi); refresh(); }
+}
+/** Avancement des vidéos regardées sur la télé → compte. */
+async function progFromTv() {
+  try {
+    const dev = await tvVideoProgress(); if (!dev) return;
+    S = load();
+    const next = mergeP(cleanP(dev), S.p);
+    if (JSON.stringify(next) !== JSON.stringify(cleanP(S.p))) { S.p = next; save(); refreshProg(); progPush(); }
+  } catch { /* */ }
 }
 
 function play(btn, v) {
@@ -940,9 +970,10 @@ function del(ref) {
 }
 
 function onClick(e) {
-  const b = e.target.closest("[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc],[data-vd-ghsetup],[data-vd-offsync],[data-vd-plloc]");
+  const b = e.target.closest("[data-vd-tv],[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc],[data-vd-ghsetup],[data-vd-offsync],[data-vd-plloc]");
   if (!b) return;
   const d = b.dataset;
+  if (d.vdTv) { const r = findV(d.vdTv); if (r.v) toTv(r.v); return; }
   if (d.vdOffsync) { setNativeLang(); try { if (d.vdOffsync !== "1") window.AndroidVideo.dlSyncVoices2(dlLangs().join(","), d.vdOffsync); else window.AndroidVideo.dlSyncVoices(dlLangs().join(",")); } catch { try { window.AndroidVideo.dlSyncVoices(dlLangs().join(",")); } catch { return; } } return ctx.toast(t("offSyncGo"), "ok"); }
   if (d.vdGhsetup) { ctx.toast(t("ghSetup"), "err"); location.hash = "#/settings"; setTimeout(() => { const r = document.getElementById("vd-gh-repo"); if (r) { r.scrollIntoView({ block: "center", behavior: "smooth" }); r.focus(); } }, 400); return; }
   if (d.vdGh) return ghSend(d.vdGh, d.t || "");
@@ -1361,7 +1392,7 @@ function plHtml(key, v) {
           ${canLocal() && ghOn() && it.some(x => ghIds.has(x.y) && !locHas(x.y)) ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-plloc="${ref}">💾 ${esc(t("plLoc"))}</button>` : ""}
           ${(ghOn() || ghSetupNeeded()) && n ? `<button type="button" class="btn btn-ghost btn-xs" ${ghOn() ? `data-vd-plgh="${ref}"` : 'data-vd-ghsetup="1"'}>☁ ${esc(t("plGh"))}</button>` : ""}
           ${canPl() ? `<button type="button" class="btn btn-ghost btn-xs${plPending.has(v.p) ? " vd-spin" : ""}" data-vd-plsync="${ref}" data-p="${esc(v.p)}" title="${esc(t("plSync"))}" aria-label="${esc(t("plSync"))}">↻</button>` : ""}
-          <button type="button" class="btn btn-ghost btn-xs" data-vd-open="${ref}" title="${esc(openLabel())}" aria-label="${esc(openLabel())}">📲</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-vd-open="${ref}" title="${esc(openLabel())}" aria-label="${esc(openLabel())}">📲</button>${tvBtn(ref, true)}
           <button type="button" class="btn btn-ghost btn-xs" data-vd-share="${ref}" title="${esc(t("share"))}" aria-label="${esc(t("share"))}">↗</button>
           <button type="button" class="btn btn-ghost btn-xs" data-vd-edit="${ref}" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✎</button>
           <button type="button" class="btn btn-ghost btn-xs" data-vd-del="${ref}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button>
@@ -1504,7 +1535,8 @@ export function initVideos(c) {
   window.__vdProg = progFromApp;
   progMigrate();
   setTimeout(progFromApp, 1500);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") progFlush(); else progFromApp(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") progFlush(); else { progFromApp(); progFromTv(); } });
+  setTimeout(progFromTv, 4000);
   window.addEventListener("pagehide", progFlush);
   window.__vdDlOpt = dlOptDone;
   window.__vdGhList = ghListDone;

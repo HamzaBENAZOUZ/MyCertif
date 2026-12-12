@@ -1,9 +1,9 @@
 {
-  "versionCode": 110,
-  "versionName": "3.89",
+  "versionCode": 111,
+  "versionName": "3.90",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos : l'avancement de lecture (position et vidéos vues) est enregistré sur ton compte et repris sur le téléphone, le site et l'appli Windows, y compris avec le lecteur YouTube du site et dans les playlists. Une barre sous chaque miniature montre où tu en es.",
-    "en": "Videos: playback progress (position and watched videos) is saved to your account and resumed on the phone, the website and the Windows app, including the website's YouTube player and playlists. A bar under each thumbnail shows where you are."
+    "fr": "Google TV : bouton 📺 « Regarder sur la télé » sur les vidéos et playlists (télé associée). La télé ouvre le même lecteur intégré, lit d'abord la sauvegarde GitHub et reprend où tu en étais. À la télécommande : boutons Voix, CC Sous-titres et Vitesse sélectionnables, touche Menu = options de lecture. L'avancement fait sur la télé revient sur ton compte.",
+    "en": "Google TV: 📺 « Watch on the TV » button on videos and playlists (paired TV). The TV opens the same built-in player, plays the GitHub backup first and resumes where you were. With the remote: Voice, CC Subtitles and Speed buttons are selectable, Menu key = playback options. Progress made on the TV comes back to your account."
   }
 }
