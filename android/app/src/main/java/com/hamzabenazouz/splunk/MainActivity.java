@@ -972,6 +972,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String takePending() { String p = CastService.pending; CastService.pending = null; return p == null ? "" : p; }
         @JavascriptInterface public void overlay(boolean open) { castOpen = open; }
         @JavascriptInterface public void serve() { CastService.start(MainActivity.this); }
+        @JavascriptInterface public String takeLogin() { String l = CastService.login; CastService.login = null; return l == null ? "" : l; }
+        @JavascriptInterface public void signedIn(boolean on, String uid) { CastService.signed = on; CastService.signedUid = on && uid != null ? uid : ""; }
     }
 
     // ------------------------------------------------------------------ mise à jour de l'appli (voir Updater)

@@ -1,9 +1,9 @@
 {
-  "versionCode": 112,
-  "versionName": "3.91",
+  "versionCode": 113,
+  "versionName": "3.92",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Google TV autonome : connexion directe sur la télé avec la télécommande (plus besoin du téléphone), session gardée au moins 30 jours. Nouvel accueil télé à grandes tuiles : Suivre le cours (saute à ta prochaine séance), Résumés, Vidéos, Livres, Entraînement, et « Continuer à regarder » pour reprendre une vidéo où tu en étais.",
-    "en": "Standalone Google TV: sign in directly on the TV with the remote (no phone needed), session kept for at least 30 days. New TV home with big tiles: Follow the course (jumps to your next session), Summaries, Videos, Books, Practice, plus « Continue watching » to resume a video where you left off."
+    "fr": "Google TV : la télé associée se connecte toute seule à ton compte. Ouvre MyCertif sur le téléphone connecté (ou menu 📺 › Connecter la télé à mon compte) : la télé reçoit sa propre session, sans taper de mot de passe, et la garde au moins 30 jours. Mets à jour le téléphone et la télé.",
+    "en": "Google TV: the paired TV signs in to your account by itself. Open MyCertif on the signed-in phone (or 📺 menu › Sign the TV in to my account): the TV gets its own session, no password to type, kept for at least 30 days. Update both the phone and the TV."
   }
 }

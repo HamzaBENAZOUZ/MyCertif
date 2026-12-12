@@ -44,6 +44,11 @@ public class CastService extends Service {
     static volatile CastService running = null;
     /** Livre envoyé par le téléphone, en attente d'être pris par la page (appli à ouvrir). */
     static volatile String pending = null;
+    /** Connexion envoyée par le téléphone associé : jeton à usage unique, échangé par la page contre la session de la télé. */
+    static volatile String login = null;
+    /** Compte connecté sur la télé (annoncé par la page) : le téléphone n'envoie la connexion que si besoin. */
+    static volatile boolean signed = false;
+    static volatile String signedUid = "";
     /** Chapitres mis à jour (traduits après coup par le téléphone), en attente d'être pris par la page. */
     static final java.util.concurrent.ConcurrentLinkedQueue<String> chapters = new java.util.concurrent.ConcurrentLinkedQueue<>();
     /** Dernier état de la lecture, publié par la page de la télé. */
@@ -275,6 +280,15 @@ public class CastService extends Service {
             if (gh != null && !gh.optString("repo").isEmpty() && !gh.optString("token").isEmpty()) GhBackup.INSTANCE.set(this, gh.optString("repo"), gh.optString("token"));
             boolean open = MainActivity.castVideo(this, in);
             return new JSONObject().put("ok", true).put("open", open).toString();
+        }
+        if (path.equals("/acct")) return new JSONObject().put("signed", signed).put("uid", signedUid).put("v", 1).toString();
+        if (path.equals("/login") && method.equals("POST")) {
+            JSONObject in = parse(body);
+            String th = in.optString("th");
+            if (th.length() < 20 || th.length() > 200 || !th.matches("[A-Za-z0-9_-]+")) { st[0] = 400; return "{\"error\":\"token\"}"; }
+            login = new JSONObject().put("th", th).put("uid", in.optString("uid")).put("email", in.optString("email")).toString();
+            MainActivity.castEvent(this, "login", "null", false);
+            return new JSONObject().put("ok", true).put("open", MainActivity.isShown()).toString();
         }
         if (path.equals("/vprog")) return VideoProgress.INSTANCE.all(this);
         if (path.equals("/state")) return state(null);
