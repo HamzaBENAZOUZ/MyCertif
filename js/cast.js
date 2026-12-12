@@ -30,6 +30,9 @@ const L = {
     homeK: "mode télé", homeT: "Prête pour le téléphone", homeTxt: "Pas besoin de te connecter sur la télé : choisis un livre sur le téléphone, la télé l'affiche et le lit à voix haute.",
     homeHow: "Sur le téléphone : Books › un livre › 📺 Lire sur la télé.", homeFirst: "Première fois : choisis cette télé sur le téléphone, puis tape le code qui s'affichera ici.",
     homePaired: "Téléphone(s) associé(s) : {p}", homeManage: "Téléphones associés", homeLogin: "Se connecter sur la télé",
+    acctBtn: "Connecter la télé à mon compte", acctOk: "{n} est connectée à ton compte.", acctAlready: "{n} est déjà connectée à ton compte.",
+    acctOld: "Mets à jour MyCertif sur la télé (3.92 ou plus) pour la connecter depuis le téléphone.", acctFail: "Impossible de connecter la télé : {e}",
+    acctTv: "Connexion avec le compte du téléphone…", acctTvOk: "Télé connectée avec le compte du téléphone.", acctTvFail: "La connexion envoyée par le téléphone n'a pas marché : connecte-toi ici.",
     menuT: "Télé", menuNone: "Aucune télé associée.", menuPair: "Associer une télé", menuChange: "Changer de télé",
     voiceT: "Voix de la télé", voiceBtn: "Voix", voiceOf: "Voix pour le texte en {l}", voiceAuto: "Automatique (meilleure voix)", voiceFr: "Voix française", voiceEn: "Voix anglaise",
     voiceNone: "Aucune voix trouvée sur la télé. Installe ou mets à jour « Services vocaux Google » sur la télé.", voiceOk: "Voix changée sur la télé",
@@ -55,6 +58,9 @@ const L = {
     homeK: "TV mode", homeT: "Ready for the phone", homeTxt: "No need to sign in on the TV: pick a book on the phone, the TV shows it and reads it aloud.",
     homeHow: "On the phone: Books › a book › 📺 Play on TV.", homeFirst: "First time: pick this TV on the phone, then type the code that will show up here.",
     homePaired: "Paired phone(s): {p}", homeManage: "Paired phones", homeLogin: "Sign in on the TV",
+    acctBtn: "Sign the TV in to my account", acctOk: "{n} is signed in to your account.", acctAlready: "{n} is already signed in to your account.",
+    acctOld: "Update MyCertif on the TV (3.92 or later) to sign it in from the phone.", acctFail: "Could not sign the TV in: {e}",
+    acctTv: "Signing in with the phone's account…", acctTvOk: "TV signed in with the phone's account.", acctTvFail: "The sign-in sent by the phone failed: sign in here.",
     menuT: "TV", menuNone: "No TV paired.", menuPair: "Pair a TV", menuChange: "Change TV",
     voiceT: "TV voice", voiceBtn: "Voice", voiceOf: "Voice for {l} text", voiceAuto: "Automatic (best voice)", voiceFr: "French voice", voiceEn: "English voice",
     voiceNone: "No voice found on the TV. Install or update “Speech Services by Google” on the TV.", voiceOk: "Voice changed on the TV",
@@ -171,7 +177,7 @@ export function pairDialog() {
       const r = await ask(id => b.confirm(id, target.host, +target.port || 47815, code));
       $("#cast-ok").disabled = false;
       if (closed) return;
-      if (r.status === 200) { D.toast(t("paired", { n: r.data.name || target.name }), "ok"); return finish(r.data); }
+      if (r.status === 200) { D.toast(t("paired", { n: r.data.name || target.name }), "ok"); setTimeout(() => tvSignIn(false), 1500); return finish(r.data); }
       if (r.status === 403) { $("#cast-code").value = ""; return fail(t("badCode", { n: r.data.left ?? "?" })); }
       if (r.status === 410) {
         $('[data-step="find"]').hidden = false; $('[data-step="code"]').hidden = true; target = null;
@@ -232,6 +238,7 @@ async function phoneMenu() {
     <div class="cast-menu">
       ${act ? `<button class="btn btn-primary" data-k="send">📺 ${esc(act.label)}</button>` : `<p class="muted">${esc(t("menuHint"))}</p>`}
       ${last ? `<button class="btn btn-ghost" data-k="remote">🎛 ${esc(t("menuRemote"))}</button>` : ""}
+      ${D.mintTv ? `<button class="btn btn-ghost" data-k="acct">🔑 ${esc(t("acctBtn"))}</button>` : ""}
       <button class="btn btn-ghost" data-k="change">🔄 ${esc(t("menuChange"))}</button>
       <button class="btn btn-ghost" data-k="unpair">✕ ${esc(t("unpair"))}</button>
     </div>
@@ -246,12 +253,59 @@ async function phoneMenu() {
     close();
     if (k === "send") await act.run(topBtn);
     else if (k === "remote") showRemote(pairedTv() || tv, last);
+    else if (k === "acct") await tvSignIn(true);
     else if (k === "change") await pairDialog();
     else if (k === "unpair") await unpairTv();
     paintTopBtn();
   };
   const f = ov.querySelector("[data-k]"); if (f) f.focus();
 }
+
+/**
+ * Téléphone : connecte la télé associée au même compte. Le téléphone demande à Supabase (fonction tv-login) un jeton
+ * à usage unique ; la télé l'échange contre SA session (aucun jeton du téléphone n'est partagé, chacun garde la sienne).
+ * force = demandé depuis le menu 📺 (messages affichés) ; sinon automatique et silencieux (démarrage, association).
+ */
+let signing = false;
+export async function tvSignIn(force) {
+  if (signing || !canCast() || !pairedTv() || !D.mintTv) return false;
+  signing = true;
+  try {
+    const tv = pairedTv();
+    const a = await ask(id => bridge().call(id, "GET", "/acct", ""));
+    if (a.status === 404) { if (force) D.toast(t("acctOld"), "warn"); return false; }
+    if (a.status !== 200) { if (force) D.toast(t(a.status === 401 ? "lost" : "noTv"), "err"); return false; }
+    const uid = D.uid ? D.uid() : "";
+    if (a.data && a.data.signed && (!uid || a.data.uid === uid)) { if (force) D.toast(t("acctAlready", { n: tv.name || "TV" }), "ok"); return true; }
+    if (a.data && a.data.signed && !force) return false;   // autre compte sur la télé : on ne change rien sans demande
+    let m; try { m = await D.mintTv(); } catch (e) { if (force) D.toast(t("acctFail", { e: e.message || e }), "err"); return false; }
+    const r = await ask(id => bridge().call(id, "POST", "/login", JSON.stringify(m)));
+    if (r.status !== 200) { if (force) D.toast(t("acctFail", { e: "HTTP " + r.status }), "err"); return false; }
+    D.toast(t("acctOk", { n: tv.name || "TV" }), "ok");
+    try { localStorage.setItem("mycertif-tv-acct", String(Date.now())); } catch { /* */ }
+    return true;
+  } finally { signing = false; }
+}
+/** Démarrage du téléphone (connecté) : si la télé associée n'est pas connectée, on la connecte (au plus une fois par jour). */
+export function tvSignInAuto() {
+  let at = 0; try { at = +localStorage.getItem("mycertif-tv-acct-try") || 0; } catch { /* */ }
+  if (Date.now() - at < 6 * 3600e3) return;
+  try { localStorage.setItem("mycertif-tv-acct-try", String(Date.now())); } catch { /* */ }
+  tvSignIn(false);
+}
+/** Télé : prend la connexion envoyée par le téléphone (si la télé n'est pas déjà connectée). */
+async function tvTakeLogin() {
+  const b = bridge(); if (!b || !b.takeLogin || !D.tvLogin || (D.ready && !D.ready())) return;   // page pas prête : le jeton attend
+  let l = null; try { l = JSON.parse(b.takeLogin() || "null"); } catch { /* */ }
+  if (!l || !l.th) return;
+  if (D.signedIn && D.signedIn()) return;
+  D.toast(t("acctTv"), "info");
+  try { await D.tvLogin(l.th); D.toast(t("acctTvOk"), "ok"); }
+  catch (e) { console.error(e); D.toast(t("acctTvFail"), "err"); }
+}
+/** Télé : la page indique si un compte est connecté (le téléphone ne renvoie la connexion que si besoin). */
+export function tvSignedIn(on, uid) { const b = bridge(); try { if (b && b.signedIn && tvSide()) b.signedIn(!!on, uid || ""); } catch { /* */ } }
+export const tvCheckLogin = () => { if (tvSide()) tvTakeLogin(); };
 
 /**
  * Vidéo ou playlist lue sur la télé, dans le lecteur intégré (le même que sur le téléphone : voix, sous-titres, vitesse).
@@ -737,6 +791,7 @@ export function initCast(deps) {
   on("play", tvTake);
   on("chapter", tvTakeChapters);
   on("cmd", d => d && tvCmd(d.c, d.v));
+  on("login", tvTakeLogin);
   window.__castBack = () => {
     if (codeEl) return tvHideCode();
     const m = document.querySelector(".bk-modal-ov"); if (m) { m.remove(); return; }
@@ -746,6 +801,7 @@ export function initCast(deps) {
     let info = {}; try { info = JSON.parse(bridge().info() || "{}"); } catch { /* */ }
     if (info.code && !codeEl) tvShowCode(info.code, info.phone);
     tvTake();
+    tvTakeLogin();
   };
   // Télécommande de la télé : touches média, Retour / Échap ferme le lecteur
   addEventListener("keydown", e => {
