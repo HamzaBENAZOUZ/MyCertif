@@ -247,13 +247,13 @@ function progFlush() {
 /** Appli Android : le lecteur intégré reprend à la position connue du compte. */
 function progPush() { try { if (window.AndroidVideo && window.AndroidVideo.progPut) window.AndroidVideo.progPut(JSON.stringify(load().p)); } catch { /* */ } }
 /** Appli Android : avancement des lecteurs natifs (PlayerActivity, VideoActivity) → compte, et compte → appli. */
-function progFromApp() {
+function progFromApp(now) {
   try {
     if (!window.AndroidVideo || !window.AndroidVideo.progAll) return;
     const dev = cleanP(JSON.parse(window.AndroidVideo.progAll() || "{}"));
     S = load();
     const next = mergeP(dev, S.p);
-    if (JSON.stringify(next) !== JSON.stringify(cleanP(S.p))) { S.p = next; save(); refreshProg(); }
+    if (JSON.stringify(next) !== JSON.stringify(cleanP(S.p))) { S.p = next; save(); refreshProg(); if (now === true && ctx.pushNow) ctx.pushNow(); }
     progPush();
   } catch { /* */ }
 }
@@ -1342,6 +1342,14 @@ function plLast(v) {
   try {
     const q = window.AndroidVideo && window.AndroidVideo.queueLast ? JSON.parse(window.AndroidVideo.queueLast() || "null") : null;
     if (q && q.at > (r.at || 0)) { const k = (v.it || []).findIndex(x => x.y === q.y); if (k >= 0) idx = k; }
+  } catch { /* */ }
+  // avancement du compte (playlist regardée sur un autre appareil, la télé par ex.) plus récent que cet appareil
+  try {
+    const it = v.it || [], P = { ...load().p, ...progMem };
+    let qAt = 0; try { const q = window.AndroidVideo && window.AndroidVideo.queueLast ? JSON.parse(window.AndroidVideo.queueLast() || "null") : null; qAt = (q && q.at) || 0; } catch { /* */ }
+    let bk = -1, bAt = Math.max(r.at || 0, qAt);
+    it.forEach((x, k) => { const o = P[x.y]; if (o && o.at > bAt) { bAt = o.at; bk = k; } });
+    if (bk >= 0) idx = P[it[bk].y].f && bk < it.length - 1 ? bk + 1 : bk;
   } catch { /* */ }
   return Math.min(idx, (v.it || []).length - 1);
 }

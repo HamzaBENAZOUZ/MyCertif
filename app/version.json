@@ -1,9 +1,9 @@
 {
-  "versionCode": 114,
-  "versionName": "3.93",
+  "versionCode": 115,
+  "versionName": "3.94",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos : chaque vidéo démarre en français (voix et sous-titres), sinon en anglais, aussi quand les vidéos d'une playlist s'enchaînent. Historique commun téléphone / télé : l'avancement part sur le compte toutes les 30 s pendant la lecture, et l'appli relit le compte au retour et toutes les 3 minutes (la télé n'a plus besoin d'être redémarrée).",
-    "en": "Videos: each video starts in French (voice and subtitles), otherwise English, also when playlist videos play one after another. Shared phone / TV history: progress goes to your account every 30 s while playing, and the app re-reads the account when you come back and every 3 minutes (no need to restart the TV)."
+    "fr": "Vidéos : l'avancement fait sur la télé arrive sur le téléphone. Une playlist reprend à la vidéo où tu t'es arrêté sur n'importe quel appareil (avant, chaque appareil gardait sa propre position), et l'avancement part sur le compte tout de suite pendant la lecture.",
+    "en": "Videos: progress made on the TV reaches the phone. A playlist resumes at the video where you stopped on any device (before, each device kept its own position), and progress is sent to your account right away while playing."
   }
 }
