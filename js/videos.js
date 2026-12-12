@@ -15,7 +15,7 @@ const L = {
   fr: { videos: "Vidéos", add: "Ajouter une vidéo", all: "Toutes mes vidéos", url: "Lien YouTube", urlPh: "https://youtu.be/… ou https://www.youtube.com/watch?v=…",
     title: "Titre (facultatif)", titlePh: "Ex. : Cours 3 – IAM policies", start: "Début (facultatif)", startPh: "ex. 1:23 ou 83",
     save: "Enregistrer", cancel: "Annuler", edit: "Modifier", del: "Supprimer", delQ: "Supprimer cette vidéo de cet endroit ?",
-    open: "Ouvrir dans une appli", share: "Partager", play: "Lire la vidéo", from: "à partir de", bad: "Lien YouTube non reconnu.",
+    open: "Ouvrir dans une appli", share: "Partager", play: "Lire la vidéo", from: "à partir de", seen: "Vue", resumeAt: "Reprendre à {t}", bad: "Lien YouTube non reconnu.",
     badT: "Début non reconnu (ex. 1:23, 83 ou 1h02m03s).", saved: "Vidéo enregistrée.", deleted: "Vidéo supprimée.", copied: "Lien copié.",
     hint: "Le bouton 📲 ouvre la vidéo dans l'appli choisie dans Paramètres > Vidéos (LibreTube par défaut). Si elle n'est pas installée, Android te propose les applis possibles.",
     libTitle: "Mes vidéos", libSub: "Toutes les vidéos que tu as référencées dans l'appli, avec l'endroit où elles sont rangées.",
@@ -47,7 +47,7 @@ const L = {
   en: { videos: "Videos", add: "Add a video", all: "All my videos", url: "YouTube link", urlPh: "https://youtu.be/… or https://www.youtube.com/watch?v=…",
     title: "Title (optional)", titlePh: "E.g. Lesson 3 – IAM policies", start: "Start (optional)", startPh: "e.g. 1:23 or 83",
     save: "Save", cancel: "Cancel", edit: "Edit", del: "Delete", delQ: "Remove this video from here?",
-    open: "Open in an app", share: "Share", play: "Play video", from: "from", bad: "YouTube link not recognised.",
+    open: "Open in an app", share: "Share", play: "Play video", from: "from", seen: "Watched", resumeAt: "Resume at {t}", bad: "YouTube link not recognised.",
     badT: "Start not recognised (e.g. 1:23, 83 or 1h02m03s).", saved: "Video saved.", deleted: "Video deleted.", copied: "Link copied.",
     hint: "The 📲 button opens the video in the app chosen in Settings > Videos (LibreTube by default). If it is not installed, Android lists the possible apps.",
     libTitle: "My videos", libSub: "Every video you referenced in the app, with where it is stored.",
@@ -134,7 +134,8 @@ export function parseLink(input) {
 }
 const watchUrl = v => v.p ? `https://www.youtube.com/playlist?list=${v.p}`
   : `https://www.youtube.com/watch?v=${v.y}${v.l ? `&list=${v.l}` : ""}${v.s ? `&t=${v.s}s` : ""}`;
-const embedUrl = v => `https://www.youtube-nocookie.com/embed/${v.y}?autoplay=1&rel=0&playsinline=1${v.s ? `&start=${v.s}` : ""}`;
+const YT_API = () => `&enablejsapi=1${/^https?:$/.test(location.protocol) ? `&origin=${encodeURIComponent(location.origin)}` : ""}`;
+const embedUrl = v => { const s = startOf(v); return `https://www.youtube-nocookie.com/embed/${v.y}?autoplay=1&rel=0&playsinline=1${YT_API()}${s ? `&start=${s}` : ""}`; };
 
 /* ---------- état ---------- */
 // u = dernière modification de la vidéo, x = vidéos supprimées { id: date } : servent à fusionner les ajouts
@@ -185,7 +186,25 @@ export function mergeVideos(a, b) {
       if (ww) w[k] = { l: String(ww.l || (wb && wb.l) || ""), h: String(ww.h || (wb && wb.h) || "") };
     }
   }
-  return { v: 1, m, w, x, at: Math.max(+a.at || 0, +b.at || 0) };
+  return { v: 1, m, w, x, p: mergeP(a.p, b.p), at: Math.max(+a.at || 0, +b.at || 0) };
+}
+/* ---------- avancement de lecture (compte) ----------
+   p = { idYouTube: { s: secondes, d: durée, at: date ms, f: 1 si vue jusqu'au bout } } dans l'état « videos » du compte :
+   le site, l'appli Android (VideoProgress) et l'appli Windows reprennent au même endroit ; la date la plus récente gagne. */
+const P_MAX = 1500;
+function cleanP(p) {
+  const out = {};
+  if (!p || typeof p !== "object" || Array.isArray(p)) return out;
+  const e = Object.entries(p).filter(([y, o]) => ID_RE.test(y) && o && +o.at > 0)
+    .map(([y, o]) => [y, { s: Math.max(0, Math.floor(+o.s || 0)), d: Math.max(0, Math.floor(+o.d || 0)), at: Math.floor(+o.at), f: o.f ? 1 : 0 }]);
+  e.sort((a, b) => b[1].at - a[1].at);
+  for (const [y, o] of e.slice(0, P_MAX)) out[y] = o;
+  return out;
+}
+function mergeP(a, b) {
+  const A = cleanP(a), B = cleanP(b), out = { ...B };
+  for (const y in A) if (!out[y] || A[y].at > out[y].at) out[y] = A[y];
+  return cleanP(out);
 }
 function load() {
   const d = ctx && ctx.getData ? ctx.getData() : null, o = d && typeof d === "object" ? d : {};
@@ -195,11 +214,71 @@ function load() {
     if (arr.length) m[k] = arr;
   }
   if (o.w && typeof o.w === "object") for (const k in o.w) if (m[k] && o.w[k]) w[k] = { l: String(o.w[k].l || ""), h: String(o.w[k].h || "") };
-  return { m, w, x: cleanX(o.x) };
+  return { m, w, x: cleanX(o.x), p: cleanP(o.p) };
 }
-let S = { m: {}, w: {} };
+let S = { m: {}, w: {}, p: {} };
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-function save() { if (ctx && ctx.setData) ctx.setData({ v: 1, m: S.m, w: S.w, x: S.x || {}, at: Date.now() }); }
+function save() { if (ctx && ctx.setData) ctx.setData({ v: 1, m: S.m, w: S.w, x: S.x || {}, p: S.p || {}, at: Date.now() }); }
+let progMem = {}, progSavedAt = 0;   // avancement pas encore envoyé au compte
+export const progOf = y => (ID_RE.test(y || "") ? progMem[y] || load().p[y] || null : null);
+/** Début de lecture : la position enregistrée si elle est après le début référencé. */
+function startOf(v) {
+  const o = v && v.y ? progOf(v.y) : null, s0 = (v && v.s) || 0;
+  return o && o.s > s0 + 5 ? o.s : s0;
+}
+/** Enregistre l'avancement (secondes). final = pause, fin ou fermeture : envoi immédiat ; sinon au plus toutes les 30 s. */
+function progSet(y, pos, dur, ended, final) {
+  if (!ID_RE.test(y || "") || !ctx || !ctx.setData) return;
+  const prev = progOf(y), d = dur > 0 && isFinite(dur) ? Math.floor(dur) : (prev ? prev.d : 0);
+  const done = !!ended || (d > 0 && pos > d - 20);
+  const s = done || pos < 10 ? 0 : Math.floor(pos);
+  if (!prev && !s && !done) return;
+  const f = done || (prev && prev.f) ? 1 : 0;
+  if (!(prev && prev.s === s && prev.f === f && prev.d === d)) progMem[y] = { s, d, at: Date.now(), f };
+  if (final || Date.now() - progSavedAt >= 30000) progFlush();
+}
+function progFlush() {
+  progSavedAt = Date.now();
+  if (!Object.keys(progMem).length) return;
+  S = load(); S.p = mergeP(progMem, S.p); progMem = {};
+  save(); progPush();
+}
+/** Appli Android : le lecteur intégré reprend à la position connue du compte. */
+function progPush() { try { if (window.AndroidVideo && window.AndroidVideo.progPut) window.AndroidVideo.progPut(JSON.stringify(load().p)); } catch { /* */ } }
+/** Appli Android : avancement des lecteurs natifs (PlayerActivity, VideoActivity) → compte, et compte → appli. */
+function progFromApp() {
+  try {
+    if (!window.AndroidVideo || !window.AndroidVideo.progAll) return;
+    const dev = cleanP(JSON.parse(window.AndroidVideo.progAll() || "{}"));
+    S = load();
+    const next = mergeP(dev, S.p);
+    if (JSON.stringify(next) !== JSON.stringify(cleanP(S.p))) { S.p = next; save(); refreshProg(); }
+    progPush();
+  } catch { /* */ }
+}
+/** Ancienne reprise du lecteur web (localStorage de ce navigateur) : reprise dans le compte une seule fois. */
+function progMigrate() {
+  try {
+    const o = JSON.parse(localStorage.getItem("mycertif-gh-resume") || "null");
+    if (!o || typeof o !== "object") return;
+    S = load();
+    let n = 0;
+    for (const y in o) if (ID_RE.test(y) && +o[y] > 0 && !S.p[y]) { S.p[y] = { s: Math.floor(+o[y]), d: 0, at: 1, f: 0 }; n++; }
+    if (n) save();
+    localStorage.removeItem("mycertif-gh-resume");
+  } catch { /* */ }
+}
+/** Barres d'avancement des miniatures, sans tout redessiner (un lecteur peut être ouvert). */
+function refreshProg() {
+  document.querySelectorAll("[data-vd-pg]").forEach(el => { const h = progHtml(el.dataset.vdPg, true); if (h !== el.outerHTML) el.outerHTML = h; });
+}
+function progHtml(y, always) {
+  const o = progOf(y);
+  if (!o || (!o.f && !(o.s && o.d))) return always ? `<span class="vd-pg" data-vd-pg="${esc(y)}" hidden></span>` : "";
+  const pct = o.s && o.d ? Math.min(100, Math.round(o.s / o.d * 100)) : 100;
+  const tip = o.s ? t("resumeAt").replace("{t}", fmtTime(o.s)) : t("seen");
+  return `<span class="vd-pg${o.f ? " seen" : ""}" data-vd-pg="${esc(y)}" title="${esc(tip)}"><i style="width:${pct}%"></i>${o.f && !o.s ? `<b class="mono">✓ ${esc(t("seen"))}</b>` : ""}</span>`;
+}
 export const videoCount = key => { S = load(); return (S.m[key] || []).length; };
 
 /* ---------- HTML pour les autres modules ---------- */
@@ -237,7 +316,7 @@ function itemHtml(key, v) {
   return `<div class="vd-item" data-vd-i="${esc(v.i)}">
     <div class="vd-frame"><button type="button" class="vd-thumb" data-vd-play="${esc(key)}|${esc(v.i)}" aria-label="${esc(t("play"))} : ${esc(name)}">
       <img src="https://i.ytimg.com/vi/${v.y}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
-      <span class="vd-playico" aria-hidden="true">▶</span>${v.s ? `<span class="vd-at mono">${fmtTime(v.s)}</span>` : ""}</button></div>
+      <span class="vd-playico" aria-hidden="true">▶</span>${v.s ? `<span class="vd-at mono">${fmtTime(v.s)}</span>` : ""}${progHtml(v.y, true)}</button></div>
     <div class="vd-info"><strong class="vd-name">${esc(name)}</strong>${v.s ? `<span class="mono small muted">${esc(t("from"))} ${fmtTime(v.s)}</span>` : ""}
       <div class="vd-acts">
         <button type="button" class="btn btn-primary btn-xs" data-vd-open="${esc(key)}|${esc(v.i)}">📲 ${esc(openLabel())}</button>
@@ -276,9 +355,9 @@ function refresh(key) {
   const fs = document.getElementById("vd-fsec");
   if (fs && (!key || key === "pj" || key.startsWith("pj:"))) {
     const a = document.activeElement;
-    if (key || !(fs.querySelector("iframe") || (a && fs.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))) fsecFill(fs);
+    if (key || !(fs.querySelector("iframe, video") || (a && fs.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))) fsecFill(fs);
   }
-  document.querySelectorAll(".vd-slot").forEach(sl => { if ((!key || sl.dataset.vd === key) && !sl.querySelector("iframe")) fill(sl); });
+  document.querySelectorAll(".vd-slot").forEach(sl => { if ((!key || sl.dataset.vd === key) && !sl.querySelector("iframe, video")) fill(sl); });
   document.querySelectorAll("[data-vd-add]").forEach(b => {
     if (key && b.dataset.vdAdd !== key) return;
     const n = (S.m[b.dataset.vdAdd] || []).length;
@@ -466,6 +545,7 @@ function dlOptDone(y, json) {
 }
 
 function play(btn, v) {
+  progPush();
   // vidéo téléchargée ou pas de réseau : lecteur intégré (lit la copie hors ligne)
   if (canNative() && canDl() && (dlState(v.y).s === "done" || navigator.onLine === false)) {
     try { window.AndroidVideo.playNative(v.y, v.s || 0, v.t || ""); return; } catch { /* */ }
@@ -490,9 +570,6 @@ async function ghRelay(body) {
   if (!data || data.error) throw new Error((data && data.error) || "relais");
   return data;
 }
-const RESUME = "mycertif-gh-resume";
-const resumeGet = y => { try { return (JSON.parse(localStorage.getItem(RESUME)) || {})[y] || 0; } catch { return 0; } };
-const resumeSet = (y, s) => { try { const o = JSON.parse(localStorage.getItem(RESUME)) || {}; if (s) o[y] = s; else delete o[y]; localStorage.setItem(RESUME, JSON.stringify(o)); } catch { /* */ } };
 const cloudHas = y => locHas(y) || (ghOn() && ghIds.has(y) && !!ctx.relay);
 async function webGhPlay(btn, v, onEnd) {
   let frame = btn.closest(".vd-frame") || (btn.closest(".vd-item") || document).querySelector(".vd-frame");
@@ -581,6 +658,7 @@ async function mountPlayer(frame, v, src, onEnd) {
   const ok = subs.map((s, i) => ({ s, i })).filter(x => texts[x.i]);
   let spd = 1; try { spd = +localStorage.getItem(WSPEED) || 1; } catch { /* */ }
   const vname = (a, i) => a.l || (a.lang ? (new Intl.DisplayNames([ctx.getLang && ctx.getLang() === "en" ? "en" : "fr"], { type: "language" }).of(a.lang) || a.lang) : `${t("voice")} ${i + 1}`);
+  frame.querySelectorAll("iframe").forEach(ytClose); frame.querySelectorAll("video").forEach(vidClose);
   frame.innerHTML = `<video controls playsinline autoplay preload="auto" title="${esc(meta.title || v.t || "")}"></video>${au ? '<audio preload="auto" hidden></audio>' : ""}
     <div class="vd-wbar mono">
       <label title="${esc(t("voice"))}">🔊 <select data-w="voice"${voices.length < 2 ? " disabled" : ""}>${voices.map((a, i) => `<option value="${i}"${i === vi ? " selected" : ""}>${esc(vname(a, i))}</option>`).join("")}</select></label>
@@ -588,6 +666,7 @@ async function mountPlayer(frame, v, src, onEnd) {
       <label title="${esc(t("speed"))}">⏱ <select data-w="speed">${SPEEDS.map(x => `<option value="${x}"${x === spd ? " selected" : ""}>${String(x).replace(".", ",")}×</option>`).join("")}</select></label>
     </div>`;
   const vid = frame.querySelector("video"), aud = frame.querySelector("audio");
+  vid.dataset.vdY = v.y;
   const trk = [];
   ok.forEach(({ s, i }) => {
     const tr = document.createElement("track");
@@ -612,7 +691,7 @@ async function mountPlayer(frame, v, src, onEnd) {
   });
   vid.addEventListener("loadedmetadata", () => { vid.playbackRate = spd; }, { once: true });
   vid.src = vu; if (aud) aud.src = au;
-  const start = v.s || resumeGet(v.y);
+  const start = startOf(v);
   if (start) vid.addEventListener("loadedmetadata", () => { vid.currentTime = start; }, { once: true });
   if (aud) {
     const sync = () => { if (Math.abs(aud.currentTime - vid.currentTime) > 0.25) aud.currentTime = vid.currentTime; };
@@ -625,9 +704,9 @@ async function mountPlayer(frame, v, src, onEnd) {
     vid.addEventListener("ratechange", () => { aud.playbackRate = vid.playbackRate; });
     vid.addEventListener("volumechange", () => { aud.volume = vid.volume; aud.muted = vid.muted; });
   }
-  let saved = 0;
-  vid.addEventListener("timeupdate", () => { if (Date.now() - saved > 5000) { saved = Date.now(); resumeSet(v.y, vid.duration && vid.currentTime > vid.duration - 15 ? 0 : Math.floor(vid.currentTime)); } });
-  vid.addEventListener("ended", () => { resumeSet(v.y, 0); if (onEnd) onEnd(); });
+  vid.addEventListener("timeupdate", () => { if (vid.currentTime > 0) progSet(v.y, vid.currentTime, vid.duration, false, false); });
+  vid.addEventListener("pause", () => { if (!vid.ended && vid.currentTime > 0) progSet(v.y, vid.currentTime, vid.duration, false, true); });
+  vid.addEventListener("ended", () => { progSet(v.y, vid.duration || vid.currentTime, vid.duration, true, true); refreshProg(); if (onEnd) onEnd(); });
   if (!src.renew) return;
   // lien signé expiré (≈ 1 h) : on redemande des liens neufs et on reprend au même endroit
   let renew = 0;
@@ -774,14 +853,49 @@ function locClick(y, title) {
   if (locHas(y)) return locDelete(y);
   locSaveVideo(y, title);
 }
-function iframeIn(btn, src, title) {
+function iframeIn(btn, src, title, y) {
   const frame = btn.closest(".vd-frame") || (btn.closest(".vd-item") || document).querySelector(".vd-frame");
   if (!frame) return;
+  frame.querySelectorAll("iframe").forEach(ytClose);
   frame.innerHTML = `<iframe src="${src}" title="${esc(title || "YouTube")}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
     allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   frame.classList.add("on");
+  const m = /\/embed\/([A-Za-z0-9_-]{11})\?/.exec(src);
+  ytListen(frame.querySelector("iframe"), y || (m && m[1]) || "");
   // une seule vidéo à la fois : les autres lecteurs ouverts se referment
-  document.querySelectorAll(".vd-frame.on").forEach(f => { if (f !== frame) { const sl = f.closest(".vd-slot"); f.classList.remove("on"); f.innerHTML = ""; if (sl) fill(sl); } });
+  document.querySelectorAll(".vd-frame.on").forEach(f => { if (f !== frame) { const sl = f.closest(".vd-slot"); f.querySelectorAll("iframe").forEach(ytClose); f.querySelectorAll("video").forEach(vidClose); f.classList.remove("on"); f.innerHTML = ""; if (sl) fill(sl); } });
+}
+/* Lecteur YouTube du site : l'API iframe (postMessage, sans script externe) donne la position et la durée → avancement du compte. */
+const ytFrames = new Map();   // fenêtre de l'iframe → { y, t, d, st }
+function ytListen(ifr, y) {
+  if (!ifr) return;
+  const f = { y: ID_RE.test(y) ? y : "", t: 0, d: 0, st: -1 };
+  const hi = () => { try { ifr.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch { /* */ } };
+  try { ytFrames.set(ifr.contentWindow, f); } catch { /* */ }
+  ifr.addEventListener("load", () => { try { ytFrames.set(ifr.contentWindow, f); } catch { /* */ } hi(); setTimeout(hi, 1500); setTimeout(hi, 4000); });
+}
+function ytClose(ifr) {
+  let f; try { f = ytFrames.get(ifr.contentWindow); ytFrames.delete(ifr.contentWindow); } catch { /* */ }
+  if (f && f.y && f.t > 0) { progSet(f.y, f.t, f.d, false, true); refreshProg(); }
+}
+function vidClose(vid) { const y = vid.dataset.vdY; if (y && vid.currentTime > 0) progSet(y, vid.currentTime, vid.duration, vid.ended, true); }
+function ytMsg(e) {
+  if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(e.origin || "")) return;
+  const f = ytFrames.get(e.source); if (!f) return;
+  let m; try { m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+  const i = m && m.info; if (!i || typeof i !== "object") return;
+  const vid = i.videoData && i.videoData.video_id;
+  // playlist : la vidéo suivante commence, on enregistre la précédente
+  if (vid && ID_RE.test(vid) && vid !== f.y) { if (f.y && f.t > 0) progSet(f.y, f.t, f.d, false, true); f.y = vid; f.t = 0; f.d = 0; f.st = -1; }
+  if (typeof i.duration === "number" && i.duration > 0) f.d = i.duration;
+  if (typeof i.currentTime === "number") f.t = i.currentTime;
+  if (!f.y) return;
+  if (typeof i.playerState === "number" && i.playerState !== f.st) {
+    f.st = i.playerState;
+    if (f.st === 0) { progSet(f.y, f.d || f.t, f.d, true, true); refreshProg(); return; }
+    if (f.st === 2 && f.t > 0) { progSet(f.y, f.t, f.d, false, true); return; }
+  }
+  if (f.t > 0) progSet(f.y, f.t, f.d, false, false);
 }
 function submit(form) {
   const key0 = form.dataset.vdForm, id = form.dataset.vdId, slot = form.closest(".vd-slot");
@@ -1257,13 +1371,14 @@ function plHtml(key, v) {
     ${n ? `<ol class="vd-pll">${it.map((x, k) => `<li class="vd-pli${k === last ? " on" : ""}">
       <button type="button" class="vd-plrow" data-vd-plitem="${ref}|${k}" aria-label="${esc(t("play"))} : ${esc(x.t)}">
         <span class="vd-pln mono">${k === last ? "▶" : k + 1}</span>
-        <span class="vd-plth"><img src="https://i.ytimg.com/vi/${x.y}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${x.d ? `<span class="vd-pldur mono">${durTxt(x.d)}</span>` : ""}</span>
+        <span class="vd-plth"><img src="https://i.ytimg.com/vi/${x.y}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${x.d ? `<span class="vd-pldur mono">${durTxt(x.d)}</span>` : ""}${progHtml(x.y, true)}</span>
         <span class="vd-plt">${esc(x.t || x.y)}${k === last ? `<span class="mono small vd-plnow">${esc(t("plNow"))}</span>` : ""}</span></button>
       ${canDl() ? dlBtnHtml(x.y, x.t, true) : ""}${ghBtnHtml(x.y, x.t, true)}${locBtnHtml(x.y, x.t, true)}</li>`).join("")}</ol>` : ""}
   </div>`;
 }
 /** Lecture d'une playlist : lecteur intégré qui enchaîne les vidéos (APK 3.71+), sinon comme une vidéo seule ; sur le site, lecteur YouTube. */
 function plPlay(btn, v, idx) {
+  progPush();
   const it = v.it || [];
   if (idx == null) idx = Math.max(0, plLast(v));
   idx = Math.max(0, Math.min(idx, Math.max(0, it.length - 1)));
@@ -1284,7 +1399,8 @@ function plPlay(btn, v, idx) {
     return;
   }
   // site : lecteur YouTube qui enchaîne toute la playlist
-  iframeIn(btn, `https://www.youtube-nocookie.com/embed/videoseries?list=${v.p}&index=${idx}&autoplay=1&rel=0&playsinline=1`, v.t);
+  const st0 = cur ? startOf(cur) : 0;
+  iframeIn(btn, `https://www.youtube-nocookie.com/embed/videoseries?list=${v.p}&index=${idx}&autoplay=1&rel=0&playsinline=1${YT_API()}${st0 ? `&start=${st0}` : ""}`, v.t, cur ? cur.y : "");
   const frame = (btn.closest(".vd-item") || document).querySelector(".vd-frame.on");
   if (frame && btn.closest(".vd-pll")) frame.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -1383,6 +1499,13 @@ export function initVideos(c) {
   // retour du lecteur (téléchargement lancé depuis son bouton ⬇) : état des boutons « Hors ligne » à jour
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && canDl() && document.querySelector("[data-vd-dl]")) refresh(); });
   window.__vdPl = plDone;
+  // avancement de lecture : lecteur YouTube du site, retour du lecteur Android, envoi avant fermeture
+  window.addEventListener("message", ytMsg);
+  window.__vdProg = progFromApp;
+  progMigrate();
+  setTimeout(progFromApp, 1500);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") progFlush(); else progFromApp(); });
+  window.addEventListener("pagehide", progFlush);
   window.__vdDlOpt = dlOptDone;
   window.__vdGhList = ghListDone;
   window.__vdGhRuns = ghRunsDone;

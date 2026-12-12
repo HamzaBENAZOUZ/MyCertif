@@ -1101,6 +1101,9 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
             return out.toString();
         }
+        /** Avancement de lecture de cet appareil (VideoProgress) et celui du compte, pour reprendre partout au même endroit. */
+        @JavascriptInterface public String progAll() { return VideoProgress.INSTANCE.all(MainActivity.this); }
+        @JavascriptInterface public void progPut(String json) { VideoProgress.INSTANCE.merge(MainActivity.this, json); }
         /** Lecteur « LibreTube intégré » (PlayerActivity : NewPipeExtractor + ExoPlayer, sans pub). */
         @JavascriptInterface public void playNative(String id, int start, String title) {
             if (!VideoActivity.validId(id)) return;
@@ -1272,6 +1275,8 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("window.__castWake && window.__castWake()", null);
         // retour dans l'application : relit les quiz sauvegardés sur un autre appareil
         if (web != null) web.evaluateJavascript("window.__appResume && window.__appResume()", null);
+        // retour du lecteur vidéo : l'avancement enregistré part sur le compte
+        if (web != null) web.evaluateJavascript("window.__vdProg && window.__vdProg()", null);
     }
 
     @Override

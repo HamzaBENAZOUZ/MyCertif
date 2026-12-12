@@ -587,17 +587,13 @@ class PlayerActivity : Activity() {
     }
 
     // ------------------------------------------------------------------ reprise de lecture
-    private fun resumeAt(): Long = getSharedPreferences("mycertif_resume", MODE_PRIVATE).getLong(id, 0L)
+    // avancement partagé avec le compte (VideoProgress, clé « p » de l'état vidéos), la date la plus récente gagne
+    private fun resumeAt(): Long = VideoProgress.resumeMs(this, id)
 
     private fun saveResume() {
         val p = player ?: return
         if (!resumed) return
-        val pos = p.currentPosition
-        val dur = p.duration
-        val ed = getSharedPreferences("mycertif_resume", MODE_PRIVATE).edit()
-        // presque finie (ou tout début) : la prochaine fois, on repart du début / du début référencé
-        if (pos < 10_000 || (dur > 0 && pos > dur - 20_000) || p.playbackState == Player.STATE_ENDED) ed.remove(id) else ed.putLong(id, pos)
-        ed.apply()
+        VideoProgress.save(this, id, p.currentPosition, p.duration, p.playbackState == Player.STATE_ENDED)
     }
 
     // ------------------------------------------------------------------ sous-titres
@@ -715,7 +711,7 @@ class PlayerActivity : Activity() {
             }
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_READY) { spinner.visibility = View.GONE; status.visibility = View.GONE }
-                if (state == Player.STATE_ENDED && qi < queue.size - 1) goQueue(qi + 1)
+                if (state == Player.STATE_ENDED) { saveResume(); if (qi < queue.size - 1) goQueue(qi + 1) }
             }
             override fun onPlayerError(error: PlaybackException) {
                 if (offline) {
