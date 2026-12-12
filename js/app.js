@@ -6,7 +6,7 @@ import { createAwsPlan } from "./aws-plan.js";
 import { createDbxPlan } from "./dbx-plan.js";
 import { createBooks } from "./books.js";
 import { initTV, isTV, TV_MAIL, tvT, renderTvHub, tvHubRefresh, tvNav } from "./tv.js";
-import { initCast, isCastTv, renderTvHome } from "./cast.js";
+import { initCast, isCastTv, renderTvHome, tvSignInAuto, tvSignedIn, tvCheckLogin, canCast } from "./cast.js";
 import { forEar } from "./speech.js";
 import { renderSettings, xpSettings } from "./settings.js";
 import { renderExams, examQuick } from "./exams.js";
@@ -742,7 +742,21 @@ const withTimeoutMs = (p, ms) => Promise.race([p, new Promise(res => setTimeout(
 
 async function boot() {
   initTV(); tvNav();
-  initCast({ getLang, esc, toast, tts: TTS });     // Google TV : téléphone ↔ télé associée (appli Android seulement)
+  initCast({ getLang, esc, toast, tts: TTS,
+    // téléphone : jeton à usage unique pour connecter la télé associée au même compte (fonction Supabase tv-login)
+    mintTv: async () => {
+      const st = state.store;
+      if (!st || st.kind !== "supabase" || st.offline || !state.session) throw new Error(getLang() === "en" ? "sign in on the phone first" : "connecte d'abord le téléphone");
+      const { data, error } = await st.sb.functions.invoke("tv-login", { body: {} });
+      if (error) throw error;
+      if (!data || !data.th) throw new Error("tv-login");
+      return { th: data.th, uid: data.uid || "", email: data.email || "" };
+    },
+    uid: () => state.session?.user?.id || "",
+    ready: () => !!(state.store && state.store.kind === "supabase" && state.view && state.view !== "boot"),
+    // télé : échange du jeton contre la session de la télé ; onAuth lance l'appli
+    tvLogin: async th => { const { error } = await state.store.sb.auth.verifyOtp({ token_hash: th, type: "magiclink" }); if (error) throw error; },
+    signedIn: () => !!state.session && !(state.store && state.store.offline && state.store.expired) });     // Google TV : téléphone ↔ télé associée (appli Android seulement)
   // vidéos référencées : même ligne Supabase que le Suivi (clé « videos »)
   initVideos({ toast, getLang, formations, getGh: () => (state.store ? suivi().getExt("gh") : null), setGh: v => { if (state.store) suivi().setExt("gh", v); }, ghReady: () => !!(state.store && suivi().synced()), relay: (body, tok) => (state.store && state.store.sb && !state.store.offline ? state.store.sb.functions.invoke("gh-asset", { body, headers: { "x-gh-token": tok } }) : Promise.resolve({ error: new Error(getLang() === "en" ? "offline" : "hors ligne") })), getData: () => (state.store ? suivi().getExt("videos") : null), setData: v => suivi().setExt("videos", v) });
   checkUpdate();
@@ -766,7 +780,7 @@ async function boot() {
     if (state.suivi) { state.suivi.forget(); state.suivi = null; }
     state.aws = null; state.dbx = null;   // le suivi d'un compte ne reste pas sur l'appareil
     if (state.books) { state.books.forget(); state.books = null; }
-    renderLogin(); paintNav();
+    tvSignedIn(false); renderLogin(); paintNav();
   });
   window.addEventListener("hashchange", route);
   window.addEventListener("hashchange", () => setTimeout(paintNav, 0));
@@ -828,6 +842,11 @@ async function start() {
     route();
     paintNav();
     if (state.store.expired) toast(t("off.expired"), "info");
+    // Google TV : la télé annonce son compte ; le téléphone connecte la télé associée si elle ne l'est pas
+    if (state.store.kind === "supabase") {
+      tvSignedIn(!state.store.expired, state.session?.user?.id);
+      if (canCast() && !state.store.offline) setTimeout(tvSignInAuto, 5000);
+    }
   } catch (e) {
     console.error(e);
     errorPanel(t("err.title"), e.message || String(e), t("err.seeReadme"));
@@ -1003,6 +1022,7 @@ function renderLogin(mode = "login") {
       <button class="btn btn-primary" type="submit">${esc(signup ? t("auth.create") : t("auth.login"))}</button>
     </form>
     ${onTv ? `<p class="muted small auth-tv-keep">🔒 ${esc(tvT("keep"))}</p>` : ""}
+    ${onTv && isCastTv() ? `<p class="muted small">📱 ${esc(tvT("phoneAuto"))}</p>` : ""}
     ${onTv && isCastTv() ? `<p class="auth-tv-alt"><button type="button" class="btn btn-ghost btn-sm" id="auth-phone">📱 ${esc(tvT("phone"))}</button></p>` : ""}
     <div class="auth-links">
       <a href="#" id="auth-toggle">${esc(signup ? t("auth.haveAccount") : t("auth.createAccount"))}</a>
@@ -1011,6 +1031,7 @@ function renderLogin(mode = "login") {
   </section>`;
   document.getElementById("auth-toggle").onclick = e => { e.preventDefault(); renderLogin(signup ? "login" : "signup"); };
   if (onTv) {
+    tvSignedIn(false); tvCheckLogin();
     const eye = document.getElementById("auth-eye"), pw = app.querySelector("input[name=password]");
     if (eye) eye.onclick = () => { const on = pw.type === "password"; pw.type = on ? "text" : "password"; eye.setAttribute("aria-pressed", on); eye.textContent = "👁 " + tvT(on ? "hide" : "show"); };
     const ph = document.getElementById("auth-phone"); if (ph) ph.onclick = () => { state.tvPhone = true; renderLogin(); };
