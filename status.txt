@@ -1,0 +1,4 @@
+sha=fb14f9dfa77c4290e13137edeb547ab48b33ff20
+ref=claude/project-thread-ylcw1j
+version=3.92
+exit=0

@@ -1,0 +1,133 @@
+
+Welcome to Gradle 9.4.1!
+
+Here are the highlights of this release:
+ - Java 26 support
+ - Non-class-based JVM tests
+ - Enhanced console progress bar
+
+For more details see https://docs.gradle.org/9.4.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/build.gradle.kts:13:1: 'fun Project.android(configure: Action<BaseAppModuleExtension>): Unit' is deprecated. Replaced by com.android.build.api.dsl.ApplicationExtension.
+This class is not used for the public extensions in AGP when android.newDsl=true, which is the default in AGP 9.0, and will be removed in AGP 10.0.
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:mergeReleaseArtProfile
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:protobufDummy UP-TO-DATE
+> Task :app:expandReleaseL8ArtProfileWildcards
+> Task :app:extractIncludeReleaseProto
+> Task :app:extractProto
+> Task :app:extractReleaseProto
+
+> Task :app:generateReleaseProto
+protoc plugin 'java' not defined. Trying to use 'protoc-gen-java' from system path
+
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:processReleaseNavigationResources
+> Task :app:javaPreCompileRelease
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:parseReleaseLocalResources
+> Task :app:compileReleaseNavigationResources
+> Task :app:generateReleaseRFile
+> Task :app:mergeReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:compileReleaseKotlin
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeExtDexRelease
+
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaPeriod.kt:69:41 Unchecked cast of 'Array<SabrMediaPeriod.TrackGroupInfo?>!' to 'Array<SabrMediaPeriod.TrackGroupInfo>'.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaPeriod.kt:145:34 Unchecked cast of 'ChunkSampleStream<*>' to 'ChunkSampleStream<SabrChunkSource?>'.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaPeriod.kt:232:45 Unchecked cast of 'SampleStream?' to 'ChunkSampleStream<SabrChunkSource?>'.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaPeriod.kt:262:41 Unchecked cast of 'SampleStream?' to 'ChunkSampleStream<SabrChunkSource?>'.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaPeriod.kt:331:46 Unchecked cast of 'Array<TrackGroup?>' to 'Array<out TrackGroup>'.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaSource.kt:56:32 'static fun <T : Any!> checkNotNull(p0: T?): T & Any' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaSource.kt:74:24 'static fun <T : Any!> checkNotNull(p0: T?): T & Any' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaSource.kt:105:24 'static fun <T : Any!> checkNotNull(p0: T?): T & Any' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaSource.kt:193:24 'static fun checkIndex(p0: Int, p1: Int, p2: Int): Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaSource.kt:211:24 'static fun checkIndex(p0: Int, p1: Int, p2: Int): Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/github/libretube/player/SabrMediaSource.kt:238:24 'static fun checkIndex(p0: Int, p1: Int, p2: Int): Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/hamzabenazouz/splunk/PlayerActivity.kt:704:26 'var systemUiVisibility: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/hamzabenazouz/splunk/PlayerActivity.kt:705:18 'static field SYSTEM_UI_FLAG_FULLSCREEN: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/hamzabenazouz/splunk/PlayerActivity.kt:705:52 'static field SYSTEM_UI_FLAG_HIDE_NAVIGATION: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/hamzabenazouz/splunk/PlayerActivity.kt:705:91 'static field SYSTEM_UI_FLAG_IMMERSIVE_STICKY: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/hamzabenazouz/splunk/PlayerActivity.kt:706:22 'static field SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/hamzabenazouz/splunk/PlayerActivity.kt:706:63 'static field SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MyCertif/MyCertif/android/app/src/main/java/com/hamzabenazouz/splunk/PlayerActivity.kt:707:19 'static field SYSTEM_UI_FLAG_VISIBLE: Int' is deprecated. Deprecated in Java.
+
+> Task :app:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseJavaRes
+> Task :app:processReleaseResources
+> Task :app:mergeReleaseJavaResource
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:optimizeReleaseResources
+> Task :app:mergeDexRelease
+> Task :app:l8DexDesugarLibRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1797077128712.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/MyCertif/MyCertif/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 2m 18s
+46 actionable tasks: 46 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
