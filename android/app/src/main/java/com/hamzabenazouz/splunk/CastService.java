@@ -263,6 +263,20 @@ public class CastService extends Service {
             return new JSONObject().put("voices", new org.json.JSONArray(MainActivity.voicesJson()))
                 .put("chosen", chosen == null ? new JSONObject() : chosen).toString();
         }
+        if (path.equals("/video") && method.equals("POST")) {
+            // vidéo ou playlist envoyée par le téléphone : lecteur intégré (LibreTube) en plein écran sur la télé
+            JSONObject in = parse(body);
+            org.json.JSONArray ids = in.optJSONArray("ids");
+            if (ids == null || ids.length() == 0 || !VideoActivity.validId(ids.optString(0))) { st[0] = 400; return "{\"error\":\"video\"}"; }
+            JSONObject prog = in.optJSONObject("prog");
+            if (prog != null) VideoProgress.INSTANCE.merge(this, prog.toString());
+            // sauvegarde GitHub du compte : la télé la lit d'abord (même si elle n'est pas connectée au compte)
+            JSONObject gh = in.optJSONObject("gh");
+            if (gh != null && !gh.optString("repo").isEmpty() && !gh.optString("token").isEmpty()) GhBackup.INSTANCE.set(this, gh.optString("repo"), gh.optString("token"));
+            boolean open = MainActivity.castVideo(this, in);
+            return new JSONObject().put("ok", true).put("open", open).toString();
+        }
+        if (path.equals("/vprog")) return VideoProgress.INSTANCE.all(this);
         if (path.equals("/state")) return state(null);
         st[0] = 404;
         return "{\"error\":\"not found\"}";

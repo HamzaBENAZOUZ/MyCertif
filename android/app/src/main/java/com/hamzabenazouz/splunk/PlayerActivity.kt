@@ -92,6 +92,7 @@ class PlayerActivity : Activity() {
     private lateinit var dlBtn: TextView
     private lateinit var bar: LinearLayout
     private var resumed = false
+    private val tv by lazy { packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) || (getSystemService(UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION }
     private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
     // playlist (js/videos.js) : vidéos suivantes, lancées toutes seules à la fin de celle-ci
     private var queue: ArrayList<String> = arrayListOf()
@@ -183,6 +184,7 @@ class PlayerActivity : Activity() {
         super.onCreate(state)
         id = intent.getStringExtra("id").orEmpty()
         start = maxOf(0, intent.getIntExtra("start", 0))
+        MainActivity.pendingVideo = null
         title = intent.getStringExtra("title").orEmpty()
         queue = intent.getStringArrayListExtra("queue") ?: arrayListOf()
         qtitles = intent.getStringArrayListExtra("qtitles") ?: arrayListOf()
@@ -207,14 +209,21 @@ class PlayerActivity : Activity() {
         fineSpeedsInMenu()
         // boutons en haut à droite, visibles avec les commandes : style des sous-titres, téléchargement hors ligne
         bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        // boutons utilisables à la télécommande (Google TV) : sélection visible, les commandes restent affichées
         fun chip(label: String, click: () -> Unit) = TextView(this).apply {
-            text = label; setTextColor(Color.WHITE); textSize = 14f; setPadding(28, 18, 28, 18)
-            setBackgroundColor(0x99000000.toInt())
+            text = label; setTextColor(Color.WHITE); textSize = if (tv) 17f else 14f; setPadding(28, 18, 28, 18)
+            background = android.graphics.drawable.StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), android.graphics.drawable.GradientDrawable().apply { setColor(0xFF1E88E5.toInt()); setStroke(4, Color.WHITE); cornerRadius = 12f })
+                addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0x99000000.toInt()))
+            }
+            isFocusable = true
+            setOnFocusChangeListener { _, f -> if (f) view.showController() }
             setOnClickListener { click() }
         }
         speedChip = chip(speedLabel(prefs.getFloat("speed", 1f))) { speedDialog() }
         bar.addView(speedChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
-        bar.addView(chip("Aa Sous-titres") { subStyleDialog() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
+        bar.addView(chip("CC Sous-titres") { subsDialog() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
+        bar.addView(chip("Aa") { subStyleDialog() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
         voiceChip = chip("🔊 Voix") { voiceDialog() }
         bar.addView(voiceChip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 })
         capChip = chip("🎙 Transcrire") { capToggle() }
@@ -619,6 +628,63 @@ class PlayerActivity : Activity() {
             android.util.Log.w("MyCertifPlayer", "subtitle lazy-loading: $e")
         }
         return factory.createMediaSource(MediaItem.fromUri(uri))
+    }
+
+    /** Choix de la piste de sous-titres (aussi à la télécommande : le bouton CC de Media3 est petit et loin sur la télé). */
+    private fun subsDialog() {
+        val p = player ?: return
+        val labels = mutableListOf("Désactivés")
+        val refs = mutableListOf<Pair<Tracks.Group, Int>?>(null)
+        var cur = 0
+        for (g in p.currentTracks.groups) {
+            if (g.type != C.TRACK_TYPE_TEXT) continue
+            for (k in 0 until g.length) {
+                if (!g.isTrackSupported(k)) continue
+                val f = g.getTrackFormat(k)
+                labels.add(f.label?.takeIf { it.isNotEmpty() } ?: f.language ?: "Piste ${refs.size}")
+                refs.add(g to k)
+                if (g.isTrackSelected(k)) cur = refs.size - 1
+            }
+        }
+        if (refs.size == 1) { Toast.makeText(this, "Aucun sous-titre pour cette vidéo.", Toast.LENGTH_LONG).show(); return }
+        android.app.AlertDialog.Builder(this).setTitle("Sous-titres")
+            .setSingleChoiceItems(labels.toTypedArray(), cur) { d, w ->
+                d.dismiss()
+                val r = refs[w]
+                val b = p.trackSelectionParameters.buildUpon()
+                if (r == null) b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                else b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(TrackSelectionOverride(r.first.mediaTrackGroup, r.second))
+                p.trackSelectionParameters = b.build()
+                saveSubPref(p.trackSelectionParameters)
+            }.setNegativeButton("Fermer", null).show()
+    }
+
+    /** Touche Menu de la télécommande : voix, sous-titres, vitesse et style au même endroit. */
+    private fun optionsDialog() {
+        val items = arrayOf(voiceChip.text.toString(), "CC Sous-titres", speedChip.text.toString(), "Aa Style des sous-titres")
+        android.app.AlertDialog.Builder(this).setTitle("Options de lecture")
+            .setItems(items) { _, w -> when (w) { 0 -> voiceDialog(); 1 -> subsDialog(); 2 -> speedDialog(); else -> subStyleDialog() } }
+            .setNegativeButton("Fermer", null).show()
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && ::view.isInitialized) {
+            when (event.keyCode) {
+                android.view.KeyEvent.KEYCODE_MENU, android.view.KeyEvent.KEYCODE_SETTINGS, android.view.KeyEvent.KEYCODE_INFO -> { optionsDialog(); return true }
+                android.view.KeyEvent.KEYCODE_CAPTIONS -> { subsDialog(); return true }
+                android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_DPAD_LEFT,
+                android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER -> {
+                    // commandes cachées : la première touche les affiche (et les boutons du haut avec)
+                    if (!view.isControllerFullyVisible) { view.showController(); if (event.keyCode != android.view.KeyEvent.KEYCODE_DPAD_CENTER && event.keyCode != android.view.KeyEvent.KEYCODE_ENTER) return true }
+                    // flèche haut depuis les commandes du bas : on monte aux boutons Voix / Sous-titres / Vitesse
+                    if (event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP && tv && !bar.hasFocus() && bar.visibility == View.VISIBLE) {
+                        val f = currentFocus
+                        if (f == null || f.focusSearch(View.FOCUS_UP) == null) { speedChip.requestFocus(); return true }
+                    }
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     /** Langue de sous-titres choisie la dernière fois (vide = sous-titres désactivés). */

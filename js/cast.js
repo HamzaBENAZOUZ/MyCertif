@@ -18,7 +18,7 @@ const L = {
     badCode: "Code incorrect ({n} essai(s) restant(s))", expired: "Code expiré : recommence l'association.",
     noTv: "Télé injoignable. Vérifie que MyCertif est ouvert sur la télé et que les deux appareils sont sur le même Wi-Fi.",
     paired: "Télé associée : {n}", busy: "Préparation… {i}/{n}", sending: "Envoi vers la télé…", sent: "Lecture lancée sur {n}",
-    openTv: "Ouvre MyCertif sur la télé : le livre démarrera tout seul.", lost: "La télé a dissocié ce téléphone : refais l'association.",
+    openTv: "Ouvre MyCertif sur la télé : le livre démarrera tout seul.", openTvV: "Ouvre MyCertif sur la télé : la vidéo démarrera toute seule.", tvOld: "Mets à jour MyCertif sur la télé (3.90 ou plus) pour y lire les vidéos.", lost: "La télé a dissocié ce téléphone : refais l'association.",
     chapter: "Chapitre", stopped: "Lecture arrêtée", idle: "En attente", loading: "Chargement…",
     prevCh: "Chapitre précédent", nextCh: "Chapitre suivant", prevS: "Phrase précédente", nextS: "Phrase suivante",
     play: "Lecture", pause: "Pause", stop: "Arrêter sur la télé", hide: "Masquer la télécommande", slower: "Plus lent", faster: "Plus rapide",
@@ -44,7 +44,7 @@ const L = {
     badCode: "Wrong code ({n} attempt(s) left)", expired: "Code expired: start pairing again.",
     noTv: "TV unreachable. Check that MyCertif is open on the TV and both devices are on the same Wi-Fi.",
     paired: "TV paired: {n}", busy: "Preparing… {i}/{n}", sending: "Sending to the TV…", sent: "Playing on {n}",
-    openTv: "Open MyCertif on the TV: the book will start by itself.", lost: "The TV unpaired this phone: pair again.",
+    openTv: "Open MyCertif on the TV: the book will start by itself.", openTvV: "Open MyCertif on the TV: the video will start by itself.", tvOld: "Update MyCertif on the TV (3.90 or later) to play videos there.", lost: "The TV unpaired this phone: pair again.",
     chapter: "Chapter", stopped: "Playback stopped", idle: "Waiting", loading: "Loading…",
     prevCh: "Previous chapter", nextCh: "Next chapter", prevS: "Previous sentence", nextS: "Next sentence",
     play: "Play", pause: "Pause", stop: "Stop on the TV", hide: "Hide the remote", slower: "Slower", faster: "Faster",
@@ -251,6 +251,29 @@ async function phoneMenu() {
     paintTopBtn();
   };
   const f = ov.querySelector("[data-k]"); if (f) f.focus();
+}
+
+/**
+ * Vidéo ou playlist lue sur la télé, dans le lecteur intégré (le même que sur le téléphone : voix, sous-titres, vitesse).
+ * v = { ids: [idYouTube…], titles: […], qi, prog: { id: { s, d, at, f } }, gh: { repo, token } | null }
+ */
+export async function sendVideo(v) {
+  let tv = pairedTv() || await pairDialog();
+  if (!tv) return false;
+  const r = await call("POST", "/video", v);
+  if (r.status !== 200) { if (r.status !== 401) D.toast(t(r.status === 404 ? "tvOld" : "noTv"), "err"); return false; }
+  tv = pairedTv() || tv;
+  D.toast(r.data.open === false ? t("openTvV") : t("sent", { n: tv.name || "TV" }), r.data.open === false ? "warn" : "ok");
+  try { localStorage.setItem("mycertif-tv-vid", String(Date.now())); } catch { /* */ }
+  paintTopBtn();
+  return true;
+}
+/** Avancement des vidéos lues sur la télé (pour le compte), seulement si une vidéo y a été envoyée ces 2 derniers jours. */
+export async function tvVideoProgress() {
+  let at = 0; try { at = +localStorage.getItem("mycertif-tv-vid") || 0; } catch { /* */ }
+  if (!pairedTv() || Date.now() - at > 2 * 864e5) return null;
+  const r = await call("GET", "/vprog");
+  return r.status === 200 && r.data && typeof r.data === "object" ? r.data : null;
 }
 
 /** Chapitre mis à jour (traduit en arrière-plan sur le téléphone) : remplacé dans le livre en cours sur la télé. */

@@ -825,6 +825,29 @@ public class MainActivity extends Activity {
     }
 
     /** Télé : événement pour la page (code d'association, livre reçu, commande) ; `front` remet l'appli à l'écran. */
+    /** Vidéo envoyée par le téléphone (CastService /video) : en attente si Android refuse d'ouvrir l'appli depuis l'arrière-plan. */
+    static volatile Intent pendingVideo = null;
+    static boolean castVideo(android.content.Context c, org.json.JSONObject in) {
+        org.json.JSONArray a = in.optJSONArray("ids"), b = in.optJSONArray("titles");
+        ArrayList<String> ids = new ArrayList<>(), titles = new ArrayList<>();
+        for (int k = 0; a != null && k < a.length() && ids.size() < 500; k++) {
+            String id = a.optString(k);
+            if (!VideoActivity.validId(id)) continue;
+            ids.add(id); titles.add(b == null ? "" : b.optString(k, ""));
+        }
+        if (ids.isEmpty()) return false;
+        int at = Math.max(0, Math.min(in.optInt("qi", 0), ids.size() - 1));
+        Intent i = new Intent(c, PlayerActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("id", ids.get(at)).putExtra("start", 0).putExtra("title", titles.get(at));
+        if (ids.size() > 1) i.putStringArrayListExtra("queue", ids).putStringArrayListExtra("qtitles", titles).putExtra("qi", at);
+        boolean open = shown;
+        // appli en arrière-plan : Android peut bloquer l'ouverture sans le dire ; la vidéo attend alors l'ouverture de MyCertif
+        // (PlayerActivity efface l'attente dès qu'il s'ouvre)
+        pendingVideo = open ? null : i;
+        try { c.startActivity(i); } catch (Exception e) { if (!open) castEvent(c, "video", "null", true); }
+        return open;
+    }
+
     static void castEvent(android.content.Context c, final String type, final String json, boolean front) {
         final MainActivity a = visible;
         if (a != null) a.runOnUiThread(new Runnable() { @Override public void run() {
@@ -1273,6 +1296,7 @@ public class MainActivity extends Activity {
             else { waitInstallPerm = false; updState("permission-denied", 0, null); }
         }
         if (web != null) web.evaluateJavascript("window.__castWake && window.__castWake()", null);
+        if (pendingVideo != null) { Intent pv = pendingVideo; pendingVideo = null; try { startActivity(pv); } catch (Exception ignored) { } }
         // retour dans l'application : relit les quiz sauvegardés sur un autre appareil
         if (web != null) web.evaluateJavascript("window.__appResume && window.__appResume()", null);
         // retour du lecteur vidéo : l'avancement enregistré part sur le compte
