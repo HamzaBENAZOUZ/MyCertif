@@ -1,9 +1,9 @@
 {
-  "versionCode": 113,
-  "versionName": "3.92",
+  "versionCode": 114,
+  "versionName": "3.93",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Google TV : la télé associée se connecte toute seule à ton compte. Ouvre MyCertif sur le téléphone connecté (ou menu 📺 › Connecter la télé à mon compte) : la télé reçoit sa propre session, sans taper de mot de passe, et la garde au moins 30 jours. Mets à jour le téléphone et la télé.",
-    "en": "Google TV: the paired TV signs in to your account by itself. Open MyCertif on the signed-in phone (or 📺 menu › Sign the TV in to my account): the TV gets its own session, no password to type, kept for at least 30 days. Update both the phone and the TV."
+    "fr": "Vidéos : chaque vidéo démarre en français (voix et sous-titres), sinon en anglais, aussi quand les vidéos d'une playlist s'enchaînent. Historique commun téléphone / télé : l'avancement part sur le compte toutes les 30 s pendant la lecture, et l'appli relit le compte au retour et toutes les 3 minutes (la télé n'a plus besoin d'être redémarrée).",
+    "en": "Videos: each video starts in French (voice and subtitles), otherwise English, also when playlist videos play one after another. Shared phone / TV history: progress goes to your account every 30 s while playing, and the app re-reads the account when you come back and every 3 minutes (no need to restart the TV)."
   }
 }

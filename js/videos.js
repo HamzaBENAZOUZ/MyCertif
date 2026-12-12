@@ -574,7 +574,10 @@ async function progFromTv() {
   } catch { /* */ }
 }
 
-function play(btn, v) {
+/** Avant de lire : dernier avancement du compte (vidéo regardée sur un autre appareil), attente bornée à 2,5 s. */
+const freshProg = () => (ctx && ctx.pull && window.AndroidVideo ? Promise.race([ctx.pull().catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve());
+async function play(btn, v) {
+  await freshProg();
   progPush();
   // vidéo téléchargée ou pas de réseau : lecteur intégré (lit la copie hors ligne)
   if (canNative() && canDl() && (dlState(v.y).s === "done" || navigator.onLine === false)) {
@@ -1408,7 +1411,8 @@ function plHtml(key, v) {
   </div>`;
 }
 /** Lecture d'une playlist : lecteur intégré qui enchaîne les vidéos (APK 3.71+), sinon comme une vidéo seule ; sur le site, lecteur YouTube. */
-function plPlay(btn, v, idx) {
+async function plPlay(btn, v, idx) {
+  await freshProg();
   progPush();
   const it = v.it || [];
   if (idx == null) idx = Math.max(0, plLast(v));

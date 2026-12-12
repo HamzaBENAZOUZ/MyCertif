@@ -280,7 +280,7 @@ class PlayerActivity : Activity() {
             val p = player ?: return
             if (p.isPlaying && p.playbackState == Player.STATE_READY) {
                 val g = selectedText(p)
-                val want = subPref()
+                val want = if (userTextOff) "" else prefLangs().first()
                 if (g == null) {
                     if (want.isNotEmpty() && !wantChecked) {
                         wantChecked = true
@@ -461,7 +461,7 @@ class PlayerActivity : Activity() {
         val spoken = m.optString("spoken").ifEmpty {
             (0 until (subs?.length() ?: 0)).map { subs!!.getJSONObject(it) }.firstOrNull { it.optBoolean("auto") }?.optString("code").orEmpty()
         }.substringBefore('-').lowercase()
-        val want = if (pref.isNotEmpty() && pref in codes) pref else spoken.takeIf { it in codes } ?: codes.firstOrNull()
+        val want = textWant(codes, pref, spoken)
         if (want != null) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(want).build()
         startPlayback(p)
@@ -490,7 +490,7 @@ class PlayerActivity : Activity() {
         p.setMediaSource(if (sources.size == 1) sources[0] else MergingMediaSource(*sources.toTypedArray()))
         val pref = subPref().substringBefore('-').lowercase()
         val spoken = m.optString("spoken").substringBefore('-').lowercase()
-        val want = if (pref.isNotEmpty() && pref in codes) pref else spoken.takeIf { it in codes } ?: codes.firstOrNull()
+        val want = textWant(codes, pref, spoken)
         if (want != null) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(want).build()
         Toast.makeText(this, "Lecture depuis ta sauvegarde GitHub.", Toast.LENGTH_SHORT).show()
@@ -603,6 +603,11 @@ class PlayerActivity : Activity() {
         val p = player ?: return
         if (!resumed) return
         VideoProgress.save(this, id, p.currentPosition, p.duration, p.playbackState == Player.STATE_ENDED)
+        MainActivity.progressPing()   // la page envoie l'avancement sur le compte (historique commun téléphone / télé)
+    }
+    /** Pendant la lecture : avancement enregistré et envoyé au compte toutes les 30 s. */
+    private val progTick = object : Runnable {
+        override fun run() { if (player?.isPlaying == true) saveResume(); subCheck.postDelayed(this, 30_000) }
     }
 
     // ------------------------------------------------------------------ sous-titres
@@ -652,6 +657,7 @@ class PlayerActivity : Activity() {
                 d.dismiss()
                 val r = refs[w]
                 val b = p.trackSelectionParameters.buildUpon()
+                userTextOff = r == null
                 if (r == null) b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                 else b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(TrackSelectionOverride(r.first.mediaTrackGroup, r.second))
                 p.trackSelectionParameters = b.build()
@@ -689,6 +695,11 @@ class PlayerActivity : Activity() {
 
     /** Langue de sous-titres choisie la dernière fois (vide = sous-titres désactivés). */
     private fun subPref(): String = getSharedPreferences("mycertif_player", MODE_PRIVATE).getString("sub", "").orEmpty()
+    /** Sous-titres coupés par l'utilisateur dans cette vidéo (la suivante repart en français). */
+    private var userTextOff = false
+    /** HB : sous-titres par défaut dans la langue de l'appli (français), sinon anglais, sinon le dernier choix, sinon la langue parlée. */
+    private fun textWant(codes: List<String>, pref: String, spoken: String): String? =
+        (prefLangs() + listOf(pref, spoken)).firstOrNull { it.isNotEmpty() && it in codes } ?: codes.firstOrNull()
 
     private fun saveSubPref(p: TrackSelectionParameters) {
         val lang = when {
@@ -810,8 +821,14 @@ class PlayerActivity : Activity() {
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { if (!isPlaying) saveResume() }
         })
-        val sub = subPref()
-        if (sub.isNotEmpty()) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setPreferredTextLanguage(sub).build()
+        // HB : chaque vidéo (aussi les suivantes d'une playlist) démarre en français, voix et sous-titres, sinon en anglais
+        val sub = subPref().substringBefore('-').lowercase()
+        val texts = (prefLangs() + listOf(sub)).filter { it.isNotEmpty() }.distinct()
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .setPreferredTextLanguages(*texts.toTypedArray())
+            .setPreferredAudioLanguages(*prefLangs().toTypedArray())
+            .build()
         return p
     }
 
@@ -828,6 +845,7 @@ class PlayerActivity : Activity() {
         p.prepare()
         subCheck.removeCallbacksAndMessages(null)
         subCheck.postDelayed(checkSubs, 4000)
+        subCheck.postDelayed(progTick, 30_000)
     }
 
     private fun play(streams: Streams) {

@@ -819,6 +819,15 @@ public class MainActivity extends Activity {
         try { return a.new TtsBridge().voices(); } catch (Exception e) { return "[]"; }
     }
 
+    /** Lecteur vidéo : demande à la page d'envoyer l'avancement enregistré sur le compte (même en arrière-plan). */
+    static void progressPing() {
+        final MainActivity a = last != null ? last : visible;
+        if (a == null || a.web == null) return;
+        a.runOnUiThread(new Runnable() { @Override public void run() {
+            try { a.web.evaluateJavascript("window.__vdProg && window.__vdProg(true)", null); } catch (Exception ignored) { }
+        } });
+    }
+
     static boolean isTvDevice(android.content.Context c) {
         android.app.UiModeManager ui = (android.app.UiModeManager) c.getSystemService(UI_MODE_SERVICE);
         return ui != null && ui.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION;
