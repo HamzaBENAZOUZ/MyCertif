@@ -27,13 +27,16 @@ public class VideoActivity extends Activity {
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCb;
 
+    String id = "";
     static boolean validId(String id) { return id != null && id.matches("[A-Za-z0-9_-]{11}"); }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        String id = getIntent().getStringExtra("id");
+        id = getIntent().getStringExtra("id");
         int start = Math.max(0, getIntent().getIntExtra("start", 0));
+        // reprise là où la vidéo s'était arrêtée (sur cet appareil ou un autre du compte)
+        if (validId(id)) { long r = VideoProgress.INSTANCE.resumeMs(this, id) / 1000; if (r > start + 5) start = (int) r; }
         String title = getIntent().getStringExtra("title");
         if (!validId(id)) { finish(); return; }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -54,6 +57,10 @@ public class VideoActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public void close() { runOnUiThread(new Runnable() { @Override public void run() { finish(); } }); }
+            /** Avancement envoyé par le lecteur YouTube (API iframe par postMessage), partagé avec le compte. */
+            @JavascriptInterface public void prog(double pos, double dur, boolean ended) {
+                VideoProgress.INSTANCE.save(VideoActivity.this, id, (long) (pos * 1000), (long) (dur * 1000), ended);
+            }
         }, "VideoPage");
 
         web.setWebChromeClient(new WebChromeClient() {
@@ -78,7 +85,7 @@ public class VideoActivity extends Activity {
             }
         });
 
-        String src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1" + (start > 0 ? "&start=" + start : "");
+        String src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=" + android.net.Uri.encode("https://hamzabenazouz.github.io") + (start > 0 ? "&start=" + start : "");
         String t = esc(title == null || title.isEmpty() ? "Vidéo" : title);
         String html = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             + "<style>html,body{margin:0;height:100%;background:#000;color:#fff;font:15px system-ui,sans-serif;overflow:hidden}"
@@ -90,7 +97,17 @@ public class VideoActivity extends Activity {
             + "@media (orientation:landscape){header{position:absolute;top:0;left:0;right:0;z-index:2;opacity:.85}.f{height:100%;width:auto;max-width:100%}}"
             + "</style></head><body><header><button onclick='VideoPage.close()'>← Retour</button><h1>" + t + "</h1></header>"
             + "<main><div class='f'><iframe src='" + src + "' title='" + t + "' allow='autoplay; encrypted-media; picture-in-picture; fullscreen'"
-            + " allowfullscreen referrerpolicy='strict-origin-when-cross-origin'></iframe></div></main></body></html>";
+            + " allowfullscreen referrerpolicy='strict-origin-when-cross-origin'></iframe></div></main>"
+            // avancement : le lecteur YouTube envoie currentTime / duration (« infoDelivery ») une fois qu'on l'écoute
+            + "<script>(function(){var f=document.querySelector('iframe'),t=0,d=0,last=0,st=-1;"
+            + "function hi(){try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');}catch(e){}}"
+            + "f.addEventListener('load',function(){hi();setTimeout(hi,1500);});"
+            + "function send(end){if(d>0||end){try{VideoPage.prog(t,d,!!end);}catch(e){}}}"
+            + "addEventListener('message',function(e){if(!/youtube(-nocookie)?\\.com$/.test((e.origin||'').replace(/^https?:\\/\\//,'')))return;var m;try{m=JSON.parse(e.data);}catch(x){return;}"
+            + "var i=m&&m.info;if(!i)return;if(typeof i.duration==='number'&&i.duration>0)d=i.duration;if(typeof i.currentTime==='number')t=i.currentTime;"
+            + "if(typeof i.playerState==='number'&&i.playerState!==st){st=i.playerState;if(st===0)send(true);else if(st===2)send(false);}"
+            + "if(Date.now()-last>15000&&t>0){last=Date.now();send(false);}});"
+            + "addEventListener('pagehide',function(){send(false);});document.addEventListener('visibilitychange',function(){if(document.hidden)send(false);});})();</script></body></html>";
         web.loadDataWithBaseURL(BASE, html, "text/html", "utf-8", null);
     }
 

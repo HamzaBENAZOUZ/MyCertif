@@ -1461,6 +1461,11 @@ code { font-family: var(--mono); font-size: .9em; }
   color: #fff; display: grid; place-items: center; font-size: 1.3rem; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
 .vd-thumb:hover .vd-playico { background: var(--mag); }
 .vd-at { position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, .75); color: #fff; font-size: .72rem; padding: 2px 6px; border-radius: 6px; }
+.vd-pg { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .25); pointer-events: none; }
+.vd-pg[hidden] { display: none; }
+.vd-pg > i { display: block; height: 100%; background: #e53935; }
+.vd-pg.seen > i { background: #43a047; }
+.vd-pg > b { position: absolute; left: 6px; bottom: 8px; background: rgba(0, 0, 0, .75); color: #fff; font-size: .68rem; font-weight: 600; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
 .vd-info { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
 .vd-name { font-size: .92rem; overflow-wrap: anywhere; }
 .vd-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
