@@ -1,9 +1,9 @@
 {
-  "versionCode": 115,
-  "versionName": "3.94",
+  "versionCode": 116,
+  "versionName": "3.95",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos : l'avancement fait sur la télé arrive sur le téléphone. Une playlist reprend à la vidéo où tu t'es arrêté sur n'importe quel appareil (avant, chaque appareil gardait sa propre position), et l'avancement part sur le compte tout de suite pendant la lecture.",
-    "en": "Videos: progress made on the TV reaches the phone. A playlist resumes at the video where you stopped on any device (before, each device kept its own position), and progress is sent to your account right away while playing."
+    "fr": "Résumé : nouveaux cours vidéo AWS Security Specialty (SCS-C03) en français. Le cours complet de STHITHAPRAGNA (12 h, 44 chapitres, 4 examens blancs) est disponible ; Maruchin Tech et Cert Expresso arrivent ensuite.",
+    "en": "Summaries: new AWS Security Specialty (SCS-C03) video courses in French. The full STHITHAPRAGNA course (12 h, 44 chapters, 4 practice exams) is available; Maruchin Tech and Cert Expresso come next."
   }
 }
