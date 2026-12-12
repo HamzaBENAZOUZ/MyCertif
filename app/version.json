@@ -1,9 +1,9 @@
 {
-  "versionCode": 111,
-  "versionName": "3.90",
+  "versionCode": 112,
+  "versionName": "3.91",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Google TV : bouton 📺 « Regarder sur la télé » sur les vidéos et playlists (télé associée). La télé ouvre le même lecteur intégré, lit d'abord la sauvegarde GitHub et reprend où tu en étais. À la télécommande : boutons Voix, CC Sous-titres et Vitesse sélectionnables, touche Menu = options de lecture. L'avancement fait sur la télé revient sur ton compte.",
-    "en": "Google TV: 📺 « Watch on the TV » button on videos and playlists (paired TV). The TV opens the same built-in player, plays the GitHub backup first and resumes where you were. With the remote: Voice, CC Subtitles and Speed buttons are selectable, Menu key = playback options. Progress made on the TV comes back to your account."
+    "fr": "Google TV autonome : connexion directe sur la télé avec la télécommande (plus besoin du téléphone), session gardée au moins 30 jours. Nouvel accueil télé à grandes tuiles : Suivre le cours (saute à ta prochaine séance), Résumés, Vidéos, Livres, Entraînement, et « Continuer à regarder » pour reprendre une vidéo où tu en étais.",
+    "en": "Standalone Google TV: sign in directly on the TV with the remote (no phone needed), session kept for at least 30 days. New TV home with big tiles: Follow the course (jumps to your next session), Summaries, Videos, Books, Practice, plus « Continue watching » to resume a video where you left off."
   }
 }
