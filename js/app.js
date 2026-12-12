@@ -5,7 +5,7 @@ import { createSuivi } from "./suivi.js";
 import { createAwsPlan } from "./aws-plan.js";
 import { createDbxPlan } from "./dbx-plan.js";
 import { createBooks } from "./books.js";
-import { initTV } from "./tv.js";
+import { initTV, isTV, TV_MAIL, tvT, renderTvHub, tvHubRefresh, tvNav } from "./tv.js";
 import { initCast, isCastTv, renderTvHome } from "./cast.js";
 import { forEar } from "./speech.js";
 import { renderSettings, xpSettings } from "./settings.js";
@@ -380,13 +380,16 @@ function rerender() {
   if (state.view === "resumes") return renderResumesView();
   if (state.view === "projets") return cyber().render(app, location.hash);
   if (state.view === "videos") return renderVideos(app);
+  if (state.view === "tvhub") return renderTvHubView();
   if (state.view === "home") return renderHome();
 }
+// Google TV : accueil à grandes tuiles (Suivi, Résumés, Vidéos…) à la place de l'Entraînement sur #/
+function renderTvHubView() { stopTimer(); state.view = "tvhub"; renderTvHub(app); scrollTo(0, 0); }
 
 // ------------------------------------------------------------------ onglet Suivi (planning de formation)
 function suivi() {
   if (!state.suivi) state.suivi = createSuivi({ store: state.store, getLang, esc, toast, userId: () => state.session?.user?.id,
-    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); if (state.cyber && state.view === "projets") state.cyber.reload(); archApply(); videosRefresh(); posApply(); langApply(); } });
+    onPulled: () => { if (state.aws) { state.aws.reload(); } if (state.dbx) state.dbx.reload(); if (state.cyber && state.view === "projets") state.cyber.reload(); archApply(); videosRefresh(); if (state.view === "tvhub") tvHubRefresh(app); posApply(); langApply(); } });
   return state.suivi;
 }
 // Cursus AWS (SAA-C03 puis SCS-C03) : planning calculé, données dans la même ligne Supabase que le suivi Splunk
@@ -614,10 +617,11 @@ function paintNav() {
   nav.hidden = !logged;
   document.body.classList.toggle("has-nav", logged && state.view !== "quiz");
   document.body.classList.toggle("in-quiz", state.view === "quiz");
-  const cur = ["resumes", "suivi", "projets", "history", "books", "settings"].includes(state.view) ? state.view : "home";
+  const cur = ["resumes", "suivi", "projets", "history", "books", "settings", "videos"].includes(state.view) ? state.view : state.view === "tvhub" ? "tv" : "home";
   nav.querySelectorAll("[data-main]").forEach(a => {
     a.setAttribute("aria-current", a.dataset.main === cur ? "page" : "false");
     const k = { resumes: "nav.sum", home: "nav.train", suivi: "nav.suivi", projets: "nav.proj", history: "nav.history", books: "nav.books", settings: "nav.settings" }[a.dataset.main];
+    if (a.dataset.main === "tv" || a.dataset.main === "videos") { a.querySelector("span").textContent = tvT(a.dataset.main === "tv" ? "home" : "videos"); return; }
     const lab = a.querySelector("span"); if (lab) lab.textContent = getLang() === "fr" ? { "nav.sum": "Résumé", "nav.train": "Entraînement", "nav.suivi": "Suivi", "nav.history": "Historique", "nav.books": "Books", "nav.settings": "Paramètres", "nav.proj": "Projets" }[k] : { "nav.sum": "Summary", "nav.train": "Practice", "nav.suivi": "Tracker", "nav.history": "History", "nav.books": "Books", "nav.settings": "Settings", "nav.proj": "Projects" }[k];
   });
 }
@@ -737,7 +741,7 @@ async function refreshSite() {
 const withTimeoutMs = (p, ms) => Promise.race([p, new Promise(res => setTimeout(res, ms))]);
 
 async function boot() {
-  initTV();
+  initTV(); tvNav();
   initCast({ getLang, esc, toast, tts: TTS });     // Google TV : téléphone ↔ télé associée (appli Android seulement)
   // vidéos référencées : même ligne Supabase que le Suivi (clé « videos »)
   initVideos({ toast, getLang, formations, getGh: () => (state.store ? suivi().getExt("gh") : null), setGh: v => { if (state.store) suivi().setExt("gh", v); }, ghReady: () => !!(state.store && suivi().synced()), relay: (body, tok) => (state.store && state.store.sb && !state.store.offline ? state.store.sb.functions.invoke("gh-asset", { body, headers: { "x-gh-token": tok } }) : Promise.resolve({ error: new Error(getLang() === "en" ? "offline" : "hors ligne") })), getData: () => (state.store ? suivi().getExt("videos") : null), setData: v => suivi().setExt("videos", v) });
@@ -973,6 +977,7 @@ function route() {
   if (h === "resumes" || h.startsWith("resumes/")) return renderResumesView();
   if (h === "projets" || h.startsWith("projets/")) return renderProjetsView();
   if (h === "videos") return renderVideosView();
+  if (isTV && h === "") return renderTvHubView();
   renderHome();
 }
 const go = h => { if (location.hash === `#/${h}`) route(); else location.hash = `#/${h}`; };
@@ -982,25 +987,36 @@ function renderLogin(mode = "login") {
   state.view = "login"; state.authMode = mode;
   document.getElementById("user-label").textContent = "";
   document.getElementById("btn-logout").hidden = true;
-  // Google TV : pas de connexion demandée, la télé attend les livres du téléphone associé
-  if (mode === "login" && isCastTv() && !state.tvLogin) return renderTvHome(app, () => { state.tvLogin = true; renderLogin(); });
-  const signup = mode === "signup";
+  // Google TV : connexion directe sur la télé (clavier de la télécommande). « Recevoir depuis le téléphone »
+  // reste possible sans compte (livres et vidéos envoyés par le téléphone associé).
+  if (mode === "login" && isCastTv() && state.tvPhone) return renderTvHome(app, () => { state.tvPhone = false; renderLogin(); });
+  const signup = mode === "signup", onTv = isTV && !signup;
+  const tvMail = (() => { try { return localStorage.getItem(TV_MAIL) || ""; } catch { return ""; } })();
   app.innerHTML = `
   <section class="auth panel">
     <p class="mono kicker">&gt; ${esc(t("auth.required"))}</p>
     <h1 class="glitch" data-text="ACCESS CONTROL">ACCESS CONTROL</h1>
-    <p class="muted">${esc(signup ? t("auth.introSignup") : t("auth.introLogin"))}</p>
+    <p class="muted">${esc(signup ? t("auth.introSignup") : onTv ? tvT("loginIntro") : t("auth.introLogin"))}</p>
     <form id="auth-form" class="form">
-      <label>${esc(t("auth.email"))}<input type="email" name="email" autocomplete="email" required></label>
-      <label>${esc(t("auth.password"))}<input type="password" name="password" minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" required></label>
+      <label>${esc(t("auth.email"))}<input type="email" name="email" autocomplete="email" required value="${esc(onTv ? tvMail : "")}"></label>
+      <label>${esc(t("auth.password"))}<span class="auth-pw"><input type="password" name="password" minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" required>${onTv ? `<button type="button" class="btn btn-ghost btn-sm" id="auth-eye" aria-pressed="false">👁 ${esc(tvT("show"))}</button>` : ""}</span></label>
       <button class="btn btn-primary" type="submit">${esc(signup ? t("auth.create") : t("auth.login"))}</button>
     </form>
+    ${onTv ? `<p class="muted small auth-tv-keep">🔒 ${esc(tvT("keep"))}</p>` : ""}
+    ${onTv && isCastTv() ? `<p class="auth-tv-alt"><button type="button" class="btn btn-ghost btn-sm" id="auth-phone">📱 ${esc(tvT("phone"))}</button></p>` : ""}
     <div class="auth-links">
       <a href="#" id="auth-toggle">${esc(signup ? t("auth.haveAccount") : t("auth.createAccount"))}</a>
       ${signup ? "" : `<a href="#" id="auth-reset">${esc(t("auth.forgot"))}</a>`}
     </div>
   </section>`;
   document.getElementById("auth-toggle").onclick = e => { e.preventDefault(); renderLogin(signup ? "login" : "signup"); };
+  if (onTv) {
+    const eye = document.getElementById("auth-eye"), pw = app.querySelector("input[name=password]");
+    if (eye) eye.onclick = () => { const on = pw.type === "password"; pw.type = on ? "text" : "password"; eye.setAttribute("aria-pressed", on); eye.textContent = "👁 " + tvT(on ? "hide" : "show"); };
+    const ph = document.getElementById("auth-phone"); if (ph) ph.onclick = () => { state.tvPhone = true; renderLogin(); };
+    // la télécommande arrive directement sur le bon champ
+    setTimeout(() => { const f = app.querySelector(tvMail ? "input[name=password]" : "input[name=email]"); if (f) f.focus({ preventScroll: true }); }, 60);
+  }
   const r = document.getElementById("auth-reset");
   if (r) r.onclick = async e => {
     e.preventDefault();
@@ -1018,6 +1034,7 @@ function renderLogin(mode = "login") {
         if (res === "check-email") { toast(t("auth.checkEmail"), "ok"); renderLogin("login"); }
       } else {
         await state.store.signIn(fd.get("email"), fd.get("password"));
+        if (isTV) try { localStorage.setItem(TV_MAIL, String(fd.get("email")).trim()); } catch { /* */ }
         if (state.reconnect) location.reload();   // reconnexion depuis le mode hors ligne : redémarre et envoie la file d'attente
       }
     } catch (err) { toast(err.message, "err"); btn.disabled = false; }

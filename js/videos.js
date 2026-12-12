@@ -1495,6 +1495,20 @@ function offHtml() {
       <span class="vd-offt">${esc(x.t || x.id)}</span><span class="mono small muted">${x.mb} ${esc(t("mb"))}${x.voices && x.voices.length > 1 ? ` · 🔊 ${x.voices.length}` : ""}${x.subs ? ` · ${x.subs} ${esc(t("subs"))}` : ""}</span>
       <button type="button" class="btn btn-ghost btn-xs" data-vd-offdel="${esc(x.id)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button></li>`).join("")}</ul></details>`;
 }
+/** Télé : vidéos commencées et pas finies, la plus récente d'abord (« Continuer à regarder »). */
+export function tvContinueHtml(n = 6) {
+  S = load();
+  const P = { ...S.p, ...progMem }, where = new Map();
+  const hid = k => k.startsWith("pj:") && fArch(k.slice(3));
+  for (const k in S.m) if (!hid(k)) for (const v of S.m[k]) {
+    if (!v.p && v.y && !where.has(v.y)) where.set(v.y, { a: `data-vd-play="${esc(k)}|${esc(v.i)}"`, t: v.t, l: (S.w[k] || {}).l });
+    else if (v.p) (v.it || []).forEach((x, j) => { if (x.y && !where.has(x.y)) where.set(x.y, { a: `data-vd-plitem="${esc(k)}|${esc(v.i)}|${j}"`, t: x.t, l: v.t || (S.w[k] || {}).l }); });
+  }
+  const list = Object.entries(P).filter(([y, o]) => o && !o.f && o.s > 5 && where.has(y)).sort((a, b) => b[1].at - a[1].at).slice(0, n);
+  return list.map(([y, o]) => { const w = where.get(y), pct = o.d ? Math.min(100, Math.round(o.s / o.d * 100)) : 0;
+    return `<button type="button" class="tv-vd" ${w.a}><span class="tv-vd-img"><img src="https://i.ytimg.com/vi/${esc(y)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span class="vd-playico" aria-hidden="true">▶</span>
+      <span class="vd-pg"><i style="width:${pct}%"></i></span></span><strong>${esc(w.t || "YouTube · " + y)}</strong><span class="muted small">${esc(w.l || "")} · ${fmtTime(o.s)}</span></button>`; }).join("");
+}
 export function renderVideos(el) {
   S = load();
   const hid = k => k.startsWith("pj:") && fArch(k.slice(3));   // formations archivées : leurs vidéos le sont aussi

@@ -1,3 +1,6 @@
+import { getLang } from "./i18n.js";
+import { tvContinueHtml } from "./videos.js";
+
 // Mode télé (Android TV) : navigation à la télécommande (flèches + OK), focus bien visible, texte plus grand.
 // Activé quand l'appli tourne sur une télé (l'APK ajoute « SplunkTV/1 » à son user-agent),
 // ou sur le site avec ?tv=1 dans l'adresse (pour essayer au clavier sur un PC).
@@ -73,4 +76,80 @@ export function initTV() {
     // Rien dans cette direction : on fait défiler le texte (lecture d'un long chapitre)
     if (dir[1]) scrollBy({ top: dir[1] * innerHeight * 0.6, behavior: "smooth" });
   }, true);
+}
+
+/* ---------------- télé autonome : connexion directe + accueil télé ---------------- */
+
+export const TV_MAIL = "mycertif-tv-email";   // dernier email utilisé sur la télé (pré-rempli)
+const TX = {
+  fr: { loginIntro: "Connecte-toi une fois avec la télécommande : OK ouvre le clavier de la télé.", show: "Afficher", hide: "Masquer",
+    keep: "Tu restes connecté sur cette télé : au moins 30 jours sans rien retaper, même si Internet coupe.",
+    phone: "Recevoir depuis le téléphone, sans compte", k: "mode télé", h: "Que veux-tu faire ?",
+    sub: "Flèches pour choisir, OK pour ouvrir, Retour pour revenir.",
+    suivi: "Suivre le cours", suiviS: "Ta prochaine séance du planning", res: "Résumés", resS: "Lire ou écouter les chapitres",
+    vid: "Vidéos", vidS: "Toutes tes vidéos et playlists", books: "Livres", booksS: "Lecture et écoute", qcm: "Entraînement", qcmS: "QCM et examens blancs",
+    cont: "Continuer à regarder", home: "Accueil", videos: "Vidéos" },
+  en: { loginIntro: "Sign in once with the remote: OK opens the TV keyboard.", show: "Show", hide: "Hide",
+    keep: "You stay signed in on this TV: at least 30 days without typing anything again, even if the Internet drops.",
+    phone: "Receive from the phone, no account", k: "TV mode", h: "What do you want to do?",
+    sub: "Arrows to choose, OK to open, Back to return.",
+    suivi: "Follow the course", suiviS: "Your next planned session", res: "Summaries", resS: "Read or listen to the chapters",
+    vid: "Videos", vidS: "All your videos and playlists", books: "Books", booksS: "Reading and listening", qcm: "Practice", qcmS: "Quizzes and mock exams",
+    cont: "Continue watching", home: "Home", videos: "Videos" },
+};
+export const tvT = k => TX[getLang() === "en" ? "en" : "fr"][k] || k;
+const escH = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/** Suivi ouvert depuis l'accueil télé : on saute à la prochaine séance et on la sélectionne. */
+function goNextSession() {
+  let n = 0;
+  const tick = () => {
+    const b = document.querySelector("#aw-goto, #sv-goto");
+    if (!b) { if (++n < 40) setTimeout(tick, 100); return; }
+    b.click();
+    setTimeout(() => {
+      const row = document.querySelector(".flash");
+      const f = row && [...row.querySelectorAll(FOCUSABLE)].find(shown);
+      (f || b).focus({ preventScroll: true });
+    }, 350);
+  };
+  setTimeout(tick, 150);
+}
+
+/** Accueil de la télé : grandes tuiles (Suivi, Résumés, Vidéos, Livres, Entraînement) + vidéos en cours. */
+export function renderTvHub(el) {
+  const tile = (h, ico, k, extra = "") => `<a class="tv-tile" href="${h}"${extra}><span class="tv-ico" aria-hidden="true">${ico}</span><strong>${escH(tvT(k))}</strong><span class="muted">${escH(tvT(k + "S"))}</span></a>`;
+  const cont = tvContinueHtml(6);
+  el.innerHTML = `<section class="tv-hub">
+    <p class="mono kicker">&gt; ${escH(tvT("k"))}</p>
+    <h1>${escH(tvT("h"))}</h1>
+    <p class="muted">${escH(tvT("sub"))}</p>
+    <div class="tv-tiles">
+      ${tile("#/suivi", "📅", "suivi", ' data-tv-next="1"')}${tile("#/resumes", "📝", "res")}${tile("#/videos", "🎬", "vid")}${tile("#/books", "📚", "books")}${tile("#/qcm", "✅", "qcm")}
+    </div>
+    ${cont ? `<h2 class="tv-h2">▶ ${escH(tvT("cont"))}</h2><div class="tv-row">${cont}</div>` : ""}
+  </section>`;
+  const nx = el.querySelector("[data-tv-next]"); if (nx) nx.addEventListener("click", goNextSession);
+  setTimeout(() => { const f = el.querySelector(".tv-row .tv-vd, .tv-tile"); if (f && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected)) f.focus({ preventScroll: true }); }, 60);
+}
+
+/** Barre principale sur la télé : « Accueil » (tuiles) en premier et « Vidéos » ; Entraînement passe sur #/qcm. */
+export function tvNav() {
+  if (!isTV) return;
+  const nav = document.getElementById("main-nav"); if (!nav || nav.querySelector('[data-main="tv"]')) return;
+  const home = nav.querySelector('[data-main="home"]'); if (home) home.setAttribute("href", "#/qcm");
+  const mk = (h, k, svg) => { const a = document.createElement("a"); a.href = h; a.dataset.main = k; a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg><span></span>`; return a; };
+  nav.insertBefore(mk("#/", "tv", '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'), nav.firstChild);
+  const v = mk("#/videos", "videos", '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>');
+  const s = nav.querySelector('[data-main="suivi"]'); nav.insertBefore(v, s ? s.nextSibling : null);
+}
+/** Après la synchro du compte : la rangée « Continuer à regarder » est mise à jour si elle a changé. */
+export function tvHubRefresh(el) {
+  const hub = el.querySelector(".tv-hub"); if (!hub) return;
+  const sig = root => [...root.querySelectorAll(".tv-vd")].map(x => (x.dataset.vdPlay || x.dataset.vdPlitem) + x.querySelector("i").style.width).join(",");
+  const tmp = document.createElement("div"); tmp.innerHTML = tvContinueHtml(6);
+  if (sig(hub) === sig(tmp)) return;
+  const a = document.activeElement, inTiles = a && a.closest && a.closest(".tv-tiles") ? [...hub.querySelectorAll(".tv-tile")].indexOf(a) : -1;
+  renderTvHub(el);
+  if (inTiles >= 0) { const t = el.querySelectorAll(".tv-tile")[inTiles]; if (t) t.focus({ preventScroll: true }); }
 }
