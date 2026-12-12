@@ -758,7 +758,7 @@ async function boot() {
     tvLogin: async th => { const { error } = await state.store.sb.auth.verifyOtp({ token_hash: th, type: "magiclink" }); if (error) throw error; },
     signedIn: () => !!state.session && !(state.store && state.store.offline && state.store.expired) });     // Google TV : téléphone ↔ télé associée (appli Android seulement)
   // vidéos référencées : même ligne Supabase que le Suivi (clé « videos »)
-  initVideos({ toast, getLang, formations, getGh: () => (state.store ? suivi().getExt("gh") : null), setGh: v => { if (state.store) suivi().setExt("gh", v); }, ghReady: () => !!(state.store && suivi().synced()), relay: (body, tok) => (state.store && state.store.sb && !state.store.offline ? state.store.sb.functions.invoke("gh-asset", { body, headers: { "x-gh-token": tok } }) : Promise.resolve({ error: new Error(getLang() === "en" ? "offline" : "hors ligne") })), getData: () => (state.store ? suivi().getExt("videos") : null), setData: v => suivi().setExt("videos", v) });
+  initVideos({ toast, getLang, formations, getGh: () => (state.store ? suivi().getExt("gh") : null), setGh: v => { if (state.store) suivi().setExt("gh", v); }, ghReady: () => !!(state.store && suivi().synced()), relay: (body, tok) => (state.store && state.store.sb && !state.store.offline ? state.store.sb.functions.invoke("gh-asset", { body, headers: { "x-gh-token": tok } }) : Promise.resolve({ error: new Error(getLang() === "en" ? "offline" : "hors ligne") })), pull: () => pullSuivi(60000), getData: () => (state.store ? suivi().getExt("videos") : null), setData: v => suivi().setExt("videos", v) });
   checkUpdate();
   showVersion();
   setTheme(currentTheme());
@@ -1132,7 +1132,16 @@ async function refreshSavedSlot() {
   slot.innerHTML = savedPanel(); bindSaved();
 }
 // Application Android revenue au premier plan : on relit les sauvegardes faites ailleurs.
-window.__appResume = () => { if (state.view === "home" && state.session) refreshSavedSlot(); };
+// Compte relu au retour dans l'appli et toutes les 3 min : l'historique des vidéos (et le suivi) faits sur un autre
+// appareil arrivent sans redémarrer (la télé reste souvent ouverte des jours ; la WebView ne signale pas toujours le retour).
+var lastPull = 0;
+function pullSuivi(min = 20000) {
+  if (!state.session || !state.store || state.store.kind !== "supabase" || state.store.offline || Date.now() - lastPull < min) return Promise.resolve();
+  lastPull = Date.now();
+  return suivi().sync(true).catch(() => {});
+}
+setInterval(() => pullSuivi(170000), 180000);
+window.__appResume = () => { if (state.view === "home" && state.session) refreshSavedSlot(); pullSuivi(); };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") window.__appResume(); });
 
 function savedPanel() {
