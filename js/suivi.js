@@ -179,6 +179,14 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
       busy = false; paintStatus();
     }, 1000);
   }
+  /** Envoi immédiat (appli en arrière-plan pendant le lecteur vidéo : les minuteries de la page peuvent être suspendues). */
+  async function pushNow() {
+    if (!remote() || busy) return;
+    clearTimeout(pushTimer);
+    busy = true;
+    try { await push(); status = "synced"; } catch (e) { status = navigator.onLine === false ? "offline" : "err"; console.warn(e); }
+    busy = false; paintStatus();
+  }
   async function push() {
     // le compte a changé depuis la dernière synchro de cet appareil (autre téléphone, tablette…) : on fusionne d'abord
     const m0 = meta();
@@ -441,5 +449,5 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
   const detach = () => { root = null; };
   const statusOf = () => (remote() ? status : "local");
   const synced = () => !remote() || (meta().syncedAt || 0) > 0;
-  return { render, sync, forget, getExt, setExt, detach, statusOf, synced };
+  return { render, sync, forget, getExt, setExt, detach, statusOf, synced, pushNow };
 }
