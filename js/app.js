@@ -19,8 +19,8 @@ const IN_APP = !!window.AndroidTTS;
 
 const CFG = window.SPLUNK_CONFIG || {};
 const PASS = CFG.PASS_MARK || 70;
-const DOMAIN_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 31, 32, 36, 37, 41, 42, 43, 44, 45, 46, 47, 33, 34, 35, 38, 39, 40];  // 41-47 : AWS SCS-C03, cours vidéo STHITHAPRAGNA (domaines 1 à 6 + synthèse)  // 1-8 : SPLK-1001, 11-20 : SPLK-1002, 31-32 : AWS SAA-C03 (parties I et II du livre), 36-37 : AWS questions extraites des livres (Clinton, Neal Davis), 33-35 : CEH (parties I à III), 38-40 : Databricks DEA (parties I à III)
-const dNum = d => (d === 36 || d === 37 ? "Q" + (d - 35) : d >= 41 ? (d === 47 ? "S" : "D" + (d - 40)) : d >= 38 ? d - 37 : d > 32 ? d - 32 : d > 30 ? d - 30 : d > 10 ? d - 10 : d);   // numéro de thème affiché
+const DOMAIN_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 31, 32, 36, 37, 21, 22, 23, 24, 25, 26, 27, 33, 34, 35, 38, 39, 40];  // 21-27 : AWS SCS-C03, cours vidéo STHITHAPRAGNA (domaines 1 à 6 + synthèse)  // 1-8 : SPLK-1001, 11-20 : SPLK-1002, 31-32 : AWS SAA-C03 (parties I et II du livre), 36-37 : AWS questions extraites des livres (Clinton, Neal Davis), 33-35 : CEH (parties I à III), 38-40 : Databricks DEA (parties I à III)
+const dNum = d => (d === 36 || d === 37 ? "Q" + (d - 35) : d >= 21 && d <= 27 ? (d === 27 ? "S" : "D" + (d - 20)) : d >= 38 ? d - 37 : d > 32 ? d - 32 : d > 30 ? d - 30 : d > 10 ? d - 10 : d);   // numéro de thème affiché
 /** Secondes par question à l'examen : SPLK = 60 questions en 60 minutes ; AWS SAA-C03 = 65 questions en 130 minutes ; CEH = 125 questions en 4 heures. */
 const secPerQ = sec => (sec === "ceh" ? 115 : sec === "scs" ? 155 : sec === "aws" || sec === "dbx" ? 120 : 60);   // Databricks DEA : 45 questions en 90 minutes
 const SECTIONS = ["guide", "practice", "aws", "scs", "ceh", "dbx"];   // scs : AWS SCS-C03 (65 questions en 170 minutes)
