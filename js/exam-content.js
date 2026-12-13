@@ -69,7 +69,7 @@ export async function hydrateExams(questions) {
       }
     } catch (e) { console.warn("examens blancs", ch, e); }
   }));
-  for (const q of todo) if (q.scenario && q.scenario.startsWith(KEY_PREFIX)) { q.scenario = null; q.scenario_fr = null; }
+  // fichier indisponible (site pas encore à jour, hors ligne) : la clé reste dans « scenario » pour réessayer au prochain chargement
   return questions;
 }
 
