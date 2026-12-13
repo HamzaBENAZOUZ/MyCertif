@@ -331,7 +331,7 @@ code { font-family: var(--mono); font-size: .85em; }
 .saved-panel h3 { margin: 0 0 .6rem; }
 .saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .saved-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
-  padding: .6rem .8rem; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 8px; }
+  padding: .6rem .8rem; border: 1px solid var(--line-2); border-radius: 8px; }
 .saved-item strong { display: block; }
 .saved-item .row { display: flex; gap: .4rem; }
 
@@ -1602,3 +1602,20 @@ html.tv .auth .btn-primary { font-size: 1.1rem; padding: 14px 22px; }
 .tv-vd-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tv-vd-img .vd-pg { position: absolute; left: 0; right: 0; bottom: 0; }
 @media (max-width: 900px) { .tv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Examens blancs MAAREK / BONSO : texte enrichi (images, code source à part) */
+.rich p { margin: 0 0 8px; white-space: pre-line; }
+.rich p:last-child { margin-bottom: 0; }
+.q-text.rich { font-size: 1.05rem; }
+.q-text.rich p { font-weight: 500; }
+.rich-fig { margin: 10px 0; text-align: center; }
+.rich-fig img, .rich-inline { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line-2); background: #fff; }
+.rich-fig img:not([src]) { min-height: 60px; min-width: 120px; background: color-mix(in srgb, var(--muted) 12%, transparent); }
+.rich-img-ko { font-size: .8rem; color: var(--muted); }
+.code-box { margin: 10px 0; border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); border-radius: 8px; overflow: hidden; text-align: left; }
+.code-box-t { margin: 0 !important; padding: 5px 10px; font-size: .75rem; background: color-mix(in srgb, var(--amber) 14%, transparent); }
+.code-box pre { margin: 0; padding: 10px 12px; overflow-x: auto; font-size: .8rem; line-height: 1.45; white-space: pre; background: color-mix(in srgb, var(--muted) 8%, transparent); }
+.opt-txt .code-box { margin: 0; }
+.opt-txt .code-box pre { font-size: .74rem; }
+.q-src { font-size: .78rem; opacity: .9; }
+.rich a { word-break: break-all; }

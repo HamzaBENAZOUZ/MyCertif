@@ -1,5 +1,6 @@
 // Couche données : Supabase (production) ou navigateur (mode local).
 // Les deux exposent la même interface.
+import { hydrateExams } from "./exam-content.js";
 import { idbGet, idbSet, idbClear, offlineEnabled, setOfflineEnabled, isNetErr, withTimeout, autonomous, setAutonomous } from "./offline.js";
 
 const DOMAIN_OF = {1:1,2:1,3:2,4:3,5:4,6:5,7:6,8:7,9:8,     // modules du cours Packt -> thèmes SPLK-1001 (1-8)
@@ -218,6 +219,7 @@ export class SupabaseStore {
     }, null, async () => {
       const c = await idbGet("content");
       if (!c) throw new Error("offline");
+      await hydrateExams(c.questions).catch(() => {});
       return { chapters: c.chapters, questions: c.questions };
     });
   }
@@ -227,6 +229,7 @@ export class SupabaseStore {
       fetchAll(() => this.sb.from(T.questions).select("*").order("chapter_id").order("number")),
     ]);
     if (ch.error) throw ch.error;
+    await hydrateExams(qs).catch(e => console.warn("examens blancs", e));   // texte et images chiffrés des examens blancs MAAREK / BONSO
     return { chapters: ch.data, questions: qs };
   }
   async attempts() {

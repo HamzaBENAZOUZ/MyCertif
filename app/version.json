@@ -1,9 +1,9 @@
 {
-  "versionCode": 117,
-  "versionName": "3.96",
+  "versionCode": 118,
+  "versionName": "3.97",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Entraînement : nouvel onglet AWS SCS-C03 avec les 242 questions du cours vidéo de STHITHAPRAGNA (4 examens blancs de 20 questions + les scénarios des 39 modules, rangés par domaine de l'examen). Chaque question indique sa source.",
-    "en": "Practice: new AWS SCS-C03 tab with the 242 questions from STHITHAPRAGNA's video course (4 practice exams of 20 questions + the scenarios of the 39 modules, grouped by exam domain). Each question shows its source."
+    "fr": "AWS SAA-C03 : les 6 examens blancs MAAREK (Maarek & Singh, 390 questions en français) sont dans la section Examens, complets avec leurs images et le code source dans un encadré à part. Chaque question indique sa source et son domaine. Le planning AWS lance directement le bon examen blanc.",
+    "en": "AWS SAA-C03: the 6 MAAREK practice exams (Maarek & Singh, 390 questions in French) are in the Exams section, complete with images and source code in a separate box. Each question shows its source and domain. The AWS plan opens the matching practice exam."
   }
 }

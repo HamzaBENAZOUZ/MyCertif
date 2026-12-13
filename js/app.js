@@ -11,6 +11,7 @@ import { forEar } from "./speech.js";
 import { renderSettings, xpSettings } from "./settings.js";
 import { renderExams, examQuick } from "./exams.js";
 import { certLogo } from "./cert-logos.js";
+import { fillExamImages, richHtml, richPlain, isRich } from "./exam-content.js";
 import { createCyber } from "./cyber.js";
 import { initVideos, renderVideos, videosRefresh } from "./videos.js";
 
@@ -71,15 +72,22 @@ function listBreaks(t) {
 }
 
 /** Texte d'une question dans la langue voulue (repli sur l'anglais si pas de traduction). */
-function qText(q, lang = getLang()) {
-  const f = o => ({ ...o, question: listBreaks(o.question), explanation: listBreaks(o.explanation) });
+const noKey = s => (typeof s === "string" && s.startsWith("mcx:") ? null : s);   // clé des examens blancs chiffrés, jamais affichée
+function qText(q, lang = getLang(), plain = false) {
+  // plain : sans balises des examens blancs (images, code, gras), pour la voix et les aperçus
+  const pl = x => (plain ? richPlain(x, lang) : x);
+  const f = o => ({ ...o, question: pl(listBreaks(o.question)), explanation: pl(listBreaks(o.explanation)), options: plain && o.options ? o.options.map(pl) : o.options });
   if (lang === "fr" && q.question_fr) {
     return f({ question: q.question_fr, options: q.options_fr || q.options, explanation: q.explanation_fr || q.explanation,
-      scenario: q.scenario_fr || q.scenario, lang: "fr" });
+      scenario: noKey(q.scenario_fr || q.scenario), lang: "fr" });
   }
-  return f({ question: q.question, options: q.options, explanation: q.explanation, scenario: q.scenario, lang: "en" });
+  return f({ question: q.question, options: q.options, explanation: q.explanation, scenario: noKey(q.scenario), lang: "en" });
 }
 const hasFr = q => !!q.question_fr;
+const canPeekQ = q => hasFr(q) && q.question_fr !== q.question;   // les examens MAAREK n'existent qu'en français
+/** Énoncé, proposition ou explication : texte simple échappé, ou texte enrichi (images, code source à part, gras). */
+const richOr = (text, lang, tag = "p", cls = "") => isRich(text) ? `<div class="rich ${cls}">${richHtml(text, lang)}</div>` : `<${tag}${cls ? ` class="${cls}"` : ""}>${esc(text)}</${tag}>`;
+const qSource = q => (getLang() === "fr" ? q.source_fr || q.source : q.source || q.source_fr) || "";
 
 /* Lecture à voix haute (anglais, et français quand la question est affichée en français) via l'API Web Speech. */
 // Dans l'application Android, la WebView ne parle pas : on passe par le moteur vocal du téléphone (pont AndroidTTS).
@@ -97,7 +105,7 @@ function stopSpeak() { if (nativeTTS) nativeTTS.stop(); else if (canSpeak) speec
 const joinSpeech = parts => parts.filter(Boolean).map(x => String(x).trim()).filter(Boolean)
   .map(x => /[.?!:;…]$/.test(x) ? x : x + ".").join(" ");
 function answerSpeech(q, lang = "en", mode = "all") {
-  const x = qText(q, lang), fr = lang === "fr";
+  const x = qText(q, lang, true), fr = lang === "fr";
   const opt = L => `${L}${fr ? " :" : ":"} ${x.options[L.charCodeAt(0) - 65] || ""}`;
   const letters = x.options.map((_, i) => String.fromCharCode(65 + i));
   const question = joinSpeech(["Question", x.scenario, x.question, ...letters.map(opt)]);
@@ -324,6 +332,8 @@ function chLabel(id) {
   if (id === 300) return "CEH_TEST";
   if (id > 300) return `CEH_CH${pad(id - 300)}`;
   if (id === 200) return "AWS_TEST";
+  if (id > 250 && id < 260) return `MAAREK_EB${id - 250}`;   // examens blancs Maarek & Singh (Udemy), en français
+  if (id > 260 && id < 270) return `BONSO_PT${id - 260}`;    // Practice Tests Jon Bonso (Tutorials Dojo), traduits
   if (id > 240 && id < 300) return `NEAL_${pad(id - 240)}`;
   if (id > 220 && id < 300) return `CLINTON_CH${pad(id - 220)}`;
   if (id > 200) return `AWS_CH${pad(id - 200)}`;
@@ -546,7 +556,7 @@ function carCourses() {
       const label = carChLabel(ch.id, ui === "fr"), name = chTitle(ch) || label, nq = `${qs.length} question${qs.length > 1 ? "s" : ""}`;
       const segs = [ear(`${title}. ${carChLabel(ch.id, fr)} : ${name}. ${nq}.`)];
       qs.forEach((q, k) => {
-        const x = qText(q, lang);
+        const x = qText(q, lang, true);
         segs.push(ear(`Question ${k + 1} ${fr ? "sur" : "of"} ${qs.length}.`));
         if (x.scenario) segs.push(ear(x.scenario));
         segs.push(ear(x.question));
@@ -1458,7 +1468,7 @@ function renderQuiz() {
   const checked = z.checked[z.i];
   const answered = z.picks.filter(p => p.length).length;
   const isOk = checked && sameSet(picks, q.correct);
-  const canPeek = hasFr(q);
+  const canPeek = canPeekQ(q);
   const peekLabel = showLang === "fr" ? t("quiz.original") : t("quiz.translated");
 
   const opts = txt.options.map((o, idx) => {
@@ -1470,7 +1480,7 @@ function renderQuiz() {
       else if (sel) cls += " wrong";
     }
     return `<li><button class="opt ${cls}" data-letter="${L}" ${checked ? "disabled" : ""} role="${q.multi ? "checkbox" : "radio"}" aria-checked="${sel}">
-      <span class="opt-key mono">${L}</span><span class="opt-txt">${esc(o)}</span>
+      <span class="opt-key mono">${L}</span><span class="opt-txt">${isRich(o) ? richHtml(o, txt.lang) : esc(o)}</span>
       <span class="opt-mark mono">${checked ? (q.correct.includes(L) ? "✓" : sel ? "✗" : "") : ""}</span></button></li>`;
   }).join("");
 
@@ -1499,19 +1509,19 @@ function renderQuiz() {
 
     <article class="panel question-panel" lang="${txt.lang}">
       <div class="q-top">
-        <p class="q-chapter mono muted">${esc(chTitle(chById(q.chapter_id)))}</p>
+        <p class="q-chapter mono muted">${esc(chTitle(chById(q.chapter_id)))}${qSource(q) ? `<br><span class="q-src">📌 ${esc(qSource(q))}</span>` : ""}</p>
         <div class="q-tools">${speakBtn(q, txt.lang, "all", checked)}${flagBtn(q)}
         ${canPeek ? `<button class="btn btn-ghost btn-xs" id="btn-peek" lang="${getLang()}">${esc(peekLabel)}</button>` : ""}</div>
       </div>
       ${txt.scenario ? `<div class="scenario"><p class="mono kicker">${esc(t("quiz.scenario"))}</p><p>${esc(txt.scenario)}</p></div>` : ""}
-      <h2 class="q-text">${esc(txt.question)}</h2>
+      ${richOr(txt.question, txt.lang, "h2", "q-text")}
       ${getLang() === "fr" && !z.peek && !hasFr(q) ? `<p class="hint mono">${esc(t("quiz.untranslated"))}</p>` : ""}
       ${q.multi ? `<p class="hint mono">${esc(t("quiz.multi"))}</p>` : ""}
       <ol class="opts">${opts}</ol>
       ${checked ? `
       <div class="explain ${isOk ? "ok" : "ko"}">
         <div class="verdict-row"><p class="mono verdict">${esc(isOk ? t("quiz.granted") : t("quiz.denied", { a: q.correct.join(", ") }))}</p><div class="speak-row">${speakBtn(q, txt.lang, "answer")}</div></div>
-        <p>${esc(txt.explanation)}</p>
+        ${richOr(txt.explanation, txt.lang)}
       </div>` : ""}
       ${z.express ? `<div class="xp-bar ${z.xpView && z.xpView[2] ? "hurry" : ""}" id="xp-bar"><span class="xp-fill" id="xp-fill" style="width:${z.xpView && z.xpView[1] != null ? z.xpView[1] * 100 : 0}%"></span><span id="xp-txt">${esc(z.xpView ? z.xpView[0] : "")}</span></div>` : ""}
     </article>
@@ -1528,6 +1538,7 @@ function renderQuiz() {
       `<button class="qdot ${k === z.i ? "cur" : ""} ${z.picks[k].length ? "done" : ""}" data-goto="${k}">${k + 1}</button>`).join("")}</nav>` : ""}
   </section>`;
 
+  fillExamImages(app);
   app.querySelectorAll(".opt").forEach(b => b.onclick = () => toggle(b.dataset.letter));
   bindSpeak([q]);
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
@@ -1633,7 +1644,7 @@ function xpDrive() {
   z.xp = { i: z.i, phase: checked ? "answer" : "ask" };
 
   if (!checked) {
-    const x = qText(q, lang);
+    const x = qText(q, lang, true);
     const once = [x.scenario, x.question, q.multi ? S.multi : "", ...x.options.map((o, k) => `${letter(k)}${lang === "fr" ? " :" : ":"} ${o}`)];
     xpShow(z, t("xp.reading"));
     xpSay(z, tok, [S.q.replace("{n}", z.i + 1), ...once, S.again, ...once, S.go.replace("{s}", xpWait())], lang, () => {
@@ -1700,14 +1711,15 @@ function renderResults() {
     const txt = qText(d.q);
     return `
     <details class="review ${d.ok ? "ok" : "ko"}" ${d.ok ? "" : "open"} lang="${txt.lang}">
-      <summary><span class="mono">${d.ok ? "✓" : "✗"} ${pad(k + 1)}</span> <span class="muted mono">${chLabel(d.q.chapter_id)}#${d.q.number}</span> ${esc(txt.question.slice(0, 110))}${txt.question.length > 110 ? "…" : ""}</summary>
+      <summary><span class="mono">${d.ok ? "✓" : "✗"} ${pad(k + 1)}</span> <span class="muted mono">${chLabel(d.q.chapter_id)}#${d.q.number}</span> ${esc(richPlain(txt.question, txt.lang).slice(0, 110))}${richPlain(txt.question, txt.lang).length > 110 ? "…" : ""}</summary>
       ${txt.scenario ? `<p class="muted small">${esc(txt.scenario)}</p>` : ""}
-      <p class="q-text-sm">${esc(txt.question)}</p>
+      ${richOr(txt.question, txt.lang, "p", "q-text-sm")}
       <ol class="opts opts-sm">${txt.options.map((o, i) => {
         const L = letter(i); const c = d.q.correct.includes(L); const s = d.picks.includes(L);
-        return `<li class="${c ? "correct" : s ? "wrong" : ""}"><span class="opt-key mono">${L}</span> ${esc(o)} ${s ? `<span class="mono muted">${esc(t("res.yourChoice"))}</span>` : ""}</li>`;
+        return `<li class="${c ? "correct" : s ? "wrong" : ""}"><span class="opt-key mono">${L}</span> ${isRich(o) ? richHtml(o, txt.lang) : esc(o)} ${s ? `<span class="mono muted">${esc(t("res.yourChoice"))}</span>` : ""}</li>`;
       }).join("")}</ol>
-      <p class="muted">${d.picks.length ? "" : `<em>${esc(t("res.noAnswer"))}</em> `}${esc(txt.explanation)}</p>
+      ${isRich(txt.explanation) ? `${d.picks.length ? "" : `<p class="muted"><em>${esc(t("res.noAnswer"))}</em></p>`}<div class="rich muted">${richHtml(txt.explanation, txt.lang)}</div>`
+        : `<p class="muted">${d.picks.length ? "" : `<em>${esc(t("res.noAnswer"))}</em> `}${esc(txt.explanation)}</p>`}
       <div class="review-tools">${speakBtn(d.q, txt.lang, "all")} ${speakBtn(d.q, txt.lang, "answer")} ${flagBtn(d.q)}</div>
     </details>`;
   }).join("");
@@ -1731,6 +1743,7 @@ function renderResults() {
   </section>`;
   bindSpeak(r.details.map(d => d.q));
   bindFlags();
+  fillExamImages(app);
   document.getElementById("btn-home").onclick = () => go("");
   document.getElementById("btn-retry").onclick = () => startQuiz({ ...r.opts, questions: r.mode === "chapter" ? r.opts.questions : shuffle(r.opts.questions) });
   const rw = document.getElementById("btn-retry-wrong");
