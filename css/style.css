@@ -1615,7 +1615,8 @@ html.tv .auth .btn-primary { font-size: 1.1rem; padding: 14px 22px; }
 .code-box { margin: 10px 0; border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); border-radius: 8px; overflow: hidden; text-align: left; }
 .code-box-t { margin: 0 !important; padding: 5px 10px; font-size: .75rem; background: color-mix(in srgb, var(--amber) 14%, transparent); }
 .code-box pre { margin: 0; padding: 10px 12px; overflow-x: auto; font-size: .8rem; line-height: 1.45; white-space: pre; background: color-mix(in srgb, var(--muted) 8%, transparent); }
-.opt-txt .code-box { margin: 0; }
-.opt-txt .code-box pre { font-size: .74rem; }
+.opt-txt { min-width: 0; }
+.opt-txt .code-box { margin: 0; max-width: 100%; }
+.opt-txt .code-box pre { font-size: .74rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .q-src { font-size: .78rem; opacity: .9; }
 .rich a { word-break: break-all; }
