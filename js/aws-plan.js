@@ -120,8 +120,8 @@ function buildTasks() {
       fr: "Hands-on de consolidation : refaire dans la console AWS le lab du service le plus raté au dernier examen blanc, puis tout supprimer",
       en: "Consolidation hands-on: redo in the AWS console the lab of the service you missed most in the last practice exam, then delete everything", src: "AWS Free Tier" });
   };
-  const blanc = (cert, ph, id, nameFr, nameEn, q, min, src) => {
-    add({ id: `${cert}-${id}`, cert, ph, type: "blanc", min, long: true, pt: id,
+  const blanc = (cert, ph, id, nameFr, nameEn, q, min, src, ch) => {
+    add({ id: `${cert}-${id}`, cert, ph, type: "blanc", min, long: true, pt: id, ...(ch ? { ch } : {}),
       fr: `${nameFr} : passage chronométré (${q} questions, ${min} min), sans pause ni aide. Noter le score`, en: `${nameEn}: timed run (${q} questions, ${min} min), no breaks, no help. Record the score`, src });
     add({ id: `${cert}-${id}-c1`, cert, ph, type: "revision", min: 60,
       fr: `${nameFr} : correction, partie 1. Lire l'explication de CHAQUE question (même les justes) et noter chaque service mal compris`,
@@ -141,7 +141,7 @@ function buildTasks() {
   blanc("saa", 7, "pe0", "Examen blanc du cours Ultimate", "Ultimate course practice exam", 65, 130, "Ultimate AWS SAA-C03 (Maarek) · section 32");
   for (let k = 1; k <= 6; k++) {
     flexTrio("saa", 7, k);
-    blanc("saa", 7, "pt" + k, `Practice Test #${k}`, `Practice Test #${k}`, 65, 130, "Practice Exams SAA-C03 (Maarek & Singh)");
+    blanc("saa", 7, "pt" + k, `Practice Test #${k}`, `Practice Test #${k}`, 65, 130, `Practice Exams SAA-C03 (Maarek & Singh) · MyCertif MAAREK_EB${k}`, 250 + k);   // examen chargé dans MyCertif (chapitres 251-256)
   }
   add({ id: "saa-final", cert: "saa", ph: 8, type: "revision", min: 60,
     fr: "Révision finale : relire les 13 encadrés « À retenir pour l'examen » de MyCertif + tes notes de correction",
