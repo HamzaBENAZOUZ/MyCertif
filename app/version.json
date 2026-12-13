@@ -1,9 +1,9 @@
 {
-  "versionCode": 116,
-  "versionName": "3.95",
+  "versionCode": 117,
+  "versionName": "3.96",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Résumé : nouveaux cours vidéo AWS Security Specialty (SCS-C03) en français. Le cours complet de STHITHAPRAGNA (12 h, 44 chapitres, 4 examens blancs) est disponible ; Maruchin Tech et Cert Expresso arrivent ensuite.",
-    "en": "Summaries: new AWS Security Specialty (SCS-C03) video courses in French. The full STHITHAPRAGNA course (12 h, 44 chapters, 4 practice exams) is available; Maruchin Tech and Cert Expresso come next."
+    "fr": "Entraînement : nouvel onglet AWS SCS-C03 avec les 242 questions du cours vidéo de STHITHAPRAGNA (4 examens blancs de 20 questions + les scénarios des 39 modules, rangés par domaine de l'examen). Chaque question indique sa source.",
+    "en": "Practice: new AWS SCS-C03 tab with the 242 questions from STHITHAPRAGNA's video course (4 practice exams of 20 questions + the scenarios of the 39 modules, grouped by exam domain). Each question shows its source."
   }
 }
