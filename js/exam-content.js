@@ -14,12 +14,18 @@ const imgUrls = new Map();
 // Même adresse que le site (web, APK, Windows) ; ailleurs (tests locaux), le site en ligne.
 const base = () => (location.origin + location.pathname).startsWith(SITE) ? new URL("exams-data/", document.baseURI).href : SITE + "exams-data/";
 
+// Copie de secours : les mêmes fichiers servis directement par GitHub (utile si le site n'est pas encore déployé).
+const RAW = "https://raw.githubusercontent.com/HamzaBENAZOUZ/MyCertif/main/exams-data/";
+
 async function getBuf(path) {
   const url = base() + path;
   let cache = null;
   try { cache = await caches.open(CACHE); const hit = await cache.match(url); if (hit) return await hit.arrayBuffer(); } catch { cache = null; }
-  let res;
-  try { res = await fetch(url, { cache: "no-cache" }); } catch { res = null; }
+  let res = null;
+  for (const u of [url, RAW + path]) {
+    try { res = await fetch(u, { cache: "no-cache" }); } catch { res = null; }
+    if (res && res.ok) break;
+  }
   if (!res || !res.ok) throw new Error("exam-data " + path + " " + (res && res.status));
   if (cache) cache.put(url, res.clone()).catch(() => {});
   return res.arrayBuffer();

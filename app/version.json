@@ -1,9 +1,9 @@
 {
-  "versionCode": 118,
-  "versionName": "3.97",
+  "versionCode": 119,
+  "versionName": "3.98",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "AWS SAA-C03 : les 6 examens blancs MAAREK (Maarek & Singh, 390 questions en français) sont dans la section Examens, complets avec leurs images et le code source dans un encadré à part. Chaque question indique sa source et son domaine. Le planning AWS lance directement le bon examen blanc.",
-    "en": "AWS SAA-C03: the 6 MAAREK practice exams (Maarek & Singh, 390 questions in French) are in the Exams section, complete with images and source code in a separate box. Each question shows its source and domain. The AWS plan opens the matching practice exam."
+    "fr": "Correctif : les examens blancs MAAREK (AWS SAA-C03) affichaient des questions vides. Leur texte et leurs images se chargent maintenant même si le site n'est pas encore à jour.",
+    "en": "Fix: MAAREK practice exams (AWS SAA-C03) showed empty questions. Their text and images now load even when the website is not up to date yet."
   }
 }
