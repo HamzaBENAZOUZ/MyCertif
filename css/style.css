@@ -1620,3 +1620,6 @@ html.tv .auth .btn-primary { font-size: 1.1rem; padding: 14px 22px; }
 .opt-txt .code-box pre { font-size: .74rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .q-src { font-size: .78rem; opacity: .9; }
 .rich a { word-break: break-all; }
+/* examens blancs complets : une ligne par source (Maarek, Bonso, Neal Davis) */
+.tests-src { margin: 1rem 0 .4rem; font-size: .9rem; color: var(--accent, #7cf); }
+.arch-h { margin: 1rem 0 .2rem; font-size: .85rem; }
