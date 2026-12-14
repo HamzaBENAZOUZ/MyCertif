@@ -168,7 +168,8 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
 
   /* ---------- synchro ---------- */
   function save() {
-    wrj(STORE_KEY, S); setMeta({ updatedAt: Date.now() });
+    // toujours « à envoyer » après une modification, même si l'horloge de l'appareil est en retard
+    wrj(STORE_KEY, S); setMeta({ updatedAt: Math.max(Date.now(), (meta().syncedAt || 0) + 1) });
     if (!remote()) return;
     status = "syncing"; paintStatus();
     clearTimeout(pushTimer);
@@ -180,28 +181,39 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
     }, 1000);
   }
   /** Envoi immédiat (appli en arrière-plan pendant le lecteur vidéo : les minuteries de la page peuvent être suspendues). */
+  let again = false;
   async function pushNow() {
-    if (!remote() || busy) return;
+    if (!remote()) return;
+    if (busy) { again = true; return; }   // un envoi est en cours : on renvoie juste après (avant : l'avancement attendait des minutes)
     clearTimeout(pushTimer);
     busy = true;
     try { await push(); status = "synced"; } catch (e) { status = navigator.onLine === false ? "offline" : "err"; console.warn(e); }
     busy = false; paintStatus();
+    if (again) { again = false; pushNow(); }
   }
+  /* La ligne du compte a-t-elle été écrite par un autre appareil depuis la dernière fois que celui-ci l'a vue ?
+     On compare la date exacte de la ligne (« rev »), pas l'ordre des horloges : une télé ou une box dont l'horloge
+     est en retard (ou un appareil en avance) faisait croire qu'il n'y avait rien de nouveau, et l'envoi suivant
+     du téléphone écrasait les vidéos vues sur la télé. */
+  const changedSince = (m, rAt) => (m.rev ? rAt !== m.rev : rAt > (m.syncedAt || 0));
   async function push() {
     // le compte a changé depuis la dernière synchro de cet appareil (autre téléphone, tablette…) : on fusionne d'abord
     const m0 = meta();
     const cur = await store.sb.from(TABLE).select("data,updated_at").eq("user_id", userId()).maybeSingle();
     if (cur.error) throw cur.error;
     const r = cur.data;
-    if (r && r.data && (Date.parse(r.updated_at) || 0) > (m0.syncedAt || 0)) {
+    const rAt = r ? Date.parse(r.updated_at) || 0 : 0;
+    if (r && r.data && changedSince(m0, rAt)) {
       const merged = mergeState(S, normalize(r.data), m0.syncedAt ? "local" : "remote");
       if (JSON.stringify(merged) !== JSON.stringify(S)) { S = merged; wrj(STORE_KEY, S); openWeeks = null; if (root) render(); if (onPulled) onPulled(); }
-      setMeta({ updatedAt: Math.max(Date.now(), (Date.parse(r.updated_at) || 0) + 1) });
+      setMeta({ updatedAt: Math.max(Date.now(), (meta().syncedAt || 0) + 1) });
     }
     const at = meta().updatedAt || Date.now();
-    const { error } = await store.sb.from(TABLE).upsert({ user_id: userId(), data: { ...S, app: APP_ID, version: 1 }, updated_at: new Date(at).toISOString() }, { onConflict: "user_id" });
+    // date de la ligne toujours croissante sur le serveur, quelle que soit l'horloge de cet appareil
+    const rev = Math.max(Date.now(), rAt + 1);
+    const { error } = await store.sb.from(TABLE).upsert({ user_id: userId(), data: { ...S, app: APP_ID, version: 1 }, updated_at: new Date(rev).toISOString() }, { onConflict: "user_id" });
     if (error) throw error;
-    setMeta({ syncedAt: at });
+    setMeta({ syncedAt: at, rev });
   }
   async function sync(quiet = true) {
     if (!remote() || busy || navigator.onLine === false) { if (remote() && navigator.onLine === false) { status = "offline"; paintStatus(); } return; }
@@ -210,16 +222,16 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
       const { data, error } = await store.sb.from(TABLE).select("data,updated_at").eq("user_id", userId()).maybeSingle();
       if (error) throw error;
       const m = meta(), rAt = data ? Date.parse(data.updated_at) || 0 : 0, dirty = m.updatedAt > (m.syncedAt || 0);
-      if (data && data.data && dirty && rAt > m.updatedAt) {
+      if (data && data.data && dirty && changedSince(m, rAt)) {
         // les deux côtés ont changé : fusion puis envoi (avant : la version du compte écrasait celle de l'appareil)
         const next = mergeState(S, normalize(data.data), "remote");
         if (JSON.stringify(next) !== JSON.stringify(S)) { S = next; wrj(STORE_KEY, S); openWeeks = null; if (root) render(); if (onPulled) onPulled(); }
-        setMeta({ updatedAt: Date.now(), syncedAt: rAt });
+        setMeta({ updatedAt: Math.max(Date.now(), (m.syncedAt || 0) + 1), rev: rAt });
         await push();
       } else if (data && data.data && !dirty) {
         const next = normalize(data.data);
         if (JSON.stringify(next) !== JSON.stringify(S)) { S = next; wrj(STORE_KEY, S); openWeeks = null; if (root) render(); if (onPulled) onPulled(); if (!quiet) toast(t("pulled"), "ok"); }
-        setMeta({ updatedAt: rAt, syncedAt: rAt });
+        setMeta({ updatedAt: m.syncedAt || rAt, syncedAt: m.syncedAt || rAt, rev: rAt });
       } else if (!data || dirty) {
         if (!m.updatedAt) setMeta({ updatedAt: Date.now() });
         await push();
