@@ -575,6 +575,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     const m = /^#\/books\/([^/]+)\/\d+/.exec(location.hash || ""), cur = m ? decodeURIComponent(m[1]) : null;
     for (const id of Object.keys(r.open)) {
       const n = P.last[id]; if (!Number.isInteger(n)) continue;
+      const bk = (lib || []).find(x => x.id === id); if (bk && carHidden(bk)) continue;     // archivé : pas en tête dans la voiture
       const sp = r.spot[id + "|" + n] || {};
       // i : phrase où l'écoute s'est arrêtée sur le téléphone (la voiture ajoute le titre en tête : phrase i + 1)
       out.push({ book: id, n, at: id === cur ? Date.now() : r.open[id], f: Math.max(0, Math.min(0.99, +sp.f || 0)), i: P.pos[id + "|" + n] || 0 });
@@ -631,9 +632,11 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     carSyncing = true;
     try {
       const all = await loadLib(), skip = new Set(carSkip());
-      const todo = all.filter(b => !skip.has(b.id) && b.chapters && b.chapters.length && carVersion(b) !== carV(b)
+      // livres et cours archivés : retirés de la voiture (ils y reviennent quand on les désarchive)
+      for (const b of all) if (carHidden(b)) { try { if (carVersion(b)) c.removeBook(b.id); } catch { /* */ } }
+      const todo = all.filter(b => !skip.has(b.id) && !carHidden(b) && b.chapters && b.chapters.length && carVersion(b) !== carV(b)
         && !(store.offline && !downloaded(b)));
-      if (!todo.length) return;
+      if (!todo.length) { carSettings(); return; }
       // Les livres pas encore préparés apparaissent tout de suite dans la voiture, marqués « en préparation ».
       for (const b of todo) if (!carVersion(b)) {
         try { c.saveBook(JSON.stringify({ id: b.id, title: pick(b, "title", upl(b) ? uiLang() : cLang()), author: b.author || "", version: "", cover: "", pending: true, chapters: [], ...carSum(b) })); } catch { /* */ }
@@ -674,10 +677,12 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
   }
   const CAR_META = "mycertif-car-meta:";              // liste des chapitres envoyés, pour mettre à jour un seul chapitre ensuite
   /** Livre fourni avec l'appli (résumés de l'onglet Résumé) : onglet « Révision » de la voiture, rangé par certification. */
+  const sumIdx = b => { let i = SUM_CERTS.findIndex(c => c.ids.includes(b.id)); if (i < 0) i = SUM_CERTS.findIndex(c => b.id.startsWith(c.k + "-") || b.id.includes(c.k)); return i; };
+  /** Livre archivé (Books) ou cours archivé (onglet Résumé) : pas dans la voiture. */
+  const carHidden = b => !!rd().arch[b.id] || (!upl(b) && !/^u-/.test(b.id) && (i => i >= 0 && sumArch().includes(SUM_CERTS[i].k))(sumIdx(b)));
   const carSum = b => {
     if (upl(b) || /^u-/.test(b.id)) return {};
-    let i = SUM_CERTS.findIndex(c => c.ids.includes(b.id));
-    if (i < 0) i = SUM_CERTS.findIndex(c => b.id.startsWith(c.k + "-") || b.id.includes(c.k));
+    const i = sumIdx(b);
     return { kind: "sum", group: i >= 0 ? SUM_CERTS[i][uiLang()] : t("sumOther"), gpos: i >= 0 ? i : 9 };
   };
   const carBookJson = (b, chs) => JSON.stringify({ id: b.id, title: pick(b, "title", upl(b) ? voiceOf(b) : cLang()), author: b.author || "", version: carV(b), ...carSum(b),

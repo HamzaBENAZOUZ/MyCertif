@@ -3,7 +3,7 @@
   "versionName": "4.3",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Écoute des livres et résumés : « Reprendre l'écoute » va directement au chapitre où l'écoute s'était arrêtée, même si tu es sur un autre chapitre (bouton « Reprendre · chapitre N », aussi depuis le casque ou la notification). Tableaux lus à voix haute : l'en-tête de la colonne est dit avant chaque case (« Host : … », « Instance : … »), sur le téléphone et dans la voiture.",
-    "en": "Listening to books and summaries: \"Resume listening\" goes straight to the chapter where listening stopped, even from another chapter (\"Resume · chapter N\" button, also from headphones or the notification). Tables read aloud: the column header is said before each cell (\"Host: …\", \"Instance: …\"), on the phone and in the car."
+    "fr": "Écoute des livres et résumés : « Reprendre l'écoute » va directement au chapitre où l'écoute s'était arrêtée, même si tu es sur un autre chapitre (bouton « Reprendre · chapitre N », aussi depuis le casque ou la notification). Tableaux lus à voix haute : l'en-tête de la colonne est dit avant chaque case (« Host : … », « Instance : … »), sur le téléphone et dans la voiture. Android Auto : les formations et livres archivés n'apparaissent plus dans la voiture (ils reviennent si tu les désarchives).",
+    "en": "Listening to books and summaries: \"Resume listening\" goes straight to the chapter where listening stopped, even from another chapter (\"Resume · chapter N\" button, also from headphones or the notification). Tables read aloud: the column header is said before each cell (\"Host: …\", \"Instance: …\"), on the phone and in the car. Android Auto: archived courses and books no longer show in the car (they come back when unarchived)."
   }
 }
