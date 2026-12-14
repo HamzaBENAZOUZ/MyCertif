@@ -204,7 +204,11 @@ function cleanP(p) {
 }
 function mergeP(a, b) {
   const A = cleanP(a), B = cleanP(b), out = { ...B };
-  for (const y in A) if (!out[y] || A[y].at > out[y].at) out[y] = A[y];
+  for (const y in A) {
+    // une vidéo vue jusqu'au bout sur un appareil reste « vue » partout, même si les horloges diffèrent
+    const f = (A[y].f || (out[y] && out[y].f)) ? 1 : 0;
+    out[y] = { ...(!out[y] || A[y].at > out[y].at ? A[y] : out[y]), f };
+  }
   return cleanP(out);
 }
 function load() {

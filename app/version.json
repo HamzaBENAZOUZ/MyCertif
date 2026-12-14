@@ -1,9 +1,9 @@
 {
-  "versionCode": 122,
-  "versionName": "4.1",
+  "versionCode": 123,
+  "versionName": "4.2",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "AWS SAA-C03 : les 6 examens blancs de Neal Davis (Digital Cloud Training, 390 questions) sont traduits en français et ajoutés sur la ligne « Neal Davis » de l'Entraînement, avec images, source et domaine de chaque question. Les faits dépassés sont signalés et 2 erreurs du corrigé sont corrigées.",
-    "en": "AWS SAA-C03: Neal Davis's 6 practice tests (Digital Cloud Training, 390 questions) are translated into French and added on the \"Neal Davis\" row of Practice, with images, source and domain for each question. Outdated facts are flagged and 2 answer-key errors are fixed."
+    "fr": "Vidéos vues sur la télé : elles sont maintenant bien comptées sur le téléphone. Une télé ou une box dont l'horloge n'est pas à l'heure faisait écraser son historique par le téléphone ; la synchronisation compare désormais la version exacte du compte au lieu des heures des appareils, et une vidéo vue jusqu'au bout reste « vue » partout.",
+    "en": "Videos watched on the TV now count on the phone. A TV or box with a wrong clock had its history overwritten by the phone; sync now compares the account's exact version instead of device clocks, and a video watched to the end stays \"watched\" everywhere."
   }
 }
