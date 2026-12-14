@@ -1,9 +1,9 @@
 {
-  "versionCode": 121,
-  "versionName": "4.0",
+  "versionCode": 122,
+  "versionName": "4.1",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Entraînement réorganisé : les examens blancs complets sont en haut, une ligne par source (Stéphane Maarek, Jon Bonso, Neal Davis) ; mode express, erreurs à revoir, questions marquées et historique passent en bas ; la section « Examen blanc » aléatoire est retirée. Archiver et désarchiver (certifications, parcours du Suivi, cours du Résumé) se fait maintenant uniquement dans Paramètres > Archives.",
-    "en": "Practice reorganised: full practice exams at the top, one row per source (Stéphane Maarek, Jon Bonso, Neal Davis); express mode, mistakes, marked questions and history moved to the bottom; the random \"Practice exam\" section is removed. Archiving and unarchiving (certifications, Tracker paths, Summary courses) is now only in Settings > Archives."
+    "fr": "AWS SAA-C03 : les 6 examens blancs de Neal Davis (Digital Cloud Training, 390 questions) sont traduits en français et ajoutés sur la ligne « Neal Davis » de l'Entraînement, avec images, source et domaine de chaque question. Les faits dépassés sont signalés et 2 erreurs du corrigé sont corrigées.",
+    "en": "AWS SAA-C03: Neal Davis's 6 practice tests (Digital Cloud Training, 390 questions) are translated into French and added on the \"Neal Davis\" row of Practice, with images, source and domain for each question. Outdated facts are flagged and 2 answer-key errors are fixed."
   }
 }
