@@ -324,6 +324,14 @@ function posApply() {
 }
 function rerenderArch() { if (state.view === "suivi") renderSuiviView(); else if (state.view === "exams") renderExamsView(); else rerender(); }
 /** Étiquette courte : MOD_07 (module Packt), PLUS_T3 (questions originales SPLK-1001, thème 3), T03 (SPLK-1002, thème 3). */
+/** Examens blancs complets regroupés par source (une ligne par auteur pour AWS SAA-C03). */
+const TEST_SRC = [[251, 259, "Stéphane Maarek"], [261, 269, "Jon Bonso (Tutorials Dojo)"], [271, 279, "Neal Davis (Digital Cloud Training)"]];
+function testGroups(tests) {
+  const out = TEST_SRC.map(([a, b, name]) => ({ name, list: tests.filter(c => c.id >= a && c.id <= b) })).filter(g => g.list.length);
+  const rest = tests.filter(c => !TEST_SRC.some(([a, b]) => c.id >= a && c.id <= b));
+  if (rest.length) out.unshift({ name: out.length ? (getLang() === "fr" ? "Autres examens" : "Other exams") : "", list: rest });
+  return out;
+}
 function chLabel(id) {
   if (id > 510 && id < 600) return `STH_M${pad(id - 510)}`;
   if (id > 500 && id < 510) return `STH_EB${id - 500}`;
@@ -334,6 +342,7 @@ function chLabel(id) {
   if (id === 200) return "AWS_TEST";
   if (id > 250 && id < 260) return `MAAREK_EB${id - 250}`;   // examens blancs Maarek & Singh (Udemy), en français
   if (id > 260 && id < 270) return `BONSO_PT${id - 260}`;    // Practice Tests Jon Bonso (Tutorials Dojo), traduits
+  if (id > 270 && id < 280) return `NEAL_PT${id - 270}`;    // Practice Tests Neal Davis (Digital Cloud Training), traduits
   if (id > 240 && id < 300) return `NEAL_${pad(id - 240)}`;
   if (id > 220 && id < 300) return `CLINTON_CH${pad(id - 220)}`;
   if (id > 200) return `AWS_CH${pad(id - 200)}`;
@@ -434,7 +443,7 @@ function dbxPlan() {
 }
 const CURSUS_KEY = "mycertif-cursus", CURSUS_ARCH = "mycertif-cursus-arch";
 const CURSUS = { aws: "AWS · SAA → SCS", dbx: "Databricks · DEA", splunk: "Splunk · 1001 → 1003" };
-// parcours archivés (sur cet appareil) : masqués du Suivi, rien n'est supprimé ; désarchivage en bas de l'onglet
+// parcours archivés (sur cet appareil) : masqués du Suivi, rien n'est supprimé ; archivage et désarchivage dans Paramètres > Archives
 const cursusArch = () => { try { const a = JSON.parse(localStorage.getItem(CURSUS_ARCH) || "[]"); return Array.isArray(a) ? a.filter(k => k in CURSUS) : []; } catch { return []; } };
 const setCursusArch = (k, on) => { const a = new Set(cursusArch()); if (on) a.add(k); else a.delete(k); try { localStorage.setItem(CURSUS_ARCH, JSON.stringify([...a])); } catch { /* */ } archPush(); };
 const curCursus = () => {
@@ -449,22 +458,11 @@ function renderSuiviView() {
   const vis = Object.keys(CURSUS).filter(k => !arch.includes(k));
   app.innerHTML = `${vis.length ? `<div class="cursus-bar"><div class="seg cursus-switch" role="tablist" aria-label="${fr ? "Cursus" : "Path"}">
       ${vis.map(k => `<button class="seg-btn" data-cursus="${k}" aria-pressed="${cur === k}">${CURSUS[k]}</button>`).join("")}
-    </div><button class="btn btn-ghost btn-xs" id="cursus-arch" title="${fr ? "Masquer ce parcours du Suivi (rien n'est supprimé)" : "Hide this path from the Tracker (nothing is deleted)"}">🗄️ ${fr ? "Archiver" : "Archive"} ${esc(CURSUS[cur].split(" · ")[0])}</button></div>`
-      : `<section class="panel"><p class="muted">${fr ? "Tous les parcours sont archivés." : "Every path is archived."}</p></section>`}
+    </div></div>`
+      : `<section class="panel"><p class="muted">${fr ? "Tous les parcours sont archivés. Pour en retrouver un : Paramètres > Archives." : "Every path is archived. To get one back: Settings > Archives."}</p></section>`}
     <div id="cursus-body"></div>
-    ${arch.length ? `<section class="panel cursus-archived"><h3 class="mono">🗄️ ${fr ? "Parcours archivés" : "Archived paths"}</h3>
-      <ul class="arch-list">${arch.map(k => `<li><span class="mono">${CURSUS[k]}</span>
-        <button class="btn btn-ghost btn-sm" data-cursus-restore="${k}">↩️ ${fr ? "Désarchiver" : "Unarchive"}</button></li>`).join("")}</ul></section>` : ""}`;
+`;
   app.querySelectorAll("[data-cursus]").forEach(b => (b.onclick = () => { try { localStorage.setItem(CURSUS_KEY, b.dataset.cursus); } catch {} renderSuiviView(); }));
-  const ab = app.querySelector("#cursus-arch");
-  if (ab) ab.onclick = () => {
-    if (!confirm(fr ? `Archiver le parcours « ${CURSUS[cur]} » ? Il disparaît du Suivi ; ta progression est gardée et tu peux le désarchiver en bas de l'onglet.` : `Archive the “${CURSUS[cur]}” path? It disappears from the Tracker; your progress is kept and you can unarchive it at the bottom of the tab.`)) return;
-    setCursusArch(cur, true); toast(fr ? `« ${CURSUS[cur]} » archivé.` : `“${CURSUS[cur]}” archived.`, "ok"); renderSuiviView();
-  };
-  app.querySelectorAll("[data-cursus-restore]").forEach(b => (b.onclick = () => {
-    const k = b.dataset.cursusRestore; setCursusArch(k, false); try { localStorage.setItem(CURSUS_KEY, k); } catch {}
-    toast(fr ? `« ${CURSUS[k]} » est de retour dans le Suivi.` : `“${CURSUS[k]}” is back in the Tracker.`, "ok"); renderSuiviView();
-  }));
   const body = app.querySelector("#cursus-body");
   suivi().detach(); if (state.aws) state.aws.detach(); if (state.dbx) state.dbx.detach();
   if (cur === "aws") awsPlan().render(body);
@@ -595,6 +593,11 @@ function renderSettingsView() {
       reconnect: () => { state.reconnect = true; renderLogin("login"); },
       run: async btn => { await downloadAll(btn); renderSettingsView(); } } : null,
     setLang: l => { setLang(l); langPush(); applyStaticTexts(); renderSettingsView(); renderUpdate(); paintNav(); },
+    arch: {
+      certs: () => SECTIONS.filter(hasSec).map(k => ({ k, name: t("sec." + k), on: isArchived(k) })),
+      setCert: (k, on) => { if (on && visibleSecs().filter(x => x !== k).length < 1) return false; setArchived(k, on); return true; },
+      cursus: () => Object.keys(CURSUS).map(k => ({ k, name: CURSUS[k], on: cursusArch().includes(k) })),
+      setCursus: (k, on) => { setCursusArch(k, on); return true; } },
     theme: currentTheme, setTheme, checkUpdate: async () => { try { localStorage.removeItem(UPD_KEY); } catch {} await checkUpdate(); return !!(updInfo && updInfo.versionCode > APP_VC); } });
 }
 function renderExamsView() {
@@ -946,37 +949,6 @@ async function offlinePanel() {
   </section>`;
 }
 
-/** Archiver la certification affichée (elle disparaît du sélecteur) et restaurer les archivées. */
-function archivePanel(sec) {
-  const arch = archivedSecs().filter(hasSec);
-  const canArchive = visibleSecs().length > 1;
-  const list = arch.length ? `<ul class="arch-list">${arch.map(k => `
-      <li><span class="mono">${certLogo(k, 28)}${esc(t("sec." + k))}</span>
-        <button class="btn btn-ghost btn-sm" data-restore="${k}">↩️ ${esc(t("arch.restore"))}</button></li>`).join("")}</ul>` : "";
-  return `<section class="panel archive-panel">
-    <div><h3 class="mono">🗄️ ${esc(t("arch.title"))}</h3>
-      <p class="muted">${esc(canArchive ? t("arch.desc", { c: t("sec." + sec) }) : t("arch.last"))}</p>
-      ${arch.length ? `<p class="muted small">${esc(t("arch.listTitle"))}</p>${list}` : ""}</div>
-    <div class="row"><button class="btn btn-ghost btn-sm" id="btn-archive" ${canArchive ? "" : "disabled"}>🗄️ ${esc(t("arch.btn", { c: t("sec." + sec) }))}</button></div>
-  </section>`;
-}
-function bindArchive() {
-  const b = document.getElementById("btn-archive");
-  if (b) b.onclick = () => {
-    const sec = state.section;
-    if (!confirm(t("arch.confirm", { c: t("sec." + sec) }))) return;
-    setArchived(sec, true);
-    toast(t("arch.done", { c: t("sec." + sec) }), "info");
-    renderHome();
-  };
-  app.querySelectorAll("[data-restore]").forEach(r => r.onclick = () => {
-    const k = r.dataset.restore;
-    setArchived(k, false);
-    toast(t("arch.restored", { c: t("sec." + k) }), "ok");
-    setSection(k);
-  });
-}
-
 async function refreshProgress() {
   const [attempts, answers] = await Promise.all([state.store.attempts(), state.store.answers()]);
   state.attempts = attempts;
@@ -1229,7 +1201,7 @@ function renderHome() {
     <section class="domain">
       <div class="domain-head"><h2><span class="mono accent">EXAM</span> ${esc(t("home.tests"))}</h2></div>
       <p class="muted small">${esc(t(sec === "scs" ? "home.testsDescScs" : sec === "dbx" ? "home.testsDescDbx" : sec === "ceh" ? "home.testsDescCeh" : sec === "aws" ? "home.testsDescAws" : "home.testsDesc"))}</p>
-      <div class="chapter-grid">${tests.map(card).join("")}</div>
+      ${testGroups(tests).map(g => `${g.name ? `<h3 class="mono tests-src">${esc(g.name)}</h3>` : ""}<div class="chapter-grid">${g.list.map(card).join("")}</div>`).join("")}
     </section>` : "";
   const secs = visibleSecs();
   const tabs = secs.length > 1 ? `
@@ -1238,8 +1210,6 @@ function renderHome() {
         <small class="mono">${state.questions.filter(q => secOf(q.chapter_id) === k).length}</small></button>`).join("")}
     </div>` : "";
 
-  const sizes = sec === "ceh" ? [20, 40, 60, 100, 125] : sec === "scs" ? [20, 40, 65, 80, 100] : sec === "dbx" ? [15, 30, 45, 60, 100] : [20, 40, 60, 65, 100];
-  const defSize = sec === "ceh" ? 125 : sec === "dbx" ? 45 : sec === "guide" ? 60 : 65;   // SPLK-1001 : 60 ; SPLK-1002 et AWS SAA-C03 : 65 ; CEH : 125 ; Databricks DEA : 45
   const SEC_PER_Q = secPerQ(sec);
   const heroT = "MES CERTIFICATIONS";
   const kicker = `&gt; mes-certifications:~$ start --exam ${esc(t("sec." + sec)).replace(/ /g, "-")} --lang ${getLang()}`;
@@ -1259,20 +1229,11 @@ function renderHome() {
   </section>
 
   ${examPanel(sec)}
+  ${testsBlock}
   <div id="offline-slot"></div>
-  ${archivePanel(sec)}
   <div id="saved-slot">${savedPanel()}</div>
+  ${domainBlocks}
   <section class="panel actions-panel">
-    <div class="action">
-      <h3 class="mono">${esc(t("home.exam"))}</h3>
-      <p class="muted">${esc(t("home.examDesc"))}</p>
-      <div class="row">
-        <select id="exam-size" aria-label="${esc(t("home.nQuestions", { n: "" }))}">
-          ${sizes.map(n => `<option value="${n}" ${n === defSize ? "selected" : ""}>${esc(t("home.nQuestions", { n }))}</option>`).join("")}
-        </select>
-        <button class="btn btn-primary" id="btn-exam">${esc(t("home.start"))}</button>
-      </div>
-    </div>
     ${canSpeak ? `<div class="action">
       <h3 class="mono">${esc(t("xp.title"))}</h3>
       <p class="muted">${esc(t("xp.desc"))}</p>
@@ -1298,10 +1259,7 @@ function renderHome() {
       <p class="muted">${esc(t("home.historyDesc"))}</p>
       <button class="btn btn-ghost" id="btn-history">${esc(t("home.seeHistory"))}</button>
     </div>
-  </section>
-
-  ${domainBlocks}
-  ${testsBlock}`;
+  </section>`;
 
   app.querySelectorAll("[data-section]").forEach(b => b.onclick = () => setSection(b.dataset.section));
   app.querySelectorAll("[data-exam-chapter]").forEach(b => b.onclick = () => {
@@ -1325,13 +1283,8 @@ function renderHome() {
     const qs = shuffle(state.questions.filter(q => ids.includes(q.chapter_id))).slice(0, 30);
     startQuiz({ mode: "domain", chapter_id: null, lab: { k: "domain", d }, questions: qs, feedback: true });
   });
-  bindArchive();
   bindSaved();
   refreshSavedSlot();
-  document.getElementById("btn-exam").onclick = () => {
-    const n = +document.getElementById("exam-size").value;
-    startQuiz({ mode: "exam", chapter_id: null, lab: { k: "exam", n }, questions: shuffle(SQ).slice(0, n), feedback: false, timed: n * SEC_PER_Q });
-  };
   const bx = document.getElementById("btn-xp");
   if (bx) bx.onclick = () => {
     const qs = shuffle(SQ).slice(0, +document.getElementById("xp-size").value);

@@ -55,7 +55,7 @@ const TX = {
     font: "Taille du texte", fontDesc: "Agrandit ou réduit tout le texte de l'application (sur ce téléphone, cette tablette ou cette télé).",
     fonts: ["Petite", "Normale", "Grande", "Très grande", "Énorme"], fontPrev: "Aperçu : voici la taille des questions et des livres.",
     bfont: "Taille du texte des livres", bfontDesc: "Agrandit seulement le texte des livres, pas l'appli. Aussi réglable dans le livre (A− / A+, ⚙ ou Aa) ou en pinçant l'écran.",
-    sumArch: "Résumés archivés", sumArchDesc: "Les cours archivés depuis l'onglet Résumé sont masqués de cet onglet (rien n'est supprimé, la progression est gardée).", sumRestore: "Désarchiver", sumNone: "Aucun cours archivé.", sumRestored: "« {c} » est de retour dans l'onglet Résumé.",
+    sumArch: "Résumés archivés", sumArchDesc: "Les cours archivés depuis l'onglet Résumé sont masqués de cet onglet (rien n'est supprimé, la progression est gardée).", sumRestore: "Désarchiver", archT: "Archives", archDesc: "Archiver masque une certification de l'Entraînement, un parcours du Suivi ou un cours du Résumé. Rien n'est supprimé : la progression est gardée et tu peux désarchiver à tout moment.", archCerts: "Certifications (Entraînement)", archCursus: "Parcours (Suivi)", archSum: "Cours (Résumé)", archBtn: "Archiver", archLast: "Garde au moins une certification visible.", archOk: "« {c} » archivé.", archBack: "« {c} » est désarchivé.", sumNone: "Aucun cours archivé.", sumRestored: "« {c} » est de retour dans l'onglet Résumé.",
     app: "// APPLICATION", ver: "Version", check: "Vérifier les mises à jour", upToDate: "L'application est à jour.", site: "site web",
   },
   en: {
@@ -79,7 +79,7 @@ const TX = {
     font: "Text size", fontDesc: "Makes all the text in the app bigger or smaller (on this phone, tablet or TV).",
     fonts: ["Small", "Normal", "Large", "Extra large", "Huge"], fontPrev: "Preview: this is the size of questions and books.",
     bfont: "Book text size", bfontDesc: "Makes only the books' text bigger, not the app. Also adjustable inside a book (A− / A+, ⚙ or Aa) or by pinching the screen.",
-    sumArch: "Archived summaries", sumArchDesc: "Courses archived from the Summaries tab are hidden there (nothing is deleted, progress is kept).", sumRestore: "Unarchive", sumNone: "No archived course.", sumRestored: "“{c}” is back in the Summaries tab.",
+    sumArch: "Archived summaries", sumArchDesc: "Courses archived from the Summaries tab are hidden there (nothing is deleted, progress is kept).", sumRestore: "Unarchive", archT: "Archives", archDesc: "Archiving hides a certification from Practice, a path from the Tracker or a course from Summaries. Nothing is deleted: progress is kept and you can unarchive at any time.", archCerts: "Certifications (Practice)", archCursus: "Paths (Tracker)", archSum: "Courses (Summaries)", archBtn: "Archive", archLast: "Keep at least one certification visible.", archOk: "“{c}” archived.", archBack: "“{c}” unarchived.", sumNone: "No archived course.", sumRestored: "“{c}” is back in the Summaries tab.",
     app: "// APPLICATION", ver: "Version", check: "Check for updates", upToDate: "The app is up to date.", site: "website",
   },
 };
@@ -205,12 +205,12 @@ export function renderSettings(ctx) {
         ${ghSettingsHtml()}
       </section>
 
-      <section class="panel set-sec">
-        <h3 class="mono">🗄️ ${esc(T("sumArch"))}</h3>
-        <p class="muted">${esc(T("sumArchDesc"))}</p>
-        ${B.sumArchived ? (B.sumArchived().length ? `<ul class="arch-list">${B.sumArchived().map(x => `<li><span class="mono">${esc(x.name)}</span>
-          <button class="btn btn-ghost btn-sm" data-sum-restore="${esc(x.k)}">↩️ ${esc(T("sumRestore"))}</button></li>`).join("")}</ul>`
-          : `<p class="muted small mono">${esc(T("sumNone"))}</p>`) : ""}
+      <section class="panel set-sec" id="set-arch">
+        <h3 class="mono">🗄️ ${esc(T("archT"))}</h3>
+        <p class="muted">${esc(T("archDesc"))}</p>
+        ${[["certs", T("archCerts"), ctx.arch && ctx.arch.certs()], ["cursus", T("archCursus"), ctx.arch && ctx.arch.cursus()], ["sum", T("archSum"), B.sumAll && B.sumAll()]]
+          .filter(g => g[2] && g[2].length).map(([g, title, list]) => `<h4 class="mono arch-h">${esc(title)}</h4><ul class="arch-list">${list.map(x => `<li><span class="mono">${x.on ? "🗄️ " : ""}${esc(x.name)}</span>
+          <button class="btn ${x.on ? "btn-primary" : "btn-ghost"} btn-sm" data-arch-g="${g}" data-arch-k="${esc(x.k)}" data-arch-on="${x.on ? 0 : 1}">${x.on ? "↩️ " + esc(T("sumRestore")) : "🗄️ " + esc(T("archBtn"))}</button></li>`).join("")}</ul>`).join("")}
       </section>
 
       <section class="panel set-sec">
@@ -253,9 +253,12 @@ export function renderSettings(ctx) {
     }
     app.querySelectorAll("[data-vdl]").forEach(b => b.onclick = () => { AV.download(b.dataset.vdl); });
     app.querySelectorAll("[data-vcancel]").forEach(b => b.onclick = () => AV.cancel());
-    app.querySelectorAll("[data-sum-restore]").forEach(b => b.onclick = () => {
-      const x = B.sumArchived().find(y => y.k === b.dataset.sumRestore); B.sumRestore(b.dataset.sumRestore);
-      if (ctx.toast && x) ctx.toast(T("sumRestored", { c: x.name }), "ok"); paint();
+    app.querySelectorAll("[data-arch-g]").forEach(b => b.onclick = () => {
+      const g = b.dataset.archG, k = b.dataset.archK, on = b.dataset.archOn === "1";
+      const name = b.closest("li").querySelector("span").textContent.replace("🗄️ ", "");
+      const ok = g === "certs" ? ctx.arch.setCert(k, on) : g === "cursus" ? ctx.arch.setCursus(k, on) : (B.sumSet(k, on), true);
+      if (!ok) { if (ctx.toast) ctx.toast(T("archLast"), "err"); return; }
+      if (ctx.toast) ctx.toast(on ? T("archOk", { c: name }) : T("archBack", { c: name }), "ok"); paint();
     });
     app.querySelectorAll("[data-vrm]").forEach(b => b.onclick = () => {
       if (confirm(T("rmConfirm", { l: T(b.dataset.vrm).toLowerCase() }))) AV.remove(b.dataset.vrm);
