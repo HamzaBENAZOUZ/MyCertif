@@ -267,7 +267,15 @@ function archLocal() {
   return { certs: srt(archivedSecs()), cursus: srt(cursusArch()), sum: srt(b.sum), books: srt(b.books) };
 }
 let archApplying = false;
+// Android Auto : après un archivage ou un désarchivage, la voiture retire ou remet les cours et les livres
+let carArchT = null;
+function carArchSoon() {
+  if (!window.AndroidCar) return;
+  clearTimeout(carArchT);
+  carArchT = setTimeout(() => { try { carCourses(); books().carSyncAll(); } catch (e) { console.warn("voiture archives", e); } }, 1500);
+}
 function archPush() {
+  carArchSoon();
   if (archApplying) return;
   suivi().setExt("arch", { ...archLocal(), at: Date.now() });
   try { localStorage.setItem(ARCH_SYNCED, "1"); } catch { /* */ }
@@ -287,6 +295,7 @@ function archApply() {
   } catch { /* */ }
   books().archSet({ books: want.books, sum: want.sum });
   archApplying = false;
+  carArchSoon();
   if (first) archPush();
   // écran affiché mis à jour s'il montre des archives (jamais pendant un quiz ou dans le lecteur)
   const h = location.hash.replace(/^#\/?/, "");
