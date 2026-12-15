@@ -140,7 +140,7 @@ const wrj = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStor
 export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
   let S = normalize(rdj(STORE_KEY));
   let tab = (() => { try { return localStorage.getItem(TAB_KEY) || "plan"; } catch { return "plan"; } })();
-  let openWeeks = null, root = null, status = "", busy = false, pushTimer = null;
+  let openWeeks = null, root = null, status = "", busy = false, pushTimer = null, pulledOnce = false, retryTimer = null;
   const filters = { q: "", phase: "", type: "", hide: false };
   const meta = () => rdj(META_KEY) || { updatedAt: 0, syncedAt: 0 };
   const setMeta = m => wrj(META_KEY, { ...meta(), ...m });
@@ -195,11 +195,15 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
      On compare la date exacte de la ligne (« rev »), pas l'ordre des horloges : une télé ou une box dont l'horloge
      est en retard (ou un appareil en avance) faisait croire qu'il n'y avait rien de nouveau, et l'envoi suivant
      du téléphone écrasait les vidéos vues sur la télé. */
+  /* Une requête qui ne répond jamais (réseau qui se réveille, appli Edge sortie de veille) laissait « busy » bloqué :
+     plus aucune synchro jusqu'au rechargement, et l'appareil affichait une copie sans les vidéos ni les archives.
+     Chaque appel au compte est donc borné à 20 s. */
+  const capped = (p, ms = 20000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
   const changedSince = (m, rAt) => (m.rev ? rAt !== m.rev : rAt > (m.syncedAt || 0));
   async function push() {
     // le compte a changé depuis la dernière synchro de cet appareil (autre téléphone, tablette…) : on fusionne d'abord
     const m0 = meta();
-    const cur = await store.sb.from(TABLE).select("data,updated_at").eq("user_id", userId()).maybeSingle();
+    const cur = await capped(store.sb.from(TABLE).select("data,updated_at").eq("user_id", userId()).maybeSingle());
     if (cur.error) throw cur.error;
     const r = cur.data;
     const rAt = r ? Date.parse(r.updated_at) || 0 : 0;
@@ -211,7 +215,7 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
     const at = meta().updatedAt || Date.now();
     // date de la ligne toujours croissante sur le serveur, quelle que soit l'horloge de cet appareil
     const rev = Math.max(Date.now(), rAt + 1);
-    const { error } = await store.sb.from(TABLE).upsert({ user_id: userId(), data: { ...S, app: APP_ID, version: 1 }, updated_at: new Date(rev).toISOString() }, { onConflict: "user_id" });
+    const { error } = await capped(store.sb.from(TABLE).upsert({ user_id: userId(), data: { ...S, app: APP_ID, version: 1 }, updated_at: new Date(rev).toISOString() }, { onConflict: "user_id" }));
     if (error) throw error;
     setMeta({ syncedAt: at, rev });
   }
@@ -219,7 +223,7 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
     if (!remote() || busy || navigator.onLine === false) { if (remote() && navigator.onLine === false) { status = "offline"; paintStatus(); } return; }
     busy = true; status = "syncing"; paintStatus();
     try {
-      const { data, error } = await store.sb.from(TABLE).select("data,updated_at").eq("user_id", userId()).maybeSingle();
+      const { data, error } = await capped(store.sb.from(TABLE).select("data,updated_at").eq("user_id", userId()).maybeSingle());
       if (error) throw error;
       const m = meta(), rAt = data ? Date.parse(data.updated_at) || 0 : 0, dirty = m.updatedAt > (m.syncedAt || 0);
       if (data && data.data && dirty && changedSince(m, rAt)) {
@@ -236,9 +240,11 @@ export function createSuivi({ store, getLang, toast, esc, userId, onPulled }) {
         if (!m.updatedAt) setMeta({ updatedAt: Date.now() });
         await push();
       }
-      status = "synced";
+      status = "synced"; pulledOnce = true;
     } catch (e) { status = navigator.onLine === false ? "offline" : "err"; console.warn(e); }
     busy = false; paintStatus();
+    // tant que la première lecture du compte n'a pas réussi, on réessaie toutes les 15 s (avant : jusqu'au rechargement)
+    if (!pulledOnce && remote()) { clearTimeout(retryTimer); retryTimer = setTimeout(() => sync(true), 15000); }
   }
   function forget() { S = defaultState(); wrj(STORE_KEY, null); wrj(META_KEY, null); openWeeks = null; status = ""; }
   addEventListener("online", () => sync(true));
