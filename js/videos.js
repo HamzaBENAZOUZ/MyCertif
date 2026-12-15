@@ -738,6 +738,12 @@ async function mountPlayer(frame, v, src, onEnd) {
   vid.addEventListener("timeupdate", drawSub);
   // plein écran sur le cadre (vidéo + sous-titres + barre), pas sur la vidéo seule
   const fsToggle = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (frame.requestFullscreen) frame.requestFullscreen().catch(() => {}); };
+  // un clic dans l'image met en pause / relance (hors barre de commandes du navigateur, en bas)
+  vid.addEventListener("click", e => {
+    if (e.offsetY > vid.clientHeight - 60) return;
+    e.preventDefault();
+    if (vid.paused || vid.ended) vid.play().catch(() => {}); else vid.pause();
+  });
   vid.addEventListener("dblclick", e => { e.preventDefault(); fsToggle(); });
   frame.querySelector('[data-w="fs"]').addEventListener("click", fsToggle);
   // plein écran lancé sur la vidéo seule (bouton du navigateur) : on le reporte sur le cadre pour garder les sous-titres
