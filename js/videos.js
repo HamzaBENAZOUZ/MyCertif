@@ -1578,8 +1578,8 @@ export function initVideos(c) {
   // le compte se synchronise après l'ouverture : on reprend alors le dépôt et le jeton qu'il contient
   let ghWas = ghOn();
   [3000, 8000, 20000].forEach(d => setTimeout(() => { ghAcctDone = 0; const on = ghOn(); if (on && !ghWas) { ghWas = true; try { GH().ghList(); if (canDevUp()) GH().ghRuns(); } catch { /* */ } } }, d));
-  // hors ligne : synchro automatique des voix et sous-titres FR + EN des vidéos pas encore synchronisées
-  setTimeout(() => { try { if (window.AndroidVideo && window.AndroidVideo.dlSyncAuto && navigator.onLine !== false) { setNativeLang(); window.AndroidVideo.dlSyncAuto(dlLangs().join(",")); } } catch { /* */ } }, 8000);
+  // hors ligne : la synchro des voix et sous-titres ne part plus toute seule à l'ouverture (batterie),
+  // seulement avec le bouton « Synchroniser les voix »
   setNativeLang();
   document.addEventListener("input", e => {
     const u = e.target; if (!u || u.name !== "u" || !u.form || !u.form.dataset.vdForm) return;
