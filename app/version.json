@@ -1,9 +1,9 @@
 {
-  "versionCode": 126,
-  "versionName": "4.5",
+  "versionCode": 127,
+  "versionName": "4.6",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Résumé : bouton « 📄 PDF » sur chaque chapitre (et « PDF du cours entier ») pour enregistrer un PDF imprimable soigné : couverture, sommaire, titres numérotés, tableaux et schémas légendés, encadrés d'examen, quiz avec corrigé, numéros de page. Aussi dans le lecteur.",
-    "en": "Summaries: a « 📄 PDF » button on every chapter (and « PDF of the whole course ») saves a polished printable PDF: cover, contents, numbered headings, captioned tables and diagrams, exam boxes, quiz with answer key, page numbers. Also in the reader."
+    "fr": "Suivi AWS : le cours de Maarek est remplacé par la nouvelle formation SAA-C03 (23 sections, 98 sessions, 13 h 50), détaillée session par session. Examens blancs dans l'ordre BONSO 1–6, MAAREK 1–6, NEAL DAVIS 1–6, avec un « passage possible » de l'examen après chaque bloc de 6 (dates aussi dans l'onglet Examens).",
+    "en": "AWS path: the Maarek course is replaced by the new SAA-C03 course (23 sections, 98 lectures, 13 h 50), listed lecture by lecture. Practice exams in the order BONSO 1–6, MAAREK 1–6, NEAL DAVIS 1–6, with a “possible exam date” after each block of 6 (also in the Exams tab)."
   }
 }

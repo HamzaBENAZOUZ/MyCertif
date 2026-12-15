@@ -9,19 +9,37 @@ import { videoSlot, videoAddBtn } from "./videos.js";
 // Sommaires Udemy relevés le 27/11/2026 : [n°, titre, sessions, minutes de vidéo]
 import { certLogo } from "./cert-logos.js";
 
-const SAA = [
-  [1, "Introduction - AWS Certified Solutions Architect Associate", 6, 15], [2, "Code & Slides Download", 1, 1], [3, "Getting started with AWS", 3, 13],
-  [4, "IAM & AWS CLI", 20, 57], [5, "EC2 Fundamentals", 16, 97], [6, "EC2 - Solutions Architect Associate Level", 9, 35], [7, "EC2 Instance Storage", 14, 59],
-  [8, "High Availability and Scalability: ELB & ASG", 17, 94], [9, "AWS Fundamentals: RDS + Aurora + ElastiCache", 14, 70], [10, "Route 53", 20, 85],
-  [11, "Classic Solutions Architecture Discussions", 7, 43], [12, "Amazon S3 Introduction", 14, 50], [13, "Advanced Amazon S3", 8, 30], [14, "Amazon S3 Security", 17, 60],
-  [15, "CloudFront & AWS Global Accelerator", 7, 33], [16, "AWS Storage Extras", 10, 37], [17, "Decoupling applications: SQS, SNS, Kinesis, Active MQ", 16, 81],
-  [18, "Containers on AWS: ECS, Fargate, ECR & EKS", 11, 54], [19, "Serverless Overviews from a Solution Architect Perspective", 18, 83],
-  [20, "Serverless Solution Architecture Discussions", 4, 16], [21, "Databases in AWS", 10, 25], [22, "Data & Analytics", 12, 48], [23, "Machine Learning", 12, 26],
-  [24, "AWS Monitoring & Audit: CloudWatch, CloudTrail & Config", 18, 79], [25, "Identity and Access Management (IAM) - Advanced", 10, 49],
-  [26, "AWS Security & Encryption: KMS, SSM Parameter Store, Shield, WAF", 21, 86], [27, "Networking - VPC", 38, 160], [28, "Disaster Recovery & Migrations", 11, 44],
-  [29, "More Solution Architectures", 5, 27], [30, "Other Services", 15, 48], [31, "WhitePapers and Architectures", 4, 15], [32, "Preparing for the Exam + Practice Exam", 8, 17],
-  [33, "Congratulations", 3, 9],
+// SAA-C03 : depuis le 15/12/2026, HB suit « AWS Certified Solutions Architect Associate 2026 » (Udemy, 23 sections, 98 sessions,
+// 13 h 50) à la place du cours Ultimate de Maarek. Sommaire envoyé par HB : [n°, section, [[titre, "m:ss"] ou [titre de quiz]]].
+// Les noms de section sont déduits des titres des sessions (HB a envoyé la liste des sessions sans les en-têtes).
+const SAA_LEC = [
+  [1, "Introduction", [["Introduction", "4:38"], ["Hands-On Lab - Creating your own AWS Account", "10:21"], ["SAA-C03 - AWS Certified Solutions Architect - Associate Course Slides Download", "0:16"]]],
+  [2, "Exam Overview", [["Exam Overview", "3:43"], ["Exam Domains", "3:44"]]],
+  [3, "AWS Fundamentals", [["Amazon Web Services (AWS) Overview", "5:04"], ["AWS Global Infrastructure", "5:05"], ["The Advantages of Cloud Computing", "4:52"], ["AWS Shared Responsibility Model", "13:39"], ["AWS Support Plans", "13:42"], ["AWS Well-Architected Framework", "9:18"], ["AWS Well-Architected Framework Pillars", "12:31"]]],
+  [4, "AWS Services Overview", [["AWS Services Section Introduction", "5:18"], ["AWS Compute Services Overview", "10:44"], ["AWS Container Services Overview", "6:04"], ["AWS Storage Services Overview", "17:32"], ["AWS Database Services Overview", "11:51"], ["AWS Deployment Services Overview", "14:25"], ["AWS Monitoring Services Overview", "6:06"], ["AWS Audit and Compliance Services Overview", "3:22"], ["AWS Networking and Content Delivery Services Overview", "13:54"], ["AWS Application Integration Services Overview", "10:09"], ["AWS Security Services Overview", "12:56"], ["AWS Management and Governance Services Overview", "9:50"], ["AWS Identity Services Overview", "4:32"], ["AWS Transfer and Migration Services Overview", "9:33"], ["AWS Machine Learning Services Overview", "16:41"], ["AWS Analytics Services Overview", "22:32"]]],
+  [5, "AWS Identity and Access Management (IAM)", [["IAM Overview", "8:13"], ["IAM Identities", "9:00"], ["IAM Policy Types", "7:42"], ["IAM Policy Basics", "9:14"], ["IAM Policy Evaluation Logic", "9:08"], ["IAM Quiz"]]],
+  [6, "Amazon VPC", [["Amazon VPC Overview", "2:25"], ["The Anatomy of an Amazon VPC", "17:15"], ["Amazon VPC Network Architectures", "10:58"], ["Hands-On Lab - Launching a Custom Amazon VPC", "11:03"], ["Hands-On Lab - Exploring the Amazon VPC Console", "15:17"], ["VPC Quiz"]]],
+  [7, "Amazon EC2", [["Amazon EC2 Overview", "5:11"], ["Instance Purchasing Options", "3:40"], ["Spot Instances", "5:35"], ["On-Demand EC2 Instances", "3:00"], ["Reserved Instances", "3:50"], ["Dedicated Hosts and Instances", "3:12"], ["Savings Plans", "1:57"], ["Capacity Reservation", "1:44"], ["Amazon EC2 Instance Types", "8:06"], ["Amazon Machine Image (AMI)", "7:29"], ["Instance User Data", "2:31"], ["Instance Metadata", "6:13"], ["Amazon EC2 Networking", "14:20"], ["Amazon EC2 Network Security", "16:12"], ["Placement Groups", "4:37"], ["Hands-On Lab - Launching an Amazon EC2 Instance", "13:22"], ["EC2 Quiz"]]],
+  [8, "Amazon EC2 Auto Scaling", [["Amazon EC2 Auto Scaling Overview", "9:35"], ["Amazon EC2 Auto Scaling Types", "7:45"], ["Amazon EC2 Auto Scaling Lifecycle Hooks", "6:08"], ["Auto Scaling Quiz"]]],
+  [9, "Amazon EBS", [["Amazon EBS Overview", "11:10"], ["EBS Types", "5:33"], ["EBS Quiz"]]],
+  [10, "Elastic Load Balancing", [["Elastic Load Balancing (ELB) Overview", "10:09"], ["Elastic Load Balancing (ELB) Types", "8:49"], ["ELB Quiz"]]],
+  [11, "Amazon S3", [["Amazon S3 Overview", "9:22"], ["Amazon S3 Storage Classes", "12:41"], ["Amazon S3 Minimum Storage Duration", "4:26"], ["Amazon S3 Event Notifications", "2:53"], ["Hands-On Lab - Creating an Amazon S3 Bucket", "11:31"], ["S3 Quiz"]]],
+  [12, "Amazon RDS and Aurora", [["Amazon RDS Overview", "10:58"], ["Amazon RDS Read Replica", "13:00"], ["Amazon RDS Events Notification", "6:17"], ["Amazon Aurora Overview", "7:10"], ["Hands-On Lab - Launching an Amazon RDS database", "11:20"], ["RDS Quiz"]]],
+  [13, "Amazon DynamoDB", [["Amazon DynamoDB Overview", "14:30"], ["Amazon DynamoDB Core Concepts", "7:32"], ["Amazon RDS Multi-AZ Deployments", "11:05"], ["DynamoDB Quiz"]]],
+  [14, "Application Integration", [["Application Integration Overview", "6:46"], ["Amazon SQS Overview", "9:42"], ["Amazon SNS Overview", "6:56"], ["AWS Amplify Overview", "3:13"], ["AWS Amplify Hands-On Lab", "11:08"], ["AWS Application Integration Services Quiz"]]],
+  [15, "Serverless", [["Serverless Computing Overview", "8:38"], ["Serverless Architectures", "11:50"]]],
+  [16, "Amazon Route 53", [["Route 53 Overview", "8:15"], ["Routing Policy Types", "11:06"], ["Route 53 Quiz"]]],
+  [17, "Amazon CloudFront", [["Amazon CloudFront Overview", "10:45"], ["Amazon CloudFront Features", "11:35"], ["Amazon CloudFront Quiz"]]],
+  [18, "AWS Well-Architected Tool", [["AWS Well-Architected Tool Overview", "3:14"], ["AWS WA Tool Step 1- Define Workload", "5:18"], ["AWS WA Tool Step 2- Conduct Architectural Review", "5:12"], ["AWS WA Tool Step 3: Apply Best Practices", "3:10"]]],
+  [19, "Exam Comparisons", [["High Availability vs. Fault Tolerance", "3:26"], ["RTO vs RPO", "2:29"], ["Security Group vs Network ACL", "7:56"], ["File vs Volume vs Tape Storage Gateway", "4:05"], ["Storage Gateway vs DataSync", "4:55"], ["Amazon S3 vs. Amazon EBS vs. Amazon EFS", "15:33"]]],
+  [20, "Test Taking Strategies", [["Test Taking Strategies", "11:15"]]],
+  [21, "Sample Exam Questions Walkthrough", [["Sample Exam Questions Walkthrough", "17:25"]]],
+  [22, "Full Practice Test", [["Full Practice Test"]]],
+  [23, "Bonus", [["Bonus Lesson"]]],
 ];
+const SAA_SRC = "AWS SAA-C03 2026 (Udemy)";
+const secLen = l => l.reduce((a, x) => a + (x[1] ? +x[1].split(":")[0] * 60 + +x[1].split(":")[1] : 0), 0);   // secondes
+const SAA = SAA_LEC.map(([n, t, l]) => [n, t, l.length, Math.round(secLen(l) / 60), l]);
 const SCS = [
   [1, "Important Course Information", 3, 4], [2, "Code and Slides Download", 1, 1], [3, "Domain 1 - Detection", 45, 172], [4, "Domain 2 - Incident Response", 25, 98],
   [5, "Domain 3 - Infrastructure Security", 48, 194], [6, "Domain 4 - Identity and Access Management", 45, 173], [7, "Domain 5 - Data Protection", 53, 192],
@@ -39,12 +57,12 @@ const CH = {
 
 // Plan SAA : groupes de sections Udemy, puis le chapitre MyCertif qui consolide ce bloc
 const SAA_PLAN = [
-  { ph: 1, secs: [1, 2, 3], ch: [201] }, { ph: 1, secs: [4] }, { ph: 1, secs: [5] }, { ph: 1, secs: [6, 7] },
-  { ph: 2, secs: [8] }, { ph: 2, secs: [9] }, { ph: 2, secs: [10] }, { ph: 2, secs: [11] },
-  { ph: 3, secs: [12, 13] }, { ph: 3, secs: [14] }, { ph: 3, secs: [15], ch: [208] }, { ph: 3, secs: [16], ch: [203] },
-  { ph: 4, secs: [17] }, { ph: 4, secs: [18] }, { ph: 4, secs: [19, 20], ch: [202] }, { ph: 4, secs: [21], ch: [205] },
-  { ph: 5, secs: [22, 23], ch: [209] }, { ph: 5, secs: [24], ch: [207] }, { ph: 5, secs: [25], ch: [206] }, { ph: 5, secs: [26], ch: [212] },
-  { ph: 6, secs: [27], ch: [204] }, { ph: 6, secs: [28], ch: [210] }, { ph: 6, secs: [29, 30], ch: [211] }, { ph: 6, secs: [31], ch: [213] },
+  { ph: 1, secs: [1, 2, 3], ch: [201] }, { ph: 1, secs: [4], ch: [207, 209] },
+  { ph: 2, secs: [5], ch: [206] }, { ph: 2, secs: [6], ch: [204, 212] },
+  { ph: 3, secs: [7] }, { ph: 3, secs: [8, 9, 10], ch: [202, 210] },
+  { ph: 4, secs: [11] }, { ph: 4, secs: [12, 13], ch: [205] },
+  { ph: 5, secs: [14, 15], ch: [211] }, { ph: 5, secs: [16, 17], ch: [208] },
+  { ph: 6, secs: [18, 19], ch: [203, 213] },
 ];
 // Nombre de mots des résumés MyCertif (relevé le 27/11/2026, sections Expert comprises) : la durée d'écoute = mots / 155 par minute (vitesse 1×).
 const LW = { "aws-saa-c03": [9609, 14370, 11602, 12153, 11096, 7350, 7352, 7129, 5654, 11255, 9447, 9183, 7239],
@@ -64,9 +82,9 @@ const MZ_T = [["Fondamentaux de la sécurité", "Security fundamentals"], ["Prin
   ["Protection des données", "Data protection"], ["Détection des menaces et réponse aux incidents", "Threat detection and incident response"],
   ["Parcours sécurité, services et DevSecOps", "Security journey, services and DevSecOps"]];
 const PHASES = {
-  1: ["SAA 1 · Fondamentaux : IAM, EC2", "SAA 1 · Basics: IAM, EC2"], 2: ["SAA 2 · Haute dispo, RDS, Route 53", "SAA 2 · HA, RDS, Route 53"],
-  3: ["SAA 3 · S3, CloudFront, stockage", "SAA 3 · S3, CloudFront, storage"], 4: ["SAA 4 · Découplage, conteneurs, serverless", "SAA 4 · Decoupling, containers, serverless"],
-  5: ["SAA 5 · Data, monitoring, sécurité", "SAA 5 · Data, monitoring, security"], 6: ["SAA 6 · VPC, DR, architectures", "SAA 6 · VPC, DR, architectures"],
+  1: ["SAA 1 · Examen, bases du cloud, tour des services", "SAA 1 · Exam, cloud basics, services tour"], 2: ["SAA 2 · IAM, VPC", "SAA 2 · IAM, VPC"],
+  3: ["SAA 3 · EC2, Auto Scaling, EBS, ELB", "SAA 3 · EC2, Auto Scaling, EBS, ELB"], 4: ["SAA 4 · S3, RDS, Aurora, DynamoDB", "SAA 4 · S3, RDS, Aurora, DynamoDB"],
+  5: ["SAA 5 · Intégration, serverless, Route 53, CloudFront", "SAA 5 · Integration, serverless, Route 53, CloudFront"], 6: ["SAA 6 · Well-Architected, comparatifs", "SAA 6 · Well-Architected, comparisons"],
   7: ["SAA 7 · Examens blancs", "SAA 7 · Practice exams"], 8: ["Examen SAA-C03", "SAA-C03 exam"],
   9: ["Passerelle sécurité : IAM, KMS, CloudTrail, VPC", "Security bridge: IAM, KMS, CloudTrail, VPC"],
   10: ["SCS 1 · Détection, réponse aux incidents", "SCS 1 · Detection, incident response"], 11: ["SCS 2 · Infra, IAM", "SCS 2 · Infrastructure, IAM"],
@@ -79,19 +97,37 @@ const TYPE_L = { cours: ["Cours", "Course"], qcm: ["QCM MyCertif", "MyCertif qui
 function buildTasks() {
   const T = [];
   const add = t => T.push(t);
-  const course = (cert, list, plan, srcFr) => {
+  const course = (cert, list, plan, srcFr, tag = "s") => {
     for (const g of plan) {
       const secs = g.secs.map(n => list.find(x => x[0] === n));
       const video = secs.reduce((a, x) => a + x[3], 0);
-      const parts = Math.max(1, Math.round(video / 30)), v = Math.max(10, Math.round(video / parts / 5) * 5), each = 2 * v;
       const label = secs.map(x => `${x[0]}. ${x[1]}`).join(" + ");
       const nSess = secs.reduce((a, x) => a + x[2], 0);
-      for (let k = 1; k <= parts; k++) {
-        const p = parts > 1 ? ` (${k}/${parts})` : "";
-        add({ id: `${cert}-s${g.secs.join("_")}-${k}`, cert, ph: g.ph, type: "cours", min: each,
-          fr: `Vidéos ${v} min puis labs ${v} min${p} : ${label}. Labs : refaire chaque hands-on dans ta console AWS, puis tout supprimer`,
-          en: `Videos ${v} min then labs ${v} min${p}: ${label}. Labs: redo every hands-on in your AWS console, then delete everything`, video: v,
-          src: `${srcFr} · ${nSess} sessions · ${fmtMin(video)} de vidéo`, srcEn: `${srcFr} · ${nSess} lectures · ${fmtMin(video)} of video` });
+      const parts = Math.max(1, Math.round(video / 30));
+      if (secs.every(x => x[4])) {
+        // sommaire détaillé : les sessions sont réparties dans des séances d'environ 30 min de vidéo (une session n'est jamais coupée)
+        const lec = secs.flatMap(x => x[4].map(l => ({ sec: x[0], t: l[0], s: l[1] ? secLen([l]) : 0 })));
+        const total = lec.reduce((a, l) => a + l.s, 0), chunks = [[]];
+        let acc = 0;
+        lec.forEach(l => { const cur = chunks[chunks.length - 1]; if (cur.length && l.s && acc + l.s / 2 > total * chunks.length / parts) chunks.push([]); chunks[chunks.length - 1].push(l); acc += l.s; });
+        chunks.forEach((c, k) => {
+          const v = Math.max(5, Math.round(c.reduce((a, l) => a + l.s, 0) / 60)), q = c.filter(l => !l.s).length;
+          const p = chunks.length > 1 ? ` (${k + 1}/${chunks.length})` : "";
+          const names = c.map(l => (l.s ? l.t : "Quiz : " + l.t)).join(" · ");
+          add({ id: `${cert}-${tag}${g.secs.join("_")}-${k + 1}`, cert, ph: g.ph, type: "cours", min: Math.max(15, Math.round((2 * v + 5 * q) / 5) * 5),
+            fr: `Vidéos ${v} min puis labs ${v} min${p} : ${label}. Sessions : ${names}. Labs : refaire chaque hands-on dans ta console AWS, puis tout supprimer`,
+            en: `Videos ${v} min then labs ${v} min${p}: ${label}. Lectures: ${names.replace(/Quiz : /g, "Quiz: ")}. Labs: redo every hands-on in your AWS console, then delete everything`, video: v,
+            src: `${srcFr} · ${c.length} sessions · ${fmtMin(v)} de vidéo`, srcEn: `${srcFr} · ${c.length} lectures · ${fmtMin(v)} of video` });
+        });
+      } else {
+        const v = Math.max(10, Math.round(video / parts / 5) * 5), each = 2 * v;
+        for (let k = 1; k <= parts; k++) {
+          const p = parts > 1 ? ` (${k}/${parts})` : "";
+          add({ id: `${cert}-${tag}${g.secs.join("_")}-${k}`, cert, ph: g.ph, type: "cours", min: each,
+            fr: `Vidéos ${v} min puis labs ${v} min${p} : ${label}. Labs : refaire chaque hands-on dans ta console AWS, puis tout supprimer`,
+            en: `Videos ${v} min then labs ${v} min${p}: ${label}. Labs: redo every hands-on in your AWS console, then delete everything`, video: v,
+            src: `${srcFr} · ${nSess} sessions · ${fmtMin(video)} de vidéo`, srcEn: `${srcFr} · ${nSess} lectures · ${fmtMin(video)} of video` });
+        }
       }
       for (const m of g.mz || []) {
         const r = Math.max(15, Math.round(LW["aws-scs-munoz"][m - 1] / 220 / 5) * 5);
@@ -134,15 +170,27 @@ function buildTasks() {
   add({ id: "saa-start", cert: "saa", ph: 1, type: "revision", min: 45,
     fr: "Démarrage : faire le test d'évaluation MyCertif AWS (35 Q) pour mesurer le point de départ, créer le compte AWS Free Tier et une alerte AWS Budgets à 5 $",
     en: "Kick-off: take the MyCertif AWS assessment test (35 Q) to measure your starting point, create the AWS Free Tier account and a $5 AWS Budgets alert", src: "MyCertif · AWS_TEST", ch: 200 });
-  course("saa", SAA, SAA_PLAN, "Ultimate AWS SAA-C03 (Maarek)");
-  add({ id: "saa-s32", cert: "saa", ph: 7, type: "cours", min: 30, fr: "Vidéos : 32. Preparing for the Exam (conseils, ESL +30 min, bon de -50 %)", en: "Videos: 32. Preparing for the Exam (tips, ESL +30 min, 50% voucher)", src: "Ultimate AWS SAA-C03 (Maarek) · 8 sessions · 17 min" });
+  // ids « saa-n… » : les séances du cours Maarek (saa-s…) ne comptent plus (nouvelle formation depuis le 15/12/2026)
+  course("saa", SAA, SAA_PLAN, SAA_SRC, "n");
+  course("saa", SAA, [{ ph: 7, secs: [20, 21] }], SAA_SRC, "n");   // stratégies d'examen + questions commentées
   add({ id: "saa-bilan", cert: "saa", ph: 7, type: "revision", min: 60, flex: true,
     fr: "Bilan MyCertif : refaire tous les chapitres AWS sous 80 % (onglet Progression : tableau des chapitres)", en: "MyCertif check: redo every AWS chapter under 80 % (Progress tab: chapter table)", src: "MyCertif" });
-  blanc("saa", 7, "pe0", "Examen blanc du cours Ultimate", "Ultimate course practice exam", 65, 130, "Ultimate AWS SAA-C03 (Maarek) · section 32");
-  for (let k = 1; k <= 6; k++) {
-    flexTrio("saa", 7, k);
-    blanc("saa", 7, "pt" + k, `Practice Test #${k}`, `Practice Test #${k}`, 65, 130, `Practice Exams SAA-C03 (Maarek & Singh) · MyCertif MAAREK_EB${k}`, 250 + k);   // examen chargé dans MyCertif (chapitres 251-256)
-  }
+  blanc("saa", 7, "pe0", "Full Practice Test du cours", "Course Full Practice Test", 65, 130, SAA_SRC + " · section 22 (puis la Bonus Lesson)");
+  // Examens blancs dans l'ordre choisi par HB le 15/12/2026 : les 6 BONSO, puis les 6 MAAREK, puis les 6 NEAL DAVIS (tous chargés
+  // dans MyCertif). Après chaque bloc de 6 : « passage possible » de l'examen réel si les scores du bloc sont ≥ 80 %.
+  const PT_BLOCKS = [
+    { k: "bo", name: "BONSO", src: "Practice Tests SAA-C03 (Jon Bonso, Tutorials Dojo) · MyCertif BONSO_PT", ch: 260 },
+    { k: "pt", name: "MAAREK", src: "Practice Exams SAA-C03 (Maarek & Singh) · MyCertif MAAREK_EB", ch: 250 },
+    { k: "nd", name: "NEAL DAVIS", src: "Practice Tests SAA-C03 (Neal Davis, Digital Cloud Training) · MyCertif NEAL_PT", ch: 270 },
+  ];
+  PT_BLOCKS.forEach((b, bi) => {
+    flexTrio("saa", 7, bi + 1);
+    for (let k = 1; k <= 6; k++) blanc("saa", 7, b.k + k, `${b.name} – examen blanc ${k}`, `${b.name} – practice exam ${k}`, 65, 130, b.src + k, b.ch + k);
+    add({ id: `saa-gate${bi + 1}`, cert: "saa", ph: 7, type: "examen", min: 0, gate: bi + 1,
+      fr: `Passage possible n° ${bi + 1} de l'examen SAA-C03, après les 6 examens blancs ${b.name} : si tu as ≥ 80 % sur chacun (et ≥ 85 % sur les derniers), tu peux réserver l'examen à partir de ce jour-là. Sinon, continue avec ${bi < 2 ? "le bloc " + PT_BLOCKS[bi + 1].name : "la révision finale"}`,
+      en: `Possible SAA-C03 exam date #${bi + 1}, after the 6 ${b.name} practice exams: if you scored ≥ 80 % on each (≥ 85 % on the last ones), you can book the exam from this day. Otherwise go on with ${bi < 2 ? "the " + PT_BLOCKS[bi + 1].name + " block" : "the final review"}`,
+      src: "Pearson VUE · 150 $" });
+  });
   add({ id: "saa-final", cert: "saa", ph: 8, type: "revision", min: 60,
     fr: "Révision finale : relire les 13 encadrés « À retenir pour l'examen » de MyCertif + tes notes de correction",
     en: "Final review: re-read the 13 MyCertif “Exam essentials” boxes + your review notes", src: "MyCertif" });
@@ -201,7 +249,7 @@ function buildTasks() {
 function fmtMin(m) { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? " " + String(r).padStart(2, "0") : ""}` : `${r} min`; }
 const TASKS = buildTasks();
 const BY_ID = new Map(TASKS.map((t, i) => [t.id, i]));
-const PTS = { saa: ["pe0", "pt1", "pt2", "pt3", "pt4", "pt5", "pt6"], scs: ["mini", "pt1", "pt2", "pt3"] };
+const PTS = { saa: ["pe0", ...["bo", "pt", "nd"].flatMap(k => [1, 2, 3, 4, 5, 6].map(n => k + n))], scs: ["mini", "pt1", "pt2", "pt3"] };
 
 /* ------------------------------------------------------------------ rythmes */
 // minutes par jour, du lundi au dimanche
@@ -223,7 +271,7 @@ const EXAMS = {
     url: "https://aws.amazon.com/certification/certified-security-specialty/" },
 };
 const RES = [
-  { fr: "Ultimate AWS Certified Solutions Architect Associate (Udemy)", u: "https://www.udemy.com/course/aws-certified-solutions-architect-associate-saa-c03/" },
+  { fr: "AWS Certified Solutions Architect Associate 2026 – 23 sections, 13 h 50 (Udemy)", u: "https://www.udemy.com/course/aws-certified-solutions-architect-associate-certification-saa-c03/" },
   { fr: "Practice Exams SAA-C03 – 6 × 65 Q (Udemy)", u: "https://www.udemy.com/course/practice-exams-aws-certified-solutions-architect-associate/" },
   { fr: "Ultimate AWS Certified Security Specialty SCS-C03 (Udemy)", u: "https://www.udemy.com/course/ultimate-aws-certified-security-specialty/" },
   { fr: "Practice Exams SCS-C03 – mini 35 + 3 × 65 Q (Udemy)", u: "https://www.udemy.com/course/practice-exams-aws-certified-security-specialty/" },
@@ -250,10 +298,11 @@ const L = {
     open: "Ouvrir", launch: "Lancer le QCM", best: "meilleur", never: "pas encore fait", score: "Score %", scoreph: "ex. 78",
     kTasks: "Tâches faites", kHours: "Heures faites", kLate: "En retard", kNext: "Prochain examen", of: "sur", inDays: "dans {n} j", today: "aujourd'hui",
     nextTitle: "Prochaine séance", markDone: "Tout marquer comme fait", nothingLeft: "Tout est fait. Bravo, double certifié !", byPhase: "Progression par phase",
-    phase: "Phase", total: "TOTAL", ptTitle: "Scores des examens blancs", ptHelp: "Objectif : ≥ 80 % sur chaque Practice Test avant l'examen (Maarek garantit la réussite à ≥ 90 %). Saisis le score dans la séance.",
+    phase: "Phase", total: "TOTAL", ptTitle: "Scores des examens blancs", ptHelp: "Objectif : ≥ 80 % sur chaque Practice Test avant l'examen (au-dessus de 80 %, l'examen réel se passe en général sans souci). Saisis le score dans la séance.",
     chTitle: "QCM MyCertif AWS (meilleur score)", chHelp: "Calculé à partir de ton historique MyCertif. Vert : ≥ 80 %.",
     mile: "Jalon", mBooked: "Examen {c} réservé le {d}", mBook: "Réserver l'examen {c} pour le {d} (environ 3 semaines avant)", mEsl: "Demander une fois pour toutes l'aménagement ESL (+30 min) dans ton compte AWS Certification",
     mVoucher: "Récupérer le bon de -50 % (compte AWS Certification > Benefits) pour payer la SCS-C03 150 $ au lieu de 300 $", mCyber: "Soldes Udemy jusqu'au 30/11/2026 : acheter les 4 cours maintenant",
+    gatesT: "Passages possibles de l'examen", gateAfter: "après les 6 examens blancs {b}", okGate: "✓ Ta date réservée tombe après le passage possible n° {k} ({d}) : c'est bon si tu as ≥ 80 % sur les 6 examens blancs {b}. Les blocs suivants deviennent facultatifs.",
     plannedDate: "Date prévue par le planning", bookedDate: "Date réservée", lastPt: "Dernier examen blanc prévu",
     okMargin: "✓ Programme fini à temps : {n} j de marge avant ton examen.", okSame: "✓ Ton examen tombe le jour prévu par le planning.",
     tightEnd: "Ton examen tombe {n} j avant la date prévue, mais après le dernier examen blanc : seules les révisions finales sont à resserrer.",
@@ -263,7 +312,7 @@ const L = {
     examNote: "Vérifié le 27/11/2026 sur aws.amazon.com. Repassage possible après 14 jours. Résultat sous 5 jours ouvrés. Certification valable 3 ans.",
     budgetIntro: "Prix Udemy relevés le 27/11/2026 (soldes Cyber Week jusqu'au 30/11). Prix des examens : aws.amazon.com. Le taux de change est réglable.",
     rate: "Taux de change (1 $ = x €)", item: "Poste", amount: "Montant", inEur: "En €", total2: "TOTAL (tout réussi du 1er coup, avec le bon -50 %)", retake: "Par repassage éventuel",
-    resNote: "Les durées viennent des sommaires Udemy (SAA 27 h 25 de vidéo, SCS 16 h 57). Chaque séance de cours prévoit autant de labs que de vidéo : tu regardes, puis tu refais les hands-on dans ta console AWS.",
+    resNote: "Les durées viennent des sommaires Udemy (SAA 13 h 50 de vidéo depuis le 15/12/2026, SCS 16 h 57). Chaque séance de cours prévoit autant de labs que de vidéo : tu regardes, puis tu refais les hands-on dans ta console AWS.",
     synced: "Synchronisé", syncing: "Synchronisation…", offline: "Hors ligne : enregistré ici", err: "Erreur de synchronisation", local: "Enregistré sur cet appareil",
     end: "Fin du cursus", hTotal: "h de travail", h: "h", free: "Créneau libre (rattrapage)",
     lsTitle: "Écoute en parallèle", lsHelp: "en plus de la séance, dans les transports, au sport…", lsOpt: "Écoute des livres AWS 40 min par jour (en plus de la séance de travail)",
@@ -283,10 +332,11 @@ const L = {
     open: "Open", launch: "Start the quiz", best: "best", never: "not done yet", score: "Score %", scoreph: "e.g. 78",
     kTasks: "Tasks done", kHours: "Hours done", kLate: "Overdue", kNext: "Next exam", of: "of", inDays: "in {n} d", today: "today",
     nextTitle: "Next session", markDone: "Mark all done", nothingLeft: "All done. Congratulations, double certified!", byPhase: "Progress by phase",
-    phase: "Phase", total: "TOTAL", ptTitle: "Practice exam scores", ptHelp: "Goal: ≥ 80 % on every Practice Test before the exam (Maarek guarantees a pass at ≥ 90 %). Enter the score in the session.",
+    phase: "Phase", total: "TOTAL", ptTitle: "Practice exam scores", ptHelp: "Goal: ≥ 80 % on every Practice Test before the exam (above 80 %, the real exam usually goes fine). Enter the score in the session.",
     chTitle: "MyCertif AWS quizzes (best score)", chHelp: "Computed from your MyCertif history. Green: ≥ 80 %.",
     mile: "Milestone", mBooked: "{c} exam booked on {d}", mBook: "Book the {c} exam for {d} (about 3 weeks ahead)", mEsl: "Request the ESL accommodation (+30 min) once in your AWS Certification account",
     mVoucher: "Get the 50% voucher (AWS Certification account > Benefits) to pay $150 instead of $300 for SCS-C03", mCyber: "Udemy sale until 30 Nov 2026: buy the 4 courses now",
+    gatesT: "Possible exam dates", gateAfter: "after the 6 {b} practice exams", okGate: "✓ Your booked date is after possible date #{k} ({d}): fine if you score ≥ 80 % on the 6 {b} practice exams. The next blocks become optional.",
     plannedDate: "Date from the schedule", bookedDate: "Booked date", lastPt: "Last practice exam planned",
     okMargin: "✓ Programme done in time: {n} d of margin before your exam.", okSame: "✓ Your exam falls on the planned day.",
     tightEnd: "Your exam is {n} d before the planned date, but after the last practice exam: only the final review needs squeezing.",
@@ -296,7 +346,7 @@ const L = {
     examNote: "Checked on 27 Nov 2026 on aws.amazon.com. Retake after 14 days. Results within 5 business days. Valid 3 years.",
     budgetIntro: "Udemy prices noted on 27 Nov 2026 (Cyber Week sale until 30 Nov). Exam prices: aws.amazon.com. The exchange rate can be adjusted.",
     rate: "Exchange rate ($1 = x €)", item: "Item", amount: "Amount", inEur: "In €", total2: "TOTAL (all passed first time, with the 50% voucher)", retake: "Per possible retake",
-    resNote: "Durations come from the Udemy outlines (SAA 27 h 25 of video, SCS 16 h 57). Each course session plans as much lab time as video: watch, then redo the hands-on in your AWS console.",
+    resNote: "Durations come from the Udemy outlines (SAA 13 h 50 of video since 15 Dec 2026, SCS 16 h 57). Each course session plans as much lab time as video: watch, then redo the hands-on in your AWS console.",
     synced: "Synced", syncing: "Syncing…", offline: "Offline: saved here", err: "Sync error", local: "Saved on this device",
     end: "Path ends", hTotal: "h of work", h: "h", free: "Free slot (catch-up)",
     lsTitle: "Listening on the side", lsHelp: "on top of the session: commute, gym…", lsOpt: "Listen to the AWS books 40 min a day (on top of the work session)",
@@ -304,7 +354,7 @@ const L = {
   },
 };
 const BUDGET = [
-  { fr: "Udemy – Ultimate AWS SAA-C03", en: "Udemy – Ultimate AWS SAA-C03", amt: 24.99, cur: "€", st: { fr: "Prix soldé au 27/11", en: "Sale price on 27 Nov" } },
+  { fr: "Udemy – AWS SAA-C03 2026 (13 h 50)", en: "Udemy – AWS SAA-C03 2026 (13 h 50)", amt: 24.99, cur: "€", st: { fr: "Estimation (remplace le cours Maarek le 15/12)", en: "Estimate (replaces the Maarek course on 15 Dec)" } },
   { fr: "Udemy – Practice Exams SAA-C03", en: "Udemy – Practice Exams SAA-C03", amt: 24.99, cur: "€", st: { fr: "Prix soldé au 27/11", en: "Sale price on 27 Nov" } },
   { fr: "Udemy – Ultimate AWS SCS-C03", en: "Udemy – Ultimate AWS SCS-C03", amt: 24.99, cur: "€", st: { fr: "Estimation (prix absent de la page envoyée)", en: "Estimate (price missing from the page sent)" } },
   { fr: "Udemy – Practice Exams SCS-C03", en: "Udemy – Practice Exams SCS-C03", amt: 12.99, cur: "€", st: { fr: "Prix soldé au 27/11", en: "Sale price on 27 Nov" } },
@@ -363,7 +413,8 @@ export function schedule(S) {
   const queue = TASKS.map((t, i) => i).filter(i => !TASKS[i].eve);
   const anchorIdx = S.anchor ? BY_ID.get(S.anchor.id) : -1;
   let d = parseD(S.start), guard = 0, examEnd = null, anchored = anchorIdx < 0, gapDone = false;
-  const place = (ses, qi) => { const i = queue[qi]; ses.tasks.push(i); ses.min += TASKS[i].min; at[i] = sessions.length; queue.splice(qi, 1); return TASKS[i]; };
+  // après un recalage, une tâche déjà faite plus loin dans la liste (ex. un QCM fait en avance) garde sa place mais ne prend pas de temps
+  const place = (ses, qi) => { const i = queue[qi]; ses.tasks.push(i); ses.min += anchorIdx >= 0 && anchored && S.done[TASKS[i].id] ? 0 : TASKS[i].min; at[i] = sessions.length; queue.splice(qi, 1); return TASKS[i]; };
   // tâche « flex » à avancer : seulement avant la prochaine tâche longue (une révision ne passe pas devant l'examen blanc suivant)
   const pins = S.pins || {}, pinOf = i => pins[TASKS[i].id];
   const flexAt = (cert, room) => { for (let n = 1; n < queue.length; n++) { const x = TASKS[queue[n]]; if (x.cert !== cert || x.long) return -1; if (x.flex && !pins[x.id] && x.min <= room + 10) return n; } return -1; };
@@ -383,7 +434,8 @@ export function schedule(S) {
     const c = cap(d);
     if (c > 0) {
       const ses = { date: new Date(d), tasks: [], min: 0 }, cert = TASKS[queue[0]].cert;
-      while (queue.length && TASKS[queue[0]].cert === cert && ses.min < c && !pinOf(queue[0])) {
+      // avant le recalage, la séance s'arrête juste avant la tâche de recalage (elle repart à la date du recalage)
+      while (queue.length && TASKS[queue[0]].cert === cert && ses.min < c && !pinOf(queue[0]) && (anchored || queue[0] < anchorIdx)) {
         const h = TASKS[queue[0]], room = c - ses.min;
         if (!ses.tasks.length) {
           if (h.long && h.min > c + 10 && c < Math.min(maxCap, h.min)) {   // un créneau plus long viendra : on y garde la tâche longue
@@ -428,7 +480,7 @@ const BONSO_T = [["L'examen et la préparation", "The exam and how to prepare"],
   ["IAM, KMS, WAF, sécurité", "IAM, KMS, WAF, security"], ["Surveillance et messagerie", "Monitoring and messaging"], ["Développement, ML, déploiement", "Developer, ML, deployment"], ["Comparatif des services", "Service comparisons"]];
 const C = n => ["aws-saa-c03", n], N = n => ["aws-neal-davis", n], J = n => ["aws-jon-bonso", n], M = n => ["aws-scs-munoz", n];
 // SAA : dans l'ordre du cours (chaque passage complet = 1 tour) ; ensuite (passerelle et SCS) : le résumé Muñoz en entier puis les chapitres sécurité, en boucle
-const LISTEN_SAA = [C(1), N(1), C(2), C(10), C(5), N(4), C(8), N(3), C(3), N(2), N(8), C(9), N(7), C(7), N(5), C(6), N(9), C(12), C(4), N(10), N(6), C(11), C(13),
+const LISTEN_SAA = [C(1), C(7), N(5), C(9), N(7), N(6), N(10), C(6), N(9), C(4), C(12), N(3), C(2), N(1), C(10), C(3), N(2), C(5), N(4), C(11), N(8), C(8), C(13),
   J(1), J(2), J(3), J(4), J(5), J(6), J(7), J(8), J(9), J(10), J(11), J(12), J(13), J(14), J(15)];
 const LISTEN_SEC = [M(1), M(2), M(3), M(4), M(5), M(6), M(7), M(8), M(9), N(9), C(6), C(12), C(7), N(5), C(4), J(12)];
 const LISTEN_DAY = 40, LISTEN_WPM = 155;
@@ -654,7 +706,7 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
   function ptChart(c) {
     const ids = PTS[c].map(k => `${c}-${k}`), W = 320, H = 150, bw = W / ids.length;
     const bars = ids.map((id, k) => { const v = S.scores[id]; const h = v == null ? 0 : (v / 100) * (H - 30);
-      const lab = id.split("-")[1].replace("pt", "#").replace("pe0", "C").replace("mini", "M");
+      const lab = c === "saa" ? id.split("-")[1].replace("bo", "B").replace("pt", "M").replace("nd", "N").replace("pe0", "C") : id.split("-")[1].replace("pt", "#").replace("pe0", "C").replace("mini", "M");
       return `<g><rect x="${k * bw + 6}" y="${H - 18 - h}" width="${bw - 12}" height="${h}" rx="4" class="${v >= 80 ? "aw-bar-ok" : "aw-bar"}"></rect>
         <text x="${k * bw + bw / 2}" y="${H - 4}" text-anchor="middle" class="aw-ax">${lab}</text>
         ${v != null ? `<text x="${k * bw + bw / 2}" y="${H - 22 - h}" text-anchor="middle" class="aw-val">${v}</text>` : ""}</g>`; }).join("");
@@ -705,6 +757,9 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
       </div>`;
   }
 
+  // passages possibles (SAA) : après chaque bloc de 6 examens blancs
+  const GATE_N = ["BONSO", "MAAREK", "NEAL DAVIS"];
+  const gates = c => (c !== "saa" ? [] : [1, 2, 3].map(k => ({ k, name: GATE_N[k - 1], d: dateOf(BY_ID.get(`saa-gate${k}`)) })));
   function examsHtml() {
     return `<div class="sv-exams">${["saa", "scs"].map(c => { const e = EXAMS[c], st = S.exams[c] || {}, pd = examDate(c);
       const lastPt = dateOf(BY_ID.get(`${c}-${PTS[c][PTS[c].length - 1]}-c2`));
@@ -713,6 +768,8 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
         const b = parseD(st.date), n = Math.round((b - pd) / 864e5);
         if (n > 0) margin = `<p class="small aw-ok">${esc(t("okMargin", { n }))}</p>`;
         else if (n === 0) margin = `<p class="small aw-ok">${esc(t("okSame"))}</p>`;
+        else if (gates(c).some(g => g.d && g.d <= b)) { const g = gates(c).filter(x => x.d && x.d <= b).pop();
+          margin = `<p class="small aw-ok">${esc(t("okGate", { k: g.k, d: fmtShort(g.d), b: g.name }))}</p>`; }
         else if (lastPt && b > lastPt) margin = `<p class="small aw-warn">${esc(t("tightEnd", { n: -n }))}</p>`;
         else {
           // quel rythme tient la date réservée ?
@@ -730,6 +787,7 @@ export function createAwsPlan({ getLang, esc, toast, getData, setData, statusOf,
       return `<div class="panel sv-exam${st.passed ? " passed" : ""}"><div class="cert-head">${certLogo(c, 72, "", false)}<div><p class="ch-num mono">${esc(e.code)}</p><h3>${esc(e.name)}</h3></div></div>
         <p><span class="muted">${esc(t("plannedDate"))} : </span><strong>${pd ? esc(fmtLong(pd)) : "—"}</strong></p>
         ${lastPt ? `<p class="small"><span class="muted">${esc(t("lastPt"))} : </span>${esc(fmtLong(lastPt))}</p>` : ""}
+        ${gates(c).length ? `<p class="small"><span class="muted">${esc(t("gatesT"))} :</span><br>${gates(c).map(g => `n° ${g.k} · ${esc(t("gateAfter", { b: g.name }))} : <strong>${g.d ? esc(fmtLong(g.d)) : "—"}</strong>`).join("<br>")}</p>` : ""}
         <label class="sv-field"><span class="mono">${esc(t("bookedDate"))}</span><input type="date" data-aw-booked="${c}" value="${st.date || ""}"></label>
         ${margin}
         <p class="muted small">${esc(t("fmt"))} : ${e.q} Q · ${e.dur} min<br>${esc(t("passMark"))} : ${e.pass}<br>${esc(t("price"))} : ${money(e.price, "$")}<br>${esc(t("language"))} : ${esc(e.lang[lang()])}${e.domains ? `<br>${esc(t("domains"))} : ${esc(e.domains)}` : ""}</p>
