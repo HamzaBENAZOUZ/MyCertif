@@ -428,15 +428,7 @@ class PlayerActivity : Activity() {
 
     private fun playOffline(m: JSONObject) {
         offline = true
-        // jamais synchronisée : voix et sous-titres FR + EN ajoutés en arrière-plan (si réseau)
-        val dl = (prefLangs() + listOf("fr", "en")).distinct()
-        if (!VideoDownloadService.synced(m, dl.joinToString(",")) && OfflineVideos.jobs[id] == null) {
-            val cm = getSystemService(android.net.ConnectivityManager::class.java)
-            if (cm?.activeNetwork != null) {
-                VideoDownloadService.syncVoices(this, dl.joinToString(","), id, true)
-                Toast.makeText(this, "Synchronisation des voix et sous-titres FR + EN de cette vidéo en arrière-plan.", Toast.LENGTH_SHORT).show()
-            }
-        }
+        // plus de synchro automatique des voix à l'ouverture (batterie) : seulement avec le bouton « Synchroniser les voix »
         val dir = OfflineVideos.dir(this, id)
         val files: DataSource.Factory = FileDataSource.Factory()
         val p = newPlayer()
