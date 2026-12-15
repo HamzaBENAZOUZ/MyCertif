@@ -146,6 +146,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new CastBridge(), "AndroidCast");
         web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
         web.addJavascriptInterface(new VideoBridge(), "AndroidVideo");
+        web.addJavascriptInterface(new PdfBridge(), "AndroidPdf");
         // Google TV : la télé reste joignable par le téléphone associé (serveur local + annonce sur le réseau)
         if (tv) CastService.start(this);
         web.setFocusable(true);
@@ -1026,6 +1027,42 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    // ------------------------------------------------------------------ PDF imprimable des résumés (js/pdf.js)
+    /** Garde la page en cours d'impression : le service d'impression la lit après le retour de print(). */
+    private WebView pdfView;
+    class PdfBridge {
+        @JavascriptInterface public boolean ok() { return true; }
+        /** Met la page HTML (autonome) en page puis ouvre le service d'impression d'Android (« Enregistrer en PDF »). */
+        @JavascriptInterface public void print(final String html, final String title) {
+            runOnUiThread(new Runnable() { @Override public void run() { printHtml(html, title); } });
+        }
+    }
+    void printHtml(String html, String title) {
+        final String job = (title == null || title.trim().isEmpty()) ? "MyCertif" : title.trim();
+        final WebView v = new WebView(this);
+        v.getSettings().setJavaScriptEnabled(false);
+        v.setWebViewClient(new WebViewClient() {
+            boolean done = false;
+            @Override public void onPageFinished(final WebView view, String url) {
+                if (done) return;
+                done = true;
+                view.postDelayed(new Runnable() { @Override public void run() {
+                    try {
+                        android.print.PrintManager pm = (android.print.PrintManager) getSystemService(PRINT_SERVICE);
+                        android.print.PrintAttributes attrs = new android.print.PrintAttributes.Builder()
+                            .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
+                            .setColorMode(android.print.PrintAttributes.COLOR_MODE_COLOR).build();
+                        pm.print(job, view.createPrintDocumentAdapter(job), attrs);
+                    } catch (Exception e) {
+                        android.widget.Toast.makeText(MainActivity.this, "PDF : " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                    }
+                } }, 600);
+            }
+        });
+        pdfView = v;
+        v.loadDataWithBaseURL(SITE, html, "text/html", "UTF-8", null);
     }
 
     // ------------------------------------------------------------------ vidéos référencées (js/videos.js)

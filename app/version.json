@@ -1,9 +1,9 @@
 {
-  "versionCode": 125,
-  "versionName": "4.4",
+  "versionCode": 126,
+  "versionName": "4.5",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos hors ligne : la synchronisation des voix et sous-titres FR + EN ne se lance plus toute seule à l'ouverture de l'appli ni à l'ouverture d'une vidéo téléchargée (moins de batterie). Elle part seulement quand tu appuies sur « Synchroniser les voix ».",
-    "en": "Offline videos: the FR + EN voice and subtitle sync no longer starts on its own when the app opens or when a downloaded video opens (saves battery). It only runs when you press \"Sync voices\"."
+    "fr": "Résumé : bouton « 📄 PDF » sur chaque chapitre (et « PDF du cours entier ») pour enregistrer un PDF imprimable soigné : couverture, sommaire, titres numérotés, tableaux et schémas légendés, encadrés d'examen, quiz avec corrigé, numéros de page. Aussi dans le lecteur.",
+    "en": "Summaries: a « 📄 PDF » button on every chapter (and « PDF of the whole course ») saves a polished printable PDF: cover, contents, numbered headings, captioned tables and diagrams, exam boxes, quiz with answer key, page numbers. Also in the reader."
   }
 }

@@ -11,7 +11,8 @@ import { idbGet, idbSet, isNetErr, withTimeout } from "./offline.js";
 import * as src from "./doc-files.js";
 import { forEar, codeForEar, SPEECH_V } from "./speech.js";
 import { canCast, pairedTv, sendBook, sendChapter, setCastAction } from "./cast.js";
-import { certLogo } from "./cert-logos.js";
+import { certLogo, certLogoSrc } from "./cert-logos.js";
+import { buildPdfDoc, fileTitle, printDoc, toDataUrl } from "./pdf.js";
 
 const T_BOOKS = "splunk_books", T_CH = "splunk_book_chapters", T_PROG = "splunk_book_progress";
 const PKEY = "splunk-books-v1", PREF = "splunk-books-prefs", DL = "splunk-books-dl:", WC = "splunk-books-words";
@@ -74,6 +75,7 @@ const L = {
     trDevice: "Traduction automatique sur le téléphone : le texte peut contenir des erreurs.",
     gap: "Pause entre les phrases (téléphone et voiture)", gapNone: "aucune", dec: ",",
     chain: "Enchaîner automatiquement le chapitre suivant", awake: "Garder l'écran allumé pendant l'écoute", backLib: "Bibliothèque", archAsk: "Archiver « {t} » ? Le livre est rangé dans le filtre Archivés (rien n'est supprimé, la progression est gardée).", sumArchAsk: "Archiver « {c} » ? Le cours disparaît de l'onglet Résumé (rien n'est supprimé) ; tu peux le désarchiver dans Paramètres > Archives.", backSum: "Résumé", resHead: "Reprendre", resHeadSub: "Là où tu t'es arrêté, une ligne par cours.", resListen: "Reprendre l'écoute", resRead: "Lire", resAt: "Chapitre {n} · {p} % · {w}", resListenB: "🎧 Reprendre l'écoute", resReadB: "📖 Reprendre la lecture",
+    pdf: "PDF", pdfT: "Télécharger ce chapitre en PDF imprimable", pdfAll: "PDF du cours entier", pdfWait: "Préparation du PDF…", pdfAndroid: "Choisis « Enregistrer en PDF » en haut, puis le bouton PDF.", pdfWeb: "Dans la fenêtre d'impression, choisis « Enregistrer au format PDF ».", pdfOld: "Mets l'appli à jour (4.5 ou plus) pour enregistrer les résumés en PDF.", pdfErr: "Impossible de préparer le PDF : {e}",
     sumTitle: "Résumés", sumSub: "Les résumés des chapitres, à lire ou à écouter, rangés par certification.", sumRead: "Lire", sumListen: "Écouter", sumCont: "Reprendre", sumOther: "Autres livres", sumEmpty: "Aucun résumé pour l'instant.", sumChN: "{n} chapitres", sumArch: "Archiver", sumTot: "Tout le cours", sumDone: "Déjà fait ≈ {d} ({p} %)", sumLeft: "Reste : 📖 {r} à lire · 🎧 {l} à écouter", sumArchOk: "« {c} » archivé. Pour le retrouver : Paramètres > Archives.", sumAllArch: "Tous les cours sont archivés. Tu peux les désarchiver dans Paramètres > Archives.",
     bgT: "Écoute écran éteint", bgOk: "Prêt : la lecture continue appli fermée ou téléphone verrouillé, avec la notification de lecture.",
     bgNotif: "Notifications coupées : la commande lecture / pause n'apparaîtra pas en haut de l'écran.", bgNotifB: "Autoriser les notifications",
@@ -155,6 +157,7 @@ const L = {
     trDevice: "Machine translation on the phone: the text may contain mistakes.",
     gap: "Pause between sentences (phone and car)", gapNone: "none", dec: ".",
     chain: "Automatically continue with the next chapter", awake: "Keep the screen on while listening", backLib: "Library", archAsk: "Archive “{t}”? The book moves to the Archived filter (nothing is deleted, progress is kept).", sumArchAsk: "Archive “{c}”? The course disappears from the Summaries tab (nothing is deleted); you can unarchive it in Settings > Archives.", backSum: "Summary", resHead: "Continue", resHeadSub: "Where you stopped, one line per course.", resListen: "Resume listening", resRead: "Read", resAt: "Chapter {n} · {p} % · {w}", resListenB: "🎧 Resume listening", resReadB: "📖 Resume reading",
+    pdf: "PDF", pdfT: "Download this chapter as a printable PDF", pdfAll: "PDF of the whole course", pdfWait: "Preparing the PDF…", pdfAndroid: "Pick “Save as PDF” at the top, then the PDF button.", pdfWeb: "In the print window, choose “Save as PDF”.", pdfOld: "Update the app (4.5 or later) to save summaries as PDF.", pdfErr: "Could not prepare the PDF: {e}",
     sumTitle: "Summaries", sumSub: "Chapter summaries to read or listen to, grouped by certification.", sumRead: "Read", sumListen: "Listen", sumCont: "Resume", sumOther: "Other books", sumEmpty: "No summaries yet.", sumChN: "{n} chapters", sumArch: "Archive", sumTot: "Whole course", sumDone: "Done ≈ {d} ({p} %)", sumLeft: "Left: 📖 {r} to read · 🎧 {l} to listen", sumArchOk: "“{c}” archived. To get it back: Settings > Archives.", sumAllArch: "Every course is archived. You can unarchive them in Settings > Archives.",
     bgT: "Screen-off listening", bgOk: "Ready: reading goes on with the app closed or the phone locked, with the playback notification.",
     bgNotif: "Notifications are off: the play / pause control will not show at the top of the screen.", bgNotifB: "Allow notifications",
@@ -1209,6 +1212,27 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
   };
   const setSumArch = (k, on) => { const a = new Set(sumArch()); if (on) a.add(k); else a.delete(k); try { localStorage.setItem(SUM_ARCH, JSON.stringify([...a])); } catch { /* */ } if (onArch) onArch(); };
   const sumName = k => { const c = SUM_CERTS.find(x => x.k === k); return c ? c[uiLang()] : t("sumOther"); };
+  /** PDF imprimable d'un ou plusieurs chapitres (js/pdf.js) : même langue que le lecteur. */
+  async function pdfOut(b, ns, btn) {
+    const lbl = btn ? btn.innerHTML : "";
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ " + t("pdfWait"); }
+    try {
+      const gi = sumIdx(b), g = gi >= 0 ? SUM_CERTS[gi] : null, u = upl(b);
+      const lang = u ? u.lang : cLang();
+      const chs = [];
+      for (const n of ns) {
+        const ch = await loadChapter(b, n); if (!ch) continue;
+        chs.push({ n: ch.n, total: b.chapters.length, title: pick(ch, "title", lang), section: pick(ch, "section", lang), html: shownHtml(b, ch),
+          quiz: ch.quiz || [], notes: ch.notes && (ch.notes[lang] || ch.notes.en) || "" });
+      }
+      if (!chs.length) throw new Error(t("loadErr"));
+      const o = { lang, course: pick(b, "title", lang), author: b.author || "", group: g ? g[uiLang()] : "", logo: g ? await toDataUrl(certLogoSrc(g.k)) : "", whole: ns.length > 1, chapters: chs };
+      const how = await printDoc(buildPdfDoc(o), fileTitle(o));
+      toast(t(how === "android" ? "pdfAndroid" : how === "old-app" ? "pdfOld" : "pdfWeb"), how === "old-app" ? "warn" : "info");
+    } catch (e) { console.error(e); toast(t("pdfErr", { e: e.message || String(e) }), "err"); }
+    finally { if (btn) { btn.disabled = false; btn.innerHTML = lbl; } }
+  }
+
   async function summaries(el) {
     root = el; leave(); setCastAction(null);
     root.innerHTML = `<div class="boot"><p class="mono">&gt; resumes<span class="cursor">_</span></p></div>`;
@@ -1227,6 +1251,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
         <div class="row sum-acts">
           <a class="btn btn-primary btn-sm" href="#/resumes/${enc}/${n}">📖 ${esc(t("sumCont"))} · ${esc(t("chapter"))} ${n}</a>
           ${(m => `<button class="btn btn-ghost btn-sm" data-sum-listen="${esc(b.id)}|${m}">${esc(listenLbl(b.id, m))} · ${esc(t("chapter"))} ${m}</button>`)(listenCh(b))}
+          ${noPdf() ? "" : `<button class="btn btn-ghost btn-sm" data-sum-pdf="${esc(b.id)}|*">📄 ${esc(t("pdfAll"))}</button>`}
         </div>
         <ol class="bk-toc sum-toc">${b.chapters.map(c => {
           const x = pr[c.n] || {}, f = (r.spot[b.id + "|" + c.n] || {}).f || 0;
@@ -1237,6 +1262,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
             <span class="sum-btns">
               <a class="btn btn-ghost btn-xs" href="#/resumes/${enc}/${c.n}" aria-label="${esc(t("sumRead"))} ${c.n}">📖 ${esc(t("sumRead"))}</a>
               <button class="btn btn-ghost btn-xs" data-sum-listen="${esc(b.id)}|${c.n}" aria-label="${esc(t(started(b.id, c.n) ? "resListen" : "sumListen"))} ${c.n}">${esc(listenLbl(b.id, c.n))}</button>
+              ${noPdf() ? "" : `<button class="btn btn-ghost btn-xs" data-sum-pdf="${esc(b.id)}|${c.n}" title="${esc(t("pdfT"))}" aria-label="${esc(t("pdfT"))} ${c.n}">📄 ${esc(t("pdf"))}</button>`}
             </span></li>`;
         }).join("")}</ol>
       </details>`;
@@ -1296,6 +1322,10 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     });
     root.querySelectorAll("[data-sum-arch]").forEach(btn => btn.onclick = () => {
       const k = btn.dataset.sumArch; if (!confirm(t("sumArchAsk", { c: sumName(k) }))) return; setSumArch(k, true); toast(t("sumArchOk", { c: sumName(k) }), "ok"); summaries(el);
+    });
+    root.querySelectorAll("[data-sum-pdf]").forEach(btn => btn.onclick = () => {
+      const [id, n] = btn.dataset.sumPdf.split("|"), b = book(id); if (!b) return;
+      pdfOut(b, n === "*" ? b.chapters.map(c => c.n) : [+n], btn);
     });
     root.querySelectorAll("[data-sum-listen]").forEach(btn => btn.onclick = () => {
       const [id, n] = btn.dataset.sumListen.split("|");
@@ -1526,6 +1556,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
             <button class="seg-btn mono" data-bf="1" title="${esc(t("bfBig"))}" aria-label="${esc(t("bfBig"))}">A+</button>
           </div>
           ${(w => `<span class="bk-eta mono" data-w="${w}">${etaHtml(w)}</span>`)(countWords(html))}
+          ${noPdf() || trOn ? "" : `<button class="btn btn-ghost btn-sm" id="bk-pdf" title="${esc(t("pdfT"))}">📄 ${esc(t("pdf"))}</button>`}
           ${tvNow ? `<button class="btn btn-primary btn-sm" id="bk-tvlisten">📺 ${esc(t("tvListen", { n: tvNow.name || "TV" }))}</button>` : ""}
           ${tts.can && jumpN != null && !tvNow ? `<button class="btn btn-primary btn-sm" id="bk-listen-jump" data-n="${jumpN}">🎧 ${esc(t("resume"))} · ${esc(t("chapter"))} ${jumpN}</button>` : ""}
           ${tts.can ? `<button class="btn ${tvNow || jumpN != null ? "btn-ghost" : "btn-primary"} btn-sm" id="bk-listen">🔊 ${esc(tvNow ? t("phoneListen") : pos ? t("resume") : t("listen"))}</button>
@@ -1600,6 +1631,8 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
       const im = e.target.closest("img"); if (im && im.src) zoomImg(im.src, im.alt);
     });
     if (canCast()) setCastAction({ label: t("tvCh", { n }), run: btn => toTv(b, n, btn) });
+    const pdb = root.querySelector("#bk-pdf");
+    if (pdb) pdb.onclick = () => pdfOut(b, [n], pdb);
     const tvl = root.querySelector("#bk-tvlisten");
     if (tvl) tvl.onclick = () => toTv(b, n, tvl);
     const mk = root.querySelector("#bk-mark");
@@ -1630,6 +1663,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
   const BSEL = "p, li, h1, h2, h3, h4, h5, h6, pre, table, figure, blockquote, img, dt, dd";
   let uxAbort = null, readerTop = null;
   const isTv = () => document.documentElement.classList.contains("tv");
+  const noPdf = () => isTv();             // pas d'impression sur la télé
   /** Applique les réglages d'affichage du lecteur (thème sur toute la page, police, interligne, marges). */
   function applyLook(el) {
     const bd = document.body;

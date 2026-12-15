@@ -9,6 +9,8 @@ const SRC = {
 const ALIAS = { aws: "saa", "aws-saa": "saa", "aws-sec": "scs", "aws-scs": "scs", databricks: "dbx" };
 const NAME = { saa: "AWS Certified Solutions Architect – Associate", scs: "AWS Certified Security – Specialty", dbx: "Databricks Certified Data Engineer Associate" };
 
+/** Chemin de l'image du badge, ou "" (PDF des résumés). */
+export const certLogoSrc = k => SRC[ALIAS[k] || k] || "";
 export const hasCertLogo = k => !!SRC[ALIAS[k] || k];
 /** <img> du badge, ou "" ; size = hauteur en px (largeur proportionnelle) ; deco = image décorative (alt vide). */
 export function certLogo(k, size = 40, cls = "", deco = true) {
