@@ -1574,6 +1574,23 @@ body:has(.vd-frame.on)::before, body:has(.vd-frame.on)::after, body:has(.vd-fram
 .vd-wbar label { display: flex; align-items: center; gap: .25rem; background: rgba(0,0,0,.7); color: #fff; padding: .2rem .4rem; border-radius: .4rem; }
 .vd-wbar select { background: transparent; color: #fff; border: 0; font: inherit; max-width: 11rem; }
 .vd-wbar select option { color: #000; }
+.vd-wsty select { max-width: 6.5rem; }
+/* sous-titres du lecteur web : lisibles même sur une vidéo à fond blanc (fond noir par défaut), réglables par « Aa » */
+.vd-frame video::cue { color: #fff; background-color: rgba(0,0,0,.85); text-shadow: none; line-height: 1.25; }
+.vd-frame video[data-sc="y"]::cue { color: #ffeb3b; }
+.vd-frame video[data-sc="c"]::cue { color: #5ff; }
+.vd-frame video[data-sc="g"]::cue { color: #7dff7d; }
+.vd-frame video[data-sc="k"]::cue { color: #000; }
+.vd-frame video[data-sb="half"]::cue { background-color: rgba(0,0,0,.5); }
+.vd-frame video[data-sb="line"]::cue { background-color: transparent;
+  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 0 4px #000; }
+.vd-frame video[data-sb="line"][data-sc="k"]::cue { text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 0 4px #fff; }
+.vd-frame video[data-sb="white"]::cue { background-color: rgba(255,255,255,.9); }
+.vd-frame video[data-sb="white"]:not([data-sc="k"])::cue { color: #000; }
+.vd-frame video[data-ss="75"]::cue { font-size: 75%; }
+.vd-frame video[data-ss="125"]::cue { font-size: 125%; }
+.vd-frame video[data-ss="150"]::cue { font-size: 150%; }
+.vd-frame video[data-ss="200"]::cue { font-size: 200%; }
 
 /* ---- Google TV autonome (3.91) : connexion sur la télé, accueil à tuiles, « Continuer à regarder » ---- */
 .auth-pw { display: flex; gap: 8px; align-items: center; }
