@@ -13,7 +13,12 @@ object SubPager {
     private class Line(val t: String, val a: Long, var b: Long)
 
     private val CLOCK = Regex("""^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d+)?)$""")
+    // expressions compilées une fois : sur Android, en compiler 4 par ligne bloquait l'écran ~20 s pour 7 500 lignes (vidéo de 4 h)
     private val TAG = Regex("<[^>]*>")
+    private val BR = Regex("<br\\s*/?>")
+    private val P_TAG = Regex("""<p\b([^>]*)>(.*?)</p>""", RegexOption.DOT_MATCHES_ALL)
+    private val ATTR = listOf("begin", "end", "dur").associateWith { Regex("""\b$it="([^"]*)"""") }
+    private val BLANKS = Regex("\n{2,}")
     private val UNIT = Regex("""^([\d.]+)(h|m|s|ms|t|f)$""")
 
     private fun ms(raw: String?, tick: Double = 1e7): Long? {
@@ -31,7 +36,7 @@ object SubPager {
 
     private fun vttCues(txt: String): List<Cue> {
         val out = mutableListOf<Cue>()
-        for (block in txt.replace("\r\n", "\n").split(Regex("\n{2,}"))) {
+        for (block in txt.replace("\r\n", "\n").split(BLANKS)) {
             val ls = block.split("\n")
             val i = ls.indexOfFirst { it.contains("-->") }
             if (i < 0) continue
@@ -47,12 +52,12 @@ object SubPager {
     private fun ttmlCues(txt: String): List<Cue> {
         val tick = Regex("""ttp:tickRate="(\d+)"""").find(txt)?.groupValues?.get(1)?.toDoubleOrNull() ?: 1e7
         val out = mutableListOf<Cue>()
-        for (m in Regex("""<p\b([^>]*)>(.*?)</p>""", RegexOption.DOT_MATCHES_ALL).findAll(txt)) {
+        for (m in P_TAG.findAll(txt)) {
             val at = m.groupValues[1]
-            fun attr(n: String) = Regex("""\b$n="([^"]*)"""").find(at)?.groupValues?.get(1)
+            fun attr(n: String) = ATTR[n]!!.find(at)?.groupValues?.get(1)
             val a = ms(attr("begin"), tick) ?: continue
             val b = ms(attr("end"), tick) ?: ms(attr("dur"), tick)?.let { a + it } ?: continue
-            val text = m.groupValues[2].replace(Regex("<br\\s*/?>"), "\n").replace(Regex("<[^>]*>"), "")
+            val text = m.groupValues[2].replace(BR, "\n").replace(TAG, "")
                 .replace("&quot;", "\"").replace("&apos;", "'").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ").replace("&amp;", "&")
                 .split("\n").map { it.trim() }.filter { it.isNotEmpty() }
             if (text.isNotEmpty() && b > a) out += Cue(a, b, text)

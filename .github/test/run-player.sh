@@ -22,13 +22,17 @@ setup() {
 }
 run() { # nom, extras
   adb logcat -c; adb logcat -b crash -c
+  adb shell run-as $P rm -f shared_prefs/mycertif_progress.xml shared_prefs/mycertif_resume.xml
+  adb shell am force-stop $P; sleep 1
   adb shell am start -W -n $P/.PlayerActivity --es id $ID --es title "Complete video" $2
   for s in 5 15 40 70; do sleep $(( s - ${last:-0} )); last=$s
     adb exec-out screencap -p > "$O/$1-$s.png"
     echo "$1 t=$s pid=$(adb shell pidof $P | tr -d '\r') top=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | tr -d '\r')" | tee -a "$O/summary.txt"
   done; last=0
+  adb shell input keyevent KEYCODE_HOME; sleep 3   # onPause : position enregistrée
+  echo "$1 position: $(adb shell run-as $P cat shared_prefs/mycertif_progress.xml | grep -o '"s":[0-9]*' | tr -d '\r')" | tee -a "$O/summary.txt"
   adb logcat -d -v time > "$O/$1-logcat.txt"; adb logcat -b crash -d > "$O/$1-crash.txt"
-  grep -E "FATAL|ANR in|OutOfMemory|MyCertifPlayer|ExoPlayerImpl|beginning of crash" "$O/$1-logcat.txt" | head -60 >> "$O/summary.txt"
+  grep -E "FATAL|ANR in|OutOfMemory|MyCertifPlayer|Skipped [0-9]+ frames|beginning of crash" "$O/$1-logcat.txt" | head -60 >> "$O/summary.txt"
   adb shell am force-stop $P; sleep 2
 }
 if [ -n "$OLD" ]; then setup "$OLD"; echo "### 4.11 (main)" >> "$O/summary.txt"; run old-start ""; run old-at3h "--ei start 10800"; fi
