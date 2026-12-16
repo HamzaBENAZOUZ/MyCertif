@@ -569,16 +569,40 @@ class PlayerActivity : Activity() {
     }
 
     /** Les sous-titres YouTube arrivent souvent placés en haut : on les replace à la position choisie. */
-    private fun placeCues(cues: List<Cue>): List<Cue> {
+    // HB : sous-titres auto de YouTube « déroulants » (la phrase lue remontait, la nouvelle arrivait dessous). On n'affiche que
+    // des phrases nouvelles : jusqu'à deux lignes qui restent en place (la 2e s'ajoute sous la 1re), puis on repart d'un bloc vide.
+    private var lastCueRaw: String? = null
+    private var shownLines: List<String> = emptyList()
+    private var lastCueShown: List<Cue> = emptyList()
+    private fun latestCue(cues: List<Cue>): List<Cue> {
+        val txt = cues.filter { it.bitmap == null && !it.text.isNullOrBlank() }
+        if (txt.isEmpty()) return cues.filter { it.bitmap != null }
+        val c = txt.last()
+        val raw = c.text.toString()
+        if (raw == lastCueRaw) return lastCueShown
+        val prev = lastCueRaw?.split('\n')?.map { it.trim() }?.toSet() ?: emptySet()
+        val lines = raw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        var k = 0
+        while (k < lines.size - 1 && lines[k] in prev) k++
+        val fresh = lines.drop(k)
+        shownLines = if (k > 0 && shownLines.size + fresh.size <= 2) shownLines + fresh else fresh
+        val out = if (k == 0 && shownLines.size == lines.size) c else c.buildUpon().setText(shownLines.joinToString("\n")).build()
+        lastCueRaw = raw
+        lastCueShown = listOf(out)
+        return lastCueShown
+    }
+
+    private fun placeCues(all: List<Cue>): List<Cue> {
+        val cues = latestCue(all)
         val pos = prefs.getString("sub_pos", "bottom")
         if (pos == "orig") return cues
-        val line = when (pos) { "top" -> 0.06f; "mid" -> 0.78f; else -> 0.92f }
-        val anchor = if (pos == "top") Cue.ANCHOR_TYPE_START else Cue.ANCHOR_TYPE_END
+        // haut du bloc fixe (place pour 2 lignes) : la 1re ligne ne bouge pas quand la 2e arrive
+        val line = when (pos) { "top" -> 0.06f; "mid" -> 0.66f; else -> 0.82f }
+        val anchor = Cue.ANCHOR_TYPE_START
         // plusieurs lignes affichées en même temps : empilées dans l'ordre, la dernière à la position choisie
-        val n = cues.size
         return cues.mapIndexed { i, c ->
             if (c.bitmap != null) c else c.buildUpon()
-                .setLine(if (pos == "top") line + i * 0.07f else line - (n - 1 - i) * 0.07f, Cue.LINE_TYPE_FRACTION)
+                .setLine(line + i * 0.07f, Cue.LINE_TYPE_FRACTION)
                 .setLineAnchor(anchor)
                 .setPosition(0.5f).setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE)
                 .setTextAlignment(android.text.Layout.Alignment.ALIGN_CENTER)
