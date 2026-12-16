@@ -3,7 +3,7 @@
 set -euo pipefail
 D=$1; mkdir -p "$D"; T=16376
 # 2 min d'image (compteur) répétées jusqu'à 4 h 33, copiées sans réencodage
-ffmpeg -v error -f lavfi -i "testsrc=s=1280x720:r=30" -t 120 -c:v libx264 -preset ultrafast -profile:v main -g 168 -b:v 300k -an /tmp/clip.mp4
+ffmpeg -v error -f lavfi -i "testsrc=s=1280x720:r=30" -t 120 -c:v libx264 -preset ultrafast -profile:v main -pix_fmt yuv420p -g 168 -b:v 60k -an /tmp/clip.mp4
 ffmpeg -v error -stream_loop -1 -i /tmp/clip.mp4 -t $T -c copy -movflags +dash+global_sidx -f mp4 "$D/video.mp4"
 ffmpeg -v error -f lavfi -i "sine=frequency=330:sample_rate=44100" -t 120 -ac 2 -c:a aac -b:a 128k /tmp/clip.m4a
 ffmpeg -v error -stream_loop -1 -i /tmp/clip.m4a -t $T -c copy -movflags +dash+global_sidx -f mp4 "$D/audio.m4a"
