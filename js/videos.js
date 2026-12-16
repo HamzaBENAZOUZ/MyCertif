@@ -40,7 +40,7 @@ const L = {
     ghStep1: "Sur github.com : New repository, nom MyCertif-videos, Private, coche « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate : Only select repositories = MyCertif-videos, Permissions : Contents, Actions et Workflows en Read and write.", ghStep3: "Colle le dépôt et le jeton ici (gardés sur cet appareil seulement, à refaire sur la tablette).",
     ghRepo: "Dépôt (propriétaire/nom)", ghToken: "Jeton", ghTokSet: "jeton enregistré (laisser vide pour le garder)", ghForget: "Oublier le jeton", ghForgot: "Jeton effacé.", ghTesting: "Vérification…",
     ghTestOk: "Dépôt privé prêt.", ghTestPublic: "Attention : ce dépôt est public. Rends-le privé avant d'y envoyer des vidéos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Envoi", ghSend: "GitHub",
-    ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghTakeOver: "YouTube a bloqué GitHub : ce téléphone envoie {n} vidéo(s) à sa place.", ghSrvFailWeb: "YouTube a bloqué GitHub. Ouvre MyCertif sur ton téléphone : il enverra la vidéo à sa place.", plLoc: "Tout sur ce PC", locFound: "{n} vidéo(s) déjà copiée(s) retrouvée(s) dans ce dossier.", locOpfs: "Dossier impossible ici : copie dans le stockage du navigateur.", locNoFs: "ce navigateur ne permet pas d'enregistrer des fichiers (essaie Chrome ou Edge)", voice: "Voix", subOff: "Sans sous-titres", speed: "Vitesse", fs: "Plein écran", vol: "Volume (clic sur l'icône : couper le son)", subStyle: "Style des sous-titres : couleur, fond, taille", scW: "Blanc", scY: "Jaune", scC: "Cyan", scG: "Vert", scK: "Noir", sbBox: "Fond noir", sbHalf: "Fond léger", sbLine: "Contour seul", sbWhite: "Fond blanc", ghSetup: "Sur ce PC, règle d'abord ton dépôt GitHub et ton jeton (Paramètres > Vidéos).", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
+    ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghTakeOver: "YouTube a bloqué GitHub : ce téléphone envoie {n} vidéo(s) à sa place.", ghSrvFailWeb: "YouTube a bloqué GitHub. Ouvre MyCertif sur ton téléphone : il enverra la vidéo à sa place.", plLoc: "Tout sur ce PC", locFound: "{n} vidéo(s) déjà copiée(s) retrouvée(s) dans ce dossier.", locOpfs: "Dossier impossible ici : copie dans le stockage du navigateur.", locNoFs: "ce navigateur ne permet pas d'enregistrer des fichiers (essaie Chrome ou Edge)", voice: "Voix", subOff: "Sans sous-titres", speed: "Vitesse", fs: "Plein écran", vol: "Volume (clic sur l'icône : couper le son)", subStyle: "Style des sous-titres : couleur, fond, taille", scW: "Blanc", scY: "Jaune", scC: "Cyan", scG: "Vert", scK: "Noir", sbBox: "Fond noir", sbHalf: "Fond léger", sbLine: "Contour seul", sbWhite: "Fond blanc", ghSetup: "Sur ce PC, règle d'abord ton dépôt GitHub et ton jeton (Paramètres > Vidéos).", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", locGone: "le dossier des vidéos n'existe plus (déplacé, supprimé ou clé USB retirée). Clique encore sur 💾 pour choisir un dossier.", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
     ghAlready: "Déjà sur GitHub : le lecteur intégré la lit depuis ta sauvegarde.", plGh: "Tout sur GitHub", ghCheck: "Vérification sur GitHub", plGhQ: "Envoyer les {n} vidéos de la playlist sur GitHub ?",
     ghModeL: "Envoi", ghModeSrv: "Par GitHub (sans passer par l'appareil)", ghModeDev: "Par cet appareil",
     ghModeHelp: "« Par GitHub » : ton dépôt télécharge lui-même la vidéo (720p, voix et sous-titres dans la langue de l'appli, sinon anglais), sans utiliser ta connexion ; compte quelques minutes par vidéo (minutes GitHub Actions de ton compte). Si YouTube bloque GitHub, passe à « Par cet appareil ».",
@@ -72,7 +72,7 @@ const L = {
     ghStep1: "On github.com: New repository, name MyCertif-videos, Private, tick « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate: Only select repositories = MyCertif-videos, Permissions: Contents, Actions and Workflows set to Read and write.", ghStep3: "Paste the repository and token here (kept on this device only, do it again on the tablet).",
     ghRepo: "Repository (owner/name)", ghToken: "Token", ghTokSet: "token saved (leave empty to keep it)", ghForget: "Forget the token", ghForgot: "Token deleted.", ghTesting: "Checking…",
     ghTestOk: "Private repository ready.", ghTestPublic: "Warning: this repository is public. Make it private before uploading videos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Upload", ghSend: "GitHub",
-    ghLoading: "Playing from your GitHub backup…", ghTakeOver: "YouTube blocked GitHub: this phone is sending {n} video(s) instead.", ghSrvFailWeb: "YouTube blocked GitHub. Open MyCertif on your phone: it will send the video instead.", plLoc: "All on this PC", locFound: "{n} video(s) already copied found in this folder.", locOpfs: "No folder access here: copied into the browser storage.", locNoFs: "this browser cannot save files (try Chrome or Edge)", voice: "Voice", subOff: "No subtitles", speed: "Speed", fs: "Full screen", vol: "Volume (click the icon to mute)", subStyle: "Subtitle style: colour, background, size", scW: "White", scY: "Yellow", scC: "Cyan", scG: "Green", scK: "Black", sbBox: "Black box", sbHalf: "Light box", sbLine: "Outline only", sbWhite: "White box", ghSetup: "On this PC, first set your GitHub repository and token (Settings > Videos).", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
+    ghLoading: "Playing from your GitHub backup…", ghTakeOver: "YouTube blocked GitHub: this phone is sending {n} video(s) instead.", ghSrvFailWeb: "YouTube blocked GitHub. Open MyCertif on your phone: it will send the video instead.", plLoc: "All on this PC", locFound: "{n} video(s) already copied found in this folder.", locOpfs: "No folder access here: copied into the browser storage.", locNoFs: "this browser cannot save files (try Chrome or Edge)", voice: "Voice", subOff: "No subtitles", speed: "Speed", fs: "Full screen", vol: "Volume (click the icon to mute)", subStyle: "Subtitle style: colour, background, size", scW: "White", scY: "Yellow", scC: "Cyan", scG: "Green", scK: "Black", sbBox: "Black box", sbHalf: "Light box", sbLine: "Outline only", sbWhite: "White box", ghSetup: "On this PC, first set your GitHub repository and token (Settings > Videos).", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", locGone: "the videos folder no longer exists (moved, deleted or USB stick removed). Click 💾 again to choose a folder.", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
     ghAlready: "Already on GitHub: the built-in player plays it from your backup.", plGh: "All to GitHub", ghCheck: "Checking GitHub", plGhQ: "Send the {n} videos of the playlist to GitHub?",
     ghModeL: "Upload", ghModeSrv: "Through GitHub (not via this device)", ghModeDev: "From this device",
     ghModeHelp: "« Through GitHub »: your repository downloads the video itself (720p, voice and subtitles in the app language, else English) without using your connection; a few minutes per video (your GitHub Actions minutes). If YouTube blocks GitHub, switch to « From this device ».",
@@ -829,6 +829,16 @@ function idb(mode, fn) {
     rq.onsuccess = () => { const tx = rq.result.transaction("kv", mode), r = fn(tx.objectStore("kv")); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => ko(tx.error); };
   });
 }
+const notFound = e => !!e && (e.name === "NotFoundError" || e.name === "InvalidStateError");
+/** Le dossier gardé existe-t-il encore ? (déplacé, supprimé, clé USB retirée ou lettre de lecteur changée → NotFoundError) */
+async function dirAlive(h) {
+  try { for await (const k of h.keys()) { void k; break; } return true; } catch (e) { return !notFound(e); }
+}
+/** Oublie le dossier disparu : ses copies ne sont plus lisibles (elles reviennent si on rechoisit ce dossier). */
+async function locForget() {
+  try { await idb("readwrite", s => s.delete("dir")); } catch { /* */ }
+  Object.keys(locIds).forEach(y => { delete locIds[y]; locPaint(y); }); locSave();
+}
 /** Dossier des vidéos ; ask = la demande vient d'un clic (on peut ouvrir le sélecteur ou redemander l'accès). */
 async function locDir(ask) {
   let h = await idb("readonly", s => s.get("dir")).catch(() => null);
@@ -836,14 +846,20 @@ async function locDir(ask) {
     if (!h.queryPermission) return h;   // stockage du navigateur : pas d'autorisation à demander
     let p = await h.queryPermission({ mode: "readwrite" });
     if (p !== "granted" && ask) p = await h.requestPermission({ mode: "readwrite" });
-    if (p === "granted") return h;
+    if (p === "granted" && await dirAlive(h)) return h;
+    if (p === "granted") { await locForget(); h = null; }   // dossier disparu : on en redemande un
     if (!ask) return null;
   }
   if (!hasPicker()) { if (!hasOpfs()) return null; h = await opfsDir(); }
   else {
     if (!ask) return null;
     try { h = await window.showDirectoryPicker({ id: "mycertif-videos", mode: "readwrite", startIn: "videos" }); }
-    catch (e) { if (e && e.name === "AbortError") throw e; if (!hasOpfs()) throw e; h = await opfsDir(); ctx.toast(t("locOpfs"), "ok"); }
+    catch (e) {
+      if (e && e.name === "AbortError") throw e;
+      // le sélecteur ne s'ouvre qu'en réponse directe à un clic : on demande un nouveau clic plutôt que de basculer
+      if (e && (e.name === "SecurityError" || e.name === "NotAllowedError")) throw new Error(t("locGone"));
+      if (!hasOpfs()) throw e; h = await opfsDir(); ctx.toast(t("locOpfs"), "ok");
+    }
   }
   try { await idb("readwrite", s => s.put(h, "dir")); } catch { /* */ }
   locScan(h);
@@ -867,7 +883,11 @@ async function locScan(dir) {
   return n;
 }
 async function locSource(y) {
-  const dir = await locDir(true), d = await dir.getDirectoryHandle(y);
+  const dir = await locDir(true);
+  if (!dir) throw new Error(t("locGone"));
+  let d;
+  try { d = await dir.getDirectoryHandle(y); }
+  catch (e) { if (notFound(e)) { delete locIds[y]; locSave(); locPaint(y); } throw e; }   // copie effacée : lecture depuis GitHub
   const file = async n => (await d.getFileHandle(n)).getFile();
   const meta = JSON.parse(await (await file("meta.json")).text());
   const names = new Set(); for await (const k of d.keys()) names.add(k);
@@ -877,42 +897,58 @@ async function locSource(y) {
 async function locSaveVideo(y, title) {
   if (LOC[y]) return;
   if (!ghOn() || !ghIds.has(y)) return ctx.toast(t("locNeedGh"), "err");
-  let dir; try { dir = await locDir(true); } catch (e) { if (!e || e.name !== "AbortError") ctx.toast(`${t("locErr")} : ${(e && e.message) || e}`, "err"); return; }   // sélecteur annulé
-  if (!dir) return ctx.toast(`${t("locErr")} : ${t("locNoFs")}`, "err");
+  let dir; try { dir = await locDir(true); } catch (e) { if (!e || e.name !== "AbortError") ctx.toast(`${t("locErr")} : ${(e && e.message) || e}`, "err"); return "stop"; }   // sélecteur annulé
+  if (!dir) { ctx.toast(`${t("locErr")} : ${t("locNoFs")}`, "err"); return "stop"; }
   LOC[y] = { p: 0 }; locPaint(y);
   try {
-    const src = await ghSource(y), meta = src.meta, d = await dir.getDirectoryHandle(y, { create: true });
-    const big = [...new Set([meta.video, meta.audio, ...((meta.audios || []).map(a => a.f))])].filter(n => n && src.has(n));
-    const total = big.reduce((s, n) => s + src.size(n), 0) || 1; let done = 0;
-    for (const n of big) {
-      let url = await src.url(n); const size = src.size(n);
-      const w = await (await d.getFileHandle(n, { create: true })).createWritable();
-      try {
-        for (let pos = 0, tries = 0; pos < size;) {
-          const end = Math.min(pos + CHUNK, size) - 1;
-          let blob;
-          try { blob = await ghRelay({ mode: "chunk", url, start: pos, end }); }
-          catch (e) { if (tries++ < 4) { url = await src.url(n); continue; } throw e; }
-          if (!(blob instanceof Blob) || blob.size !== end - pos + 1) { if (tries++ < 4) { url = await src.url(n); continue; } throw new Error(t("locBad")); }
-          await w.write({ type: "write", position: pos, data: blob });
-          pos = end + 1; done += blob.size; tries = 0;
-          LOC[y].p = Math.min(99, Math.floor(done * 100 / total)); locPaint(y);
-        }
-        await w.close();
-      } catch (e) { await w.abort().catch(() => {}); throw e; }
+    for (let attempt = 0; ; attempt++) {
+      try { await locCopy(y, title, dir); break; }
+      catch (e) {
+        if (!notFound(e)) throw e;
+        // dossier ou fichier disparu pendant la copie : dossier encore là → on recommence une fois, sinon on l'oublie
+        if (!(await dirAlive(dir))) { await locForget(); throw new Error(t("locGone")); }
+        if (attempt >= 1) throw e;
+        console.warn("MyCertif copie PC : fichier introuvable, nouvel essai", y, e);
+        try { await dir.removeEntry(y, { recursive: true }); } catch { /* */ }
+        LOC[y].p = 0; locPaint(y);
+      }
     }
-    for (const s of meta.subs || []) {
-      if (!src.has(s.f)) continue;
-      const txt = await src.text(s.f).catch(() => ""); if (!txt) continue;
-      const w = await (await d.getFileHandle(s.f, { create: true })).createWritable(); await w.write(txt); await w.close();
-    }
-    const w = await (await d.getFileHandle("meta.json", { create: true })).createWritable(); await w.write(JSON.stringify(meta)); await w.close();
-    locIds[y] = { done: 1, mb: Math.round(total / 1048576), t: title || meta.title || "", at: Date.now() }; locSave();
     ctx.toast(t("locDone"), "ok");
   } catch (e) {
     console.warn("MyCertif copie PC", y, e);
     ctx.toast(`${t("locErr")} : ${(e && e.message) || e}`, "err");
+    return e && e.message === t("locGone") ? "stop" : "err";
   } finally { delete LOC[y]; locPaint(y); }
+  return "ok";
+}
+async function locCopy(y, title, dir) {
+  const src = await ghSource(y), meta = src.meta, d = await dir.getDirectoryHandle(y, { create: true });
+  const big = [...new Set([meta.video, meta.audio, ...((meta.audios || []).map(a => a.f))])].filter(n => n && src.has(n));
+  const total = big.reduce((s, n) => s + src.size(n), 0) || 1; let done = 0;
+  for (const n of big) {
+    let url = await src.url(n); const size = src.size(n);
+    const w = await (await d.getFileHandle(n, { create: true })).createWritable();
+    try {
+      for (let pos = 0, tries = 0; pos < size;) {
+        const end = Math.min(pos + CHUNK, size) - 1;
+        let blob;
+        try { blob = await ghRelay({ mode: "chunk", url, start: pos, end }); }
+        catch (e) { if (tries++ < 4) { url = await src.url(n); continue; } throw e; }
+        if (!(blob instanceof Blob) || blob.size !== end - pos + 1) { if (tries++ < 4) { url = await src.url(n); continue; } throw new Error(t("locBad")); }
+        await w.write({ type: "write", position: pos, data: blob });
+        pos = end + 1; done += blob.size; tries = 0;
+        LOC[y].p = Math.min(99, Math.floor(done * 100 / total)); locPaint(y);
+      }
+      await w.close();
+    } catch (e) { await w.abort().catch(() => {}); throw e; }
+  }
+  for (const s of meta.subs || []) {
+    if (!src.has(s.f)) continue;
+    const txt = await src.text(s.f).catch(() => ""); if (!txt) continue;
+    const w = await (await d.getFileHandle(s.f, { create: true })).createWritable(); await w.write(txt); await w.close();
+  }
+  const w = await (await d.getFileHandle("meta.json", { create: true })).createWritable(); await w.write(JSON.stringify(meta)); await w.close();
+  locIds[y] = { done: 1, mb: Math.round(total / 1048576), t: title || meta.title || "", at: Date.now() }; locSave();
 }
 async function locDelete(y) {
   if (!window.confirm(t("locDelQ"))) return;
@@ -1036,7 +1072,7 @@ function onClick(e) {
     const todo = (r.v.it || []).filter(x => ghIds.has(x.y) && !locHas(x.y));
     if (!todo.length) return ctx.toast(t("locDone"), "ok");
     // une vidéo après l'autre (le dossier est demandé au premier clic)
-    (async () => { for (const x of todo) { if (!locHas(x.y)) await locSaveVideo(x.y, x.t || ""); } refresh(); })();
+    (async () => { for (const x of todo) { if (!locHas(x.y) && await locSaveVideo(x.y, x.t || "") === "stop") break; } refresh(); })();
     return;
   }
   if (d.vdPlgh) {
