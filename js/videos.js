@@ -714,8 +714,8 @@ async function mountPlayer(frame, v, src, onEnd) {
       <label class="vd-wsty" title="${esc(t("subStyle"))}">Aa ${Object.keys(SUBSTY).map(k => `<select data-w="${k}">${SUBSTY[k].map(x => `<option value="${x}"${sty[k] === x ? " selected" : ""}>${esc(subStyLabel(k, x))}</option>`).join("")}</select>`).join("")}</label>
       <label title="${esc(t("speed"))}">⏱ <select data-w="speed">${SPEEDS.map(x => `<option value="${x}"${x === spd ? " selected" : ""}>${String(x).replace(".", ",")}×</option>`).join("")}</select></label>
       ${au ? `<label title="${esc(t("vol"))}"><button type="button" data-w="mute" aria-label="${esc(t("vol"))}">${vol0 ? "🔇" : "🔈"}</button><input type="range" data-w="vol" min="0" max="1" step="0.05" value="${vol}" aria-label="${esc(t("vol"))}"></label>` : ""}
-      <label><button type="button" data-w="fs" title="${esc(t("fs"))}" aria-label="${esc(t("fs"))}">⛶</button></label>
-    </div>`;
+    </div>
+    <button type="button" class="vd-fsb" data-w="fs" title="${esc(t("fs"))}" aria-label="${esc(t("fs"))}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>`;
   const vid = frame.querySelector("video"), aud = frame.querySelector("audio");
   vid.dataset.vdY = v.y;
   const trk = [];
