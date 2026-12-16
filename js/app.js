@@ -371,7 +371,8 @@ function toast(msg, kind = "info") {
   el.textContent = msg;
   document.body.appendChild(el);
   setTimeout(() => el.classList.add("show"), 10);
-  setTimeout(() => { el.classList.remove("show"); setTimeout(() => el.remove(), 300); }, 3800);
+  // un long message (marche à suivre) reste le temps de le lire
+  setTimeout(() => { el.classList.remove("show"); setTimeout(() => el.remove(), 300); }, Math.min(15000, Math.max(3800, String(msg).length * 55)));
 }
 function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = null; } }
 function errorPanel(title, msg, hint) {
