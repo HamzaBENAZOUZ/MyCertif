@@ -640,8 +640,41 @@ async function ghSource(y) {
     text: async n => { const a = A(n); return a ? (await ghRelay({ mode: "text", asset: a.id })).text : ""; },
   };
 }
-/** Sous-titres en WebVTT (le navigateur ne lit que ce format) : TTML, srv3 et json3 de YouTube convertis. */
-function toVtt(txt) {
+/** Sous-titres en WebVTT (le navigateur ne lit que ce format) : TTML, srv3 et json3 de YouTube convertis,
+    puis sous-titres auto « déroulants » réécrits en blocs de deux lignes (pageVtt). */
+function toVtt(txt) { const v = toVtt0(txt); return (v && pageVtt(v)) || v; }
+/** HB : pas de lignes qui apparaissent et disparaissent une à une. Les sous-titres auto de YouTube (une ligne reprend la
+    dernière du précédent, ou ils se chevauchent) deviennent des blocs de deux lignes nouvelles, affichées et remplacées ensemble.
+    Même logique que SubPager.kt dans l'appli Android. null = rien à changer. */
+function pageVtt(vtt) {
+  const sec = x => { const m = /(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d+)?)/.exec(x || ""); return m ? ((+(m[1] || 0) * 60 + +m[2]) * 60 + +m[3].replace(",", ".")) * 1000 : NaN; };
+  const cues = [];
+  for (const block of vtt.replace(/\r\n/g, "\n").split(/\n{2,}/)) {
+    const ls = block.split("\n"), i = ls.findIndex(l => l.includes("-->"));
+    if (i < 0) continue;
+    const [x, y] = ls[i].split("-->"), a = sec(x), b = sec(y);
+    const lines = ls.slice(i + 1).map(l => l.replace(/<[^>]*>/g, "").trim()).filter(Boolean);
+    if (lines.length && b > a) cues.push({ a, b, lines });
+  }
+  cues.sort((p, q) => p.a - q.a);
+  if (cues.length < 4) return null;
+  let roll = 0;
+  for (let j = 1; j < cues.length; j++) { const p = cues[j - 1], c = cues[j]; if ((c.lines.length > 1 && c.lines[0] === p.lines[p.lines.length - 1]) || c.a < p.b - 200) roll++; }
+  if (roll * 4 < cues.length) return null;
+  const out = [];
+  for (const c of cues) for (const t of c.lines) { const hit = out.slice(-3).reverse().find(o => o.t === t); if (hit) hit.b = Math.max(hit.b, c.b); else out.push({ t, a: c.a, b: c.b }); }
+  const ts = ms => { ms = Math.max(0, Math.round(ms)); return [ms / 3600e3, ms / 60e3 % 60, ms / 1000 % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":") + "." + String(ms % 1000).padStart(3, "0"); };
+  const res = [];
+  for (let i = 0; i < out.length;) {
+    const f = out[i], s = out[i + 1], pair = !!s && s.a - f.a < 7000, n = pair ? 2 : 1, next = out[i + n];
+    const endMax = Math.max(f.b, pair ? s.b : 0, f.a + 1000);
+    const end = next ? Math.max(Math.min(endMax, next.a), f.a + 300) : endMax;
+    res.push(`${ts(f.a)} --> ${ts(end)}\n${f.t}${pair ? "\n" + s.t : ""}`);
+    i += n;
+  }
+  return "WEBVTT\n\n" + res.join("\n\n") + "\n";
+}
+function toVtt0(txt) {
   const t0 = String(txt || "").replace(/^\uFEFF/, "").trim();
   if (!t0) return "";
   if (/^WEBVTT/.test(t0)) return t0;

@@ -1,9 +1,9 @@
 {
-  "versionCode": 130,
-  "versionName": "4.9",
+  "versionCode": 132,
+  "versionName": "4.11",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Mes certifications : bouton 🖼 Logo pour le badge officiel (badge AWS Solutions Architect Professional ajouté), et les certifications ajoutées ont leurs vidéos de formation dans Projets.",
-    "en": "My certifications: 🖼 Logo button for the official badge (AWS Solutions Architect Professional badge added), and added certifications get their training videos in Projects."
+    "fr": "Mes certifications : bouton 🖼 Logo (badge AWS Solutions Architect Professional ajouté), vidéos de formation dans Projets, fiche dans Examens. Sous-titres par blocs de deux lignes.",
+    "en": "My certifications: 🖼 Logo button (AWS Solutions Architect Professional badge added), training videos in Projects, sheet in Exams. Subtitles in two-line blocks."
   }
 }
