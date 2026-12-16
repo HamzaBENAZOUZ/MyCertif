@@ -1659,3 +1659,5 @@ html.tv .auth .btn-primary { font-size: 1.1rem; padding: 14px 22px; }
 /* examens blancs complets : une ligne par source (Maarek, Bonso, Neal Davis) */
 .tests-src { margin: 1rem 0 .4rem; font-size: .9rem; color: var(--accent, #7cf); }
 .arch-h { margin: 1rem 0 .2rem; font-size: .85rem; }
+/* boutons 💾 / 📋 dans la barre du lecteur web */
+.vd-wbar .vd-wloc .btn { background: transparent; color: #fff; border: 0; padding: 0 .2rem; min-height: 0; font: inherit; cursor: pointer; }
