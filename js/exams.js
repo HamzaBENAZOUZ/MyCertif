@@ -328,8 +328,10 @@ export function renderExams(ctx) {
   const arch = ctx.isArchived || (() => false);
   const isArch = e => (e.id === "admin" ? arch("guide") && arch("practice") : arch(e.id));
   const showArch = SHOW_ARCH.on;
-  const nArch = EXAMS.filter(isArch).length;
-  const list = EXAMS.filter(e => showArch || !isArch(e) || e.id === focus);
+  // certifications ajoutées dans Paramètres : fiche faite de leurs propres réglages (pas de données officielles vérifiées)
+  const ALL = [...EXAMS, ...((ctx.custom && ctx.custom()) || [])];
+  const nArch = ALL.filter(isArch).length;
+  const list = ALL.filter(e => showArch || !isArch(e) || e.id === focus);
   const card = e => {
     const d = e[L];
     return `<section class="panel ex-card" id="ex-${e.id}">

@@ -141,6 +141,37 @@ export function parseQuestions(text) {
   return { ok, bad };
 }
 
+/**
+ * Logo choisi pour une certification : marges blanches retirées (le blanc qui touche les bords devient transparent),
+ * puis réduit à 256 px de haut au plus, en WebP (PNG si le navigateur ne sait pas l'écrire). Renvoie une adresse data:.
+ */
+async function logoDataUrl(file) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("image")); i.src = URL.createObjectURL(file); });
+  const W = img.naturalWidth, H = img.naturalHeight;
+  if (!W || !H) throw new Error("image");
+  const k0 = Math.min(1, 800 / Math.max(W, H)), w = Math.max(1, Math.round(W * k0)), h = Math.max(1, Math.round(H * k0));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(img.src);
+  const d = g.getImageData(0, 0, w, h), p = d.data;
+  const white = i => p[i * 4 + 3] > 0 && p[i * 4] > 235 && p[i * 4 + 1] > 235 && p[i * 4 + 2] > 235;
+  const seen = new Uint8Array(w * h), st = [];
+  const push = i => { if (!seen[i] && white(i)) { seen[i] = 1; st.push(i); } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  while (st.length) { const i = st.pop(), x = i % w; p[i * 4 + 3] = 0;
+    if (x > 0) push(i - 1); if (x < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < w * (h - 1)) push(i + w); }
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) throw new Error(navigator.language.startsWith("fr") ? "image vide" : "empty image");
+  g.putImageData(d, 0, 0);
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, k = Math.min(1, 256 / Math.max(cw, ch));
+  const o = document.createElement("canvas"); o.width = Math.round(cw * k); o.height = Math.round(ch * k);
+  const og = o.getContext("2d"); og.imageSmoothingQuality = "high"; og.drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
+  let url = o.toDataURL("image/webp", 0.9);
+  if (!url.startsWith("data:image/webp")) url = o.toDataURL("image/png");
+  return url;
+}
+
 const DL_MB = 58;   // taille d'une voix (le moteur, 8 Mo, est téléchargé avec la première)
 
 /**
@@ -205,6 +236,8 @@ export function renderSettings(ctx) {
           <button class="btn btn-primary btn-sm" data-cc-go="${c.k}">▶ ${esc(fr() ? "S'entraîner" : "Practice")}</button>
           <button class="btn btn-ghost btn-sm" data-cc-open="${c.id}">${CS.open === c.id ? "▴" : "▾"} ${esc(fr() ? "Thèmes et questions" : "Topics and questions")}</button>
           <button class="btn btn-ghost btn-sm" data-cc-edit="${c.id}">✏️ ${esc(fr() ? "Modifier" : "Edit")}</button>
+          <label class="btn btn-ghost btn-sm cc-logo-btn">🖼 ${esc(fr() ? "Logo" : "Logo")}<input type="file" accept="image/*" data-cc-logo="${c.id}" hidden></label>
+          ${c.logo ? `<button class="btn btn-ghost btn-sm" data-cc-nologo="${c.id}" title="${esc(fr() ? "Revenir à la médaille" : "Back to the medal")}">✕ ${esc(fr() ? "Logo" : "Logo")}</button>` : ""}
           <button class="btn btn-ghost btn-sm" data-cc-del="${c.id}">🗑 ${esc(T("rm"))}</button>
         </div>
         ${CS.edit === c.id ? form(c) : ""}
@@ -370,6 +403,14 @@ export function renderSettings(ctx) {
     all("[data-cc-go]", b => b.onclick = () => ctx.certs.open(b.dataset.ccGo));
     all("[data-cc-open]", b => b.onclick = () => { CS.open = CS.open === +b.dataset.ccOpen ? 0 : +b.dataset.ccOpen; CS.addQ = CS.seeQ = 0; paint(); });
     all("[data-cc-edit]", b => b.onclick = () => { CS.edit = CS.edit === +b.dataset.ccEdit ? 0 : +b.dataset.ccEdit; CS.form = false; paint(); });
+    all("[data-cc-logo]", inp => inp.onchange = async () => {
+      const file = inp.files && inp.files[0]; if (!file) return;
+      try {
+        const url = await logoDataUrl(file);
+        run(() => ctx.certs.update(+inp.dataset.ccLogo, { logo: url }), fr() ? "Logo enregistré." : "Logo saved.");
+      } catch (e) { ctx.toast((fr() ? "Image illisible : " : "Unreadable image: ") + (e.message || e), "err"); }
+    });
+    all("[data-cc-nologo]", b => b.onclick = () => run(() => ctx.certs.update(+b.dataset.ccNologo, { logo: null })));
     all("[data-cc-del]", b => b.onclick = () => {
       const c = ctx.certs.list().find(x => x.id === +b.dataset.ccDel); if (!c) return;
       if (!confirm(fr() ? `Supprimer « ${c.name} », ses thèmes, ses questions et les séances faites dessus ? C'est définitif (pour la masquer seulement, utilise Archives).` : `Delete “${c.name}”, its topics, questions and the sessions done on it? This is permanent (to only hide it, use Archives).`)) return;

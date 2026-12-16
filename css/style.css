@@ -1694,3 +1694,4 @@ html.tv .auth .btn-primary { font-size: 1.1rem; padding: 14px 22px; }
 .cc-qlist li { line-height: 1.4; }
 .cc-newth { display: flex; gap: .4rem; flex-wrap: nowrap; }
 .cc-newth input { flex: 1 1 auto; }
+.cc-logo-btn { cursor: pointer; }

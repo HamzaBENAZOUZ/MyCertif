@@ -1,9 +1,9 @@
 {
-  "versionCode": 131,
-  "versionName": "4.10",
+  "versionCode": 132,
+  "versionName": "4.11",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Sous-titres automatiques : affichés par blocs de deux lignes qui apparaissent ensemble et sont remplacés ensemble par les deux suivantes (plus de ligne qui apparaît pendant qu'une autre disparaît), dans l'appli comme sur le site.",
-    "en": "Auto subtitles: shown in two-line blocks that appear together and are replaced together by the next two (no more one line appearing while another disappears), in the app and on the website."
+    "fr": "Mes certifications : bouton 🖼 Logo (badge AWS Solutions Architect Professional ajouté), vidéos de formation dans Projets, fiche dans Examens. Sous-titres par blocs de deux lignes.",
+    "en": "My certifications: 🖼 Logo button (AWS Solutions Architect Professional badge added), training videos in Projects, sheet in Exams. Subtitles in two-line blocks."
   }
 }
