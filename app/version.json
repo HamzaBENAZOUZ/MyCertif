@@ -1,9 +1,9 @@
 {
-  "versionCode": 128,
-  "versionName": "4.7",
+  "versionCode": 129,
+  "versionName": "4.8",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Sous-titres : seulement des phrases nouvelles, deux lignes au plus qui restent en place (la phrase lue ne remonte plus au-dessus de la nouvelle) et placés plus bas, dans l'appli comme sur le site.",
-    "en": "Subtitles: only new sentences, up to two lines that stay in place (the previous sentence no longer scrolls up above the new one), and placed lower, in the app and on the website."
+    "fr": "Paramètres > Mes certifications : ajoute une nouvelle certification (nom, code, durée, réussite, thèmes), colle ses questions, puis entraîne-toi et passe un examen blanc chronométré.",
+    "en": "Settings > My certifications: add a new certification (name, code, duration, pass mark, topics), paste its questions, then practice and take a timed practice exam."
   }
 }

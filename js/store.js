@@ -21,7 +21,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 /** Table absente côté Supabase (migration pas encore exécutée). */
 /** Tables Supabase du QCM Splunk : préfixe splunk_, pour cohabiter avec les tables du CISSP dans une même base. */
 const T = { chapters: "splunk_chapters", questions: "splunk_questions", attempts: "splunk_attempts", answers: "splunk_answers",
-  saved_quizzes: "splunk_saved_quizzes", flags: "splunk_flags" };
+  saved_quizzes: "splunk_saved_quizzes", flags: "splunk_flags", certs: "splunk_certs" };
 const isMissingTable = e => !!e && (e.code === "42P01" || e.code === "PGRST205" || e.code === "PGRST202" ||
   /does not exist|could not find the table|schema cache/i.test(e.message || ""));
 const softErr = e => isNetErr(e) || isMissingTable(e);
@@ -220,17 +220,79 @@ export class SupabaseStore {
       const c = await idbGet("content");
       if (!c) throw new Error("offline");
       await hydrateExams(c.questions).catch(() => {});
-      return { chapters: c.chapters, questions: c.questions };
+      return { chapters: c.chapters, questions: c.questions, certs: c.certs || [] };
     });
   }
   async _loadContent() {
-    const [ch, qs] = await Promise.all([
+    const [ch, qs, ce] = await Promise.all([
       this.sb.from(T.chapters).select("*").order("id"),
       fetchAll(() => this.sb.from(T.questions).select("*").order("chapter_id").order("number")),
+      this.sb.from(T.certs).select("*").order("id"),
     ]);
     if (ch.error) throw ch.error;
+    if (ce.error && !isMissingTable(ce.error)) throw ce.error;
     await hydrateExams(qs).catch(e => console.warn("examens blancs", e));   // texte et images chiffrés des examens blancs MAAREK / BONSO
-    return { chapters: ch.data, questions: qs };
+    return { chapters: ch.data, questions: qs, certs: ce.data || [] };
+  }
+
+  // ---- Certifications ajoutées dans Paramètres (table splunk_certs, une par compte).
+  // Chapitres : id = 10000 + cert*100 + n (n = 1 à 99) ; questions : id = 10 000 000 + cert*10 000 + rang.
+  _online() { if (this.offline) throw new Error(navigator.language.startsWith("fr") ? "Connexion Internet nécessaire." : "Internet connection needed."); }
+  async createCert(c, themes) {
+    this._online();
+    const { data, error } = await this.sb.from(T.certs).insert(c).select().single();
+    if (error) throw error;
+    const s = await this.session();
+    const list = (themes && themes.length ? themes : [c.code || c.name]).slice(0, 99);
+    const rows = list.map((title, i) => ({ id: 10000 + data.id * 100 + i + 1, title, title_fr: title, domain: null, owner: s.user.id, cert_id: data.id }));
+    const r = await this.sb.from(T.chapters).insert(rows).select();
+    if (r.error) throw r.error;
+    return { cert: data, chapters: r.data };
+  }
+  async updateCert(id, patch) {
+    this._online();
+    const { data, error } = await this.sb.from(T.certs).update(patch).eq("id", id).select().single();
+    if (error) throw error;
+    return data;
+  }
+  async addCertChapter(certId, n, title) {
+    this._online();
+    const s = await this.session();
+    const { data, error } = await this.sb.from(T.chapters)
+      .insert({ id: 10000 + certId * 100 + n, title, title_fr: title, domain: null, owner: s.user.id, cert_id: certId }).select().single();
+    if (error) throw error;
+    return data;
+  }
+  async renameCertChapter(id, title) {
+    this._online();
+    const { error } = await this.sb.from(T.chapters).update({ title, title_fr: title }).eq("id", id);
+    if (error) throw error;
+  }
+  async addCertQuestions(rows) {
+    this._online();
+    const s = await this.session();
+    const out = [];
+    for (let i = 0; i < rows.length; i += 200) {
+      const { data, error } = await this.sb.from(T.questions).insert(rows.slice(i, i + 200).map(r => ({ ...r, owner: s.user.id }))).select();
+      if (error) throw error;
+      out.push(...data);
+    }
+    return out;
+  }
+  async deleteCertQuestion(id) {
+    this._online();
+    const { error } = await this.sb.from(T.questions).delete().eq("id", id);
+    if (error) throw error;
+  }
+  /** Supprime la certification, ses thèmes, ses questions et les séances faites dessus. */
+  async deleteCert(id, chapterIds) {
+    this._online();
+    if (chapterIds.length) {
+      const a = await this.sb.from(T.attempts).delete().in("chapter_id", chapterIds);
+      if (a.error) throw a.error;
+    }
+    const { error } = await this.sb.from(T.certs).delete().eq("id", id);
+    if (error) throw error;
   }
   async attempts() {
     return this._try(() => this._attempts(), "attempts", async () => {

@@ -1,3 +1,4 @@
+import { certLogo as certLogoHtml } from "./cert-logos.js";
 import { VIDEO_APPS, videoApp, setVideoApp, canPickApp, appInstalled, detectedApps, videoTap, setVideoTap, lastOpen, canNative, ghSettingsHtml, ghSettingsBind } from "./videos.js";
 // Onglet « Paramètres » : voix (téléphone ou voix naturelle téléchargée), lecture à voix haute, mode express,
 // affichage et application. Les réglages de lecture sont ceux de l'onglet Books (mêmes préférences).
@@ -83,6 +84,63 @@ const TX = {
     app: "// APPLICATION", ver: "Version", check: "Check for updates", upToDate: "The app is up to date.", site: "website",
   },
 };
+/**
+ * Questions collées dans Paramètres > Mes certifications. Deux formats :
+ *  - JSON : [{ "question": "…", "options": ["…", "…"], "correct": ["B"], "explanation": "…" }]
+ *  - texte : un bloc par question, séparés par une ligne vide :
+ *      Question…            (une ou plusieurs lignes)
+ *      A. option            (A) A: A- marchent aussi, jusqu'à H)
+ *      B. option
+ *      Réponse : B          (ou « Answer: A, C » pour plusieurs réponses)
+ *      Explication : …      (facultatif, ou « Explanation: »)
+ * Renvoie { ok: [...], bad: [numéros des blocs ignorés] }.
+ */
+export function parseQuestions(text) {
+  const src = String(text || "").trim(), ok = [], bad = [];
+  if (!src) return { ok, bad };
+  if (/^[[{]/.test(src)) {
+    let arr; try { arr = JSON.parse(src); } catch { return { ok, bad: [1], json: true }; }
+    if (!Array.isArray(arr)) arr = [arr];
+    arr.forEach((q, i) => {
+      const opts = Array.isArray(q.options) ? q.options.map(x => String(x).trim()).filter(Boolean) : [];
+      let cor = [].concat(q.correct ?? q.answer ?? []).map(x => (typeof x === "number" ? String.fromCharCode(65 + x) : String(x).trim().toUpperCase().slice(0, 1)));
+      cor = [...new Set(cor)].filter(L => L.charCodeAt(0) - 65 < opts.length && L >= "A").sort();
+      if (!String(q.question || "").trim() || opts.length < 2 || !cor.length) bad.push(i + 1);
+      else ok.push({ question: String(q.question).trim(), options: opts, correct: cor, explanation: String(q.explanation || "").trim() });
+    });
+    return { ok, bad };
+  }
+  // blocs séparés par une ligne vide ; une ligne vide à l'intérieur d'une explication est rattachée au bloc précédent
+  const blocks = [];
+  for (const b of src.split(/\n\s*\n/)) {
+    const hasOpt = /^\s*[A-Ha-h]\s*[).:\-]\s+\S/m.test(b);
+    if (!hasOpt && blocks.length && !/^\s*(réponse|reponse|answer|correct)/im.test(b)) blocks[blocks.length - 1] += "\n\n" + b;
+    else blocks.push(b);
+  }
+  blocks.forEach((b, i) => {
+    const lines = b.split("\n"), qL = [], opts = [], exp = [];
+    let cor = [], where = "q";
+    for (let raw of lines) {
+      const l = raw.trim();
+      let m;
+      if (where !== "exp" && (m = l.match(/^(?:bonnes? réponses?|réponses?|reponses?|answers?|correct(?: answers?)?)\s*[:：=-]\s*(.+)$/i))) {
+        const lead = (m[1].match(/^[A-Ha-h](?:\s*(?:,|;|\/|&|\bet\b|\band\b)?\s*[A-Ha-h](?![\w']))*(?![\w'])/) || [""])[0];
+        cor = lead.toUpperCase().match(/[A-H]/g) || []; where = "ans"; continue;
+      }
+      if ((m = l.match(/^(?:explications?|explanations?|justification)\s*[:：-]\s*(.*)$/i))) { where = "exp"; if (m[1]) exp.push(m[1]); continue; }
+      if (where === "exp") { exp.push(raw); continue; }
+      if ((m = l.match(/^([A-Ha-h])\s*[).:\-]\s+(.+)$/)) && (opts.length || qL.length) && m[1].toUpperCase().charCodeAt(0) - 65 === opts.length) { opts.push(m[2].trim()); where = "o"; continue; }
+      if (where === "o" && l && opts.length) { opts[opts.length - 1] += " " + l; continue; }
+      if (where === "q") qL.push(raw);
+    }
+    const question = qL.join("\n").replace(/^\s*(?:q(?:uestion)?\s*)?\d+\s*[).:-]\s*/i, "").trim();
+    cor = [...new Set(cor)].filter(L => L.charCodeAt(0) - 65 < opts.length).sort();
+    if (!question || opts.length < 2 || !cor.length) bad.push(i + 1);
+    else ok.push({ question, options: opts, correct: cor, explanation: exp.join("\n").trim() });
+  });
+  return { ok, bad };
+}
+
 const DL_MB = 58;   // taille d'une voix (le moteur, 8 Mo, est téléchargé avec la première)
 
 /**
@@ -98,6 +156,64 @@ export function renderSettings(ctx) {
   const B = ctx.books(), P = B.prefs();
   const seg = (name, items, cur) => `<div class="seg" role="group">${items.map(([v, lab]) =>
     `<button class="seg-btn mono" data-${name}="${v}" aria-pressed="${String(v) === String(cur)}">${esc(lab)}</button>`).join("")}</div>`;
+
+  // Mes certifications : état de l'écran (fiche ouverte, formulaire affiché, thème en cours d'ajout de questions)
+  const CS = renderSettings.cs || (renderSettings.cs = { form: false, edit: 0, open: 0, addQ: 0, seeQ: 0, busy: false });
+  const certsHtml = () => {
+    if (!ctx.certs) return "";
+    const list = ctx.certs.list();
+    const form = (c = {}) => `<form class="cc-form" id="cc-form" data-id="${c.id || ""}">
+      <label><span>${esc(fr() ? "Nom de la certification *" : "Certification name *")}</span><input type="text" name="name" required maxlength="160" value="${esc(c.name || "")}" placeholder="AWS Certified Solutions Architect – Professional"></label>
+      <div class="cc-grid">
+        <label><span>${esc(fr() ? "Code de l'examen" : "Exam code")}</span><input type="text" name="code" maxlength="40" value="${esc(c.code || "")}" placeholder="SAP-C02"></label>
+        <label><span>${esc(fr() ? "Éditeur" : "Vendor")}</span><input type="text" name="vendor" maxlength="80" value="${esc(c.vendor || "")}" placeholder="AWS"></label>
+        <label><span>${esc(fr() ? "Questions à l'examen" : "Exam questions")}</span><input type="number" name="exam_q" min="1" max="500" value="${c.exam_q || 60}"></label>
+        <label><span>${esc(fr() ? "Durée (minutes)" : "Duration (minutes)")}</span><input type="number" name="exam_min" min="1" max="1000" value="${c.exam_min || 90}"></label>
+        <label><span>${esc(fr() ? "Réussite (%)" : "Pass mark (%)")}</span><input type="number" name="pass_pct" min="1" max="100" value="${c.pass_pct || 70}"></label>
+      </div>
+      ${c.id ? "" : `<label><span>${esc(fr() ? "Thèmes (un par ligne, facultatif)" : "Topics (one per line, optional)")}</span><textarea name="themes" rows="4" placeholder="${esc(fr() ? "Domaine 1 : …\nDomaine 2 : …" : "Domain 1: …\nDomain 2: …")}"></textarea></label>`}
+      <div class="row"><button class="btn btn-primary btn-sm" type="submit" ${CS.busy ? "disabled" : ""}>${c.id ? "💾 " + esc(fr() ? "Enregistrer" : "Save") : "➕ " + esc(fr() ? "Créer la certification" : "Create the certification")}</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-cc-cancel>${esc(T("cancel"))}</button></div>
+    </form>`;
+    const qHelp = fr()
+      ? "Une question par bloc, séparées par une ligne vide :\nQuelle est la question ?\nA. Première proposition\nB. Deuxième proposition\nC. Troisième proposition\nD. Quatrième proposition\nRéponse : B\nExplication : pourquoi B est la bonne réponse.\n\nPlusieurs bonnes réponses : « Réponse : A, C ». Le format JSON [{\"question\", \"options\", \"correct\", \"explanation\"}] marche aussi."
+      : "One question per block, separated by an empty line:\nWhat is the question?\nA. First option\nB. Second option\nC. Third option\nD. Fourth option\nAnswer: B\nExplanation: why B is right.\n\nSeveral right answers: “Answer: A, C”. JSON [{\"question\", \"options\", \"correct\", \"explanation\"}] works too.";
+    const theme = (c, th) => `<li class="cc-theme">
+      <div class="cc-th-row"><span class="mono">${esc(th.title)}</span><span class="muted small mono">${th.n} Q</span>
+        <span class="row">
+          <button class="btn btn-ghost btn-xs" data-cc-addq="${th.id}">➕ ${esc(fr() ? "Questions" : "Questions")}</button>
+          ${th.n ? `<button class="btn btn-ghost btn-xs" data-cc-seeq="${th.id}">👁 ${esc(fr() ? "Voir" : "View")}</button>` : ""}
+          <button class="btn btn-ghost btn-xs" data-cc-ren="${th.id}" data-title="${esc(th.title)}">✏️</button>
+        </span></div>
+      ${CS.addQ === th.id ? `<div class="cc-addq">
+        <textarea id="cc-qtext" rows="10" placeholder="${esc(qHelp)}"></textarea>
+        <p class="muted small" id="cc-qprev">${esc(fr() ? "Colle ou écris tes questions, l'aperçu compte celles qui sont reconnues." : "Paste or type your questions, the preview counts the ones recognized.")}</p>
+        <div class="row"><button class="btn btn-primary btn-sm" data-cc-qsave="${th.id}" ${CS.busy ? "disabled" : ""}>💾 ${esc(fr() ? "Ajouter au thème" : "Add to the topic")}</button>
+        <button class="btn btn-ghost btn-sm" data-cc-qcancel>${esc(T("cancel"))}</button></div>
+      </div>` : ""}
+      ${CS.seeQ === th.id ? `<ol class="cc-qlist">${ctx.certs.questions(th.id).map(q => `<li><span>${esc(q.question.length > 160 ? q.question.slice(0, 160) + "…" : q.question)} <span class="muted mono small">→ ${esc([].concat(q.correct).join(", "))}</span></span>
+        <button class="btn btn-ghost btn-xs" data-cc-qdel="${q.id}" title="${esc(fr() ? "Supprimer la question" : "Delete the question")}">🗑</button></li>`).join("")}</ol>` : ""}
+    </li>`;
+    return `<section class="panel set-sec" id="set-certs">
+      <h3 class="mono">🎓 ${esc(fr() ? "// MES CERTIFICATIONS" : "// MY CERTIFICATIONS")}</h3>
+      <p class="muted">${esc(fr() ? "Ajoute une nouvelle certification : elle apparaît dans l'Entraînement avec son badge, ses thèmes, ses questions et un examen blanc chronométré. Tout est gardé dans ton compte, sur tous tes appareils." : "Add a new certification: it shows up in Practice with its badge, topics, questions and a timed practice exam. Everything is kept in your account, on all your devices.")}</p>
+      ${list.length ? `<ul class="cc-list">${list.map(c => `<li class="cc-item${CS.open === c.id ? " open" : ""}">
+        <div class="cc-head">${certLogoHtml(c.k)}<div class="cc-title"><strong>${esc(c.name)}</strong>
+          <span class="muted small mono">${esc([c.code, c.vendor].filter(Boolean).join(" · "))}${c.code || c.vendor ? " · " : ""}${c.exam_q} Q · ${c.exam_min} min · ${esc(fr() ? "réussite" : "pass")} ${c.pass_pct} %${c.archived ? " · 🗄️" : ""}</span>
+          <span class="muted small">${esc(fr() ? `${c.themes.length} thème(s), ${c.themes.reduce((n, x) => n + x.n, 0)} question(s)` : `${c.themes.length} topic(s), ${c.themes.reduce((n, x) => n + x.n, 0)} question(s)`)}</span></div></div>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" data-cc-go="${c.k}">▶ ${esc(fr() ? "S'entraîner" : "Practice")}</button>
+          <button class="btn btn-ghost btn-sm" data-cc-open="${c.id}">${CS.open === c.id ? "▴" : "▾"} ${esc(fr() ? "Thèmes et questions" : "Topics and questions")}</button>
+          <button class="btn btn-ghost btn-sm" data-cc-edit="${c.id}">✏️ ${esc(fr() ? "Modifier" : "Edit")}</button>
+          <button class="btn btn-ghost btn-sm" data-cc-del="${c.id}">🗑 ${esc(T("rm"))}</button>
+        </div>
+        ${CS.edit === c.id ? form(c) : ""}
+        ${CS.open === c.id ? `<ul class="cc-themes">${c.themes.map(th => theme(c, th)).join("")}</ul>
+          <div class="row cc-newth"><input type="text" id="cc-newth" maxlength="160" placeholder="${esc(fr() ? "Nouveau thème (ex. Domaine 3 : …)" : "New topic (e.g. Domain 3: …)")}"><button class="btn btn-ghost btn-sm" data-cc-thadd="${c.id}">➕ ${esc(fr() ? "Ajouter le thème" : "Add topic")}</button></div>` : ""}
+      </li>`).join("")}</ul>` : ""}
+      ${CS.form ? form() : `<button class="btn btn-primary btn-sm" id="cc-new">➕ ${esc(fr() ? "Ajouter une certification" : "Add a certification")}</button>`}
+    </section>`;
+  };
 
   let st = {};
   const readSt = () => { try { st = AV ? JSON.parse(AV.status() || "{}") : {}; } catch { st = {}; } };
@@ -146,6 +262,8 @@ export function renderSettings(ctx) {
         <p class="muted small" id="set-off-sto"></p>
         <p class="muted small">${esc(fr() ? "Vidéos : sur PC, enregistrez-les dans un dossier (bouton 💾 des vidéos) pour les lire sans Internet." : "Videos: on PC, save them to a folder (💾 button on videos) to play them without Internet.")}</p>
       </section>` : ""}
+
+      ${certsHtml()}
 
       <section class="panel set-sec">
         <h3 class="mono">${esc(T("voice"))}</h3>
@@ -220,6 +338,69 @@ export function renderSettings(ctx) {
       </section>
     </section>`;
     bind();
+    bindCerts();
+  };
+
+  const bindCerts = () => {
+    if (!ctx.certs) return;
+    const $ = q => app.querySelector(q), all = (q, f) => app.querySelectorAll(q).forEach(f);
+    const run = async (fn, okMsg) => {
+      CS.busy = true;
+      try { const r = await fn(); CS.busy = false; if (okMsg) ctx.toast(typeof okMsg === "function" ? okMsg(r) : okMsg, "ok"); paint(); return r; }
+      catch (e) { CS.busy = false; console.error(e); ctx.toast((fr() ? "Échec : " : "Failed: ") + (e.message || e), "err"); paint(); }
+    };
+    const nb = $("#cc-new"); if (nb) nb.onclick = () => { CS.form = true; CS.edit = 0; paint(); $("#cc-form input[name=name]").focus(); };
+    all("[data-cc-cancel]", b => b.onclick = () => { CS.form = false; CS.edit = 0; paint(); });
+    const f = $("#cc-form");
+    if (f) f.onsubmit = e => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(f));
+      const num = (x, lo, hi, d) => Math.min(hi, Math.max(lo, Math.round(+x) || d));
+      const c = { name: String(v.name || "").trim(), code: String(v.code || "").trim() || null, vendor: String(v.vendor || "").trim() || null,
+        exam_q: num(v.exam_q, 1, 500, 60), exam_min: num(v.exam_min, 1, 1000, 90), pass_pct: num(v.pass_pct, 1, 100, 70) };
+      if (!c.name) return;
+      const id = +f.dataset.id;
+      if (id) run(() => ctx.certs.update(id, c).then(() => { CS.edit = 0; }), fr() ? "Certification enregistrée." : "Certification saved.");
+      else {
+        const themes = String(v.themes || "").split("\n").map(x => x.trim()).filter(Boolean);
+        run(() => ctx.certs.create(c, themes).then(k => { CS.form = false; CS.open = +k.slice(1); }),
+          fr() ? `« ${c.name} » est ajoutée. Ajoute maintenant ses questions dans chaque thème.` : `“${c.name}” added. Now add its questions in each topic.`);
+      }
+    };
+    all("[data-cc-go]", b => b.onclick = () => ctx.certs.open(b.dataset.ccGo));
+    all("[data-cc-open]", b => b.onclick = () => { CS.open = CS.open === +b.dataset.ccOpen ? 0 : +b.dataset.ccOpen; CS.addQ = CS.seeQ = 0; paint(); });
+    all("[data-cc-edit]", b => b.onclick = () => { CS.edit = CS.edit === +b.dataset.ccEdit ? 0 : +b.dataset.ccEdit; CS.form = false; paint(); });
+    all("[data-cc-del]", b => b.onclick = () => {
+      const c = ctx.certs.list().find(x => x.id === +b.dataset.ccDel); if (!c) return;
+      if (!confirm(fr() ? `Supprimer « ${c.name} », ses thèmes, ses questions et les séances faites dessus ? C'est définitif (pour la masquer seulement, utilise Archives).` : `Delete “${c.name}”, its topics, questions and the sessions done on it? This is permanent (to only hide it, use Archives).`)) return;
+      run(() => ctx.certs.remove(c.id), fr() ? "Certification supprimée." : "Certification deleted.");
+    });
+    all("[data-cc-thadd]", b => b.onclick = () => {
+      const t = ($("#cc-newth").value || "").trim(); if (!t) return;
+      run(() => ctx.certs.addTheme(+b.dataset.ccThadd, t), fr() ? "Thème ajouté." : "Topic added.");
+    });
+    all("[data-cc-ren]", b => b.onclick = () => {
+      const t = (prompt(fr() ? "Nom du thème" : "Topic name", b.dataset.title) || "").trim();
+      if (t && t !== b.dataset.title) run(() => ctx.certs.renameTheme(+b.dataset.ccRen, t));
+    });
+    all("[data-cc-addq]", b => b.onclick = () => { CS.addQ = CS.addQ === +b.dataset.ccAddq ? 0 : +b.dataset.ccAddq; CS.seeQ = 0; paint(); const ta = $("#cc-qtext"); if (ta) ta.focus(); });
+    all("[data-cc-seeq]", b => b.onclick = () => { CS.seeQ = CS.seeQ === +b.dataset.ccSeeq ? 0 : +b.dataset.ccSeeq; CS.addQ = 0; paint(); });
+    all("[data-cc-qcancel]", b => b.onclick = () => { CS.addQ = 0; paint(); });
+    const ta = $("#cc-qtext"), pv = $("#cc-qprev");
+    if (ta && pv) ta.oninput = () => {
+      const r = parseQuestions(ta.value);
+      pv.textContent = !ta.value.trim() ? "" : (fr() ? `${r.ok.length} question(s) reconnue(s)` : `${r.ok.length} question(s) recognized`)
+        + (r.bad.length ? (fr() ? ` · bloc(s) ignoré(s) : ${r.bad.join(", ")} (question, 2 propositions et « Réponse : » nécessaires)` : ` · block(s) skipped: ${r.bad.join(", ")} (question, 2 options and “Answer:” needed)`) : "");
+    };
+    all("[data-cc-qsave]", b => b.onclick = () => {
+      const r = parseQuestions(ta ? ta.value : "");
+      if (!r.ok.length) { ctx.toast(fr() ? "Aucune question reconnue : vérifie le format (exemple dans la zone de texte)." : "No question recognized: check the format (example in the text box).", "err"); return; }
+      if (r.bad.length && !confirm(fr() ? `${r.bad.length} bloc(s) ne sont pas reconnus et seront ignorés. Continuer ?` : `${r.bad.length} block(s) are not recognized and will be skipped. Continue?`)) return;
+      run(() => ctx.certs.addQuestions(+b.dataset.ccQsave, r.ok).then(n => { CS.addQ = 0; return n; }), n => (fr() ? `${n} question(s) ajoutée(s).` : `${n} question(s) added.`));
+    });
+    all("[data-cc-qdel]", b => b.onclick = () => {
+      if (confirm(fr() ? "Supprimer cette question ?" : "Delete this question?")) run(() => ctx.certs.deleteQuestion(+b.dataset.ccQdel));
+    });
   };
 
   const sample = lang => (lang === "fr" ? TX[L].sample : TX[L].sampleEn);
@@ -296,4 +477,5 @@ export function renderSettings(ctx) {
   // progression du téléchargement envoyée par l'appli
   window.__voiceState = () => { if (document.querySelector(".settings")) paint(); };
   paint();
+  if (ctx.anchor === "certs") { const el = app.querySelector("#set-certs"); if (el) el.scrollIntoView({ block: "start" }); }
 }

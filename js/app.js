@@ -1,5 +1,5 @@
 import { SupabaseStore, LocalStore, latestByQuestion } from "./store.js";
-import { t, getLang, setLang, locale } from "./i18n.js";
+import { t, getLang, setLang, locale, addTexts } from "./i18n.js";
 import { offlineEnabled, registerSW, unregisterSW, autonomous, setAutonomous, precacheSite, storageInfo } from "./offline.js";
 import { createSuivi } from "./suivi.js";
 import { createAwsPlan } from "./aws-plan.js";
@@ -10,7 +10,7 @@ import { initCast, isCastTv, renderTvHome, tvSignInAuto, tvSignedIn, tvCheckLogi
 import { forEar } from "./speech.js";
 import { renderSettings, xpSettings } from "./settings.js";
 import { renderExams, examQuick } from "./exams.js";
-import { certLogo } from "./cert-logos.js";
+import { certLogo, setCustomLogo } from "./cert-logos.js";
 import { fillExamImages, richHtml, richPlain, isRich } from "./exam-content.js";
 import { createCyber } from "./cyber.js";
 import { initVideos, renderVideos, videosRefresh } from "./videos.js";
@@ -20,11 +20,15 @@ const IN_APP = !!window.AndroidTTS;
 
 const CFG = window.SPLUNK_CONFIG || {};
 const PASS = CFG.PASS_MARK || 70;
-const DOMAIN_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 31, 32, 36, 37, 21, 22, 23, 24, 25, 26, 27, 33, 34, 35, 38, 39, 40];  // 21-27 : AWS SCS-C03, cours vidéo STHITHAPRAGNA (domaines 1 à 6 + synthèse)  // 1-8 : SPLK-1001, 11-20 : SPLK-1002, 31-32 : AWS SAA-C03 (parties I et II du livre), 36-37 : AWS questions extraites des livres (Clinton, Neal Davis), 33-35 : CEH (parties I à III), 38-40 : Databricks DEA (parties I à III)
-const dNum = d => (d === 36 || d === 37 ? "Q" + (d - 35) : d >= 21 && d <= 27 ? (d === 27 ? "S" : "D" + (d - 20)) : d >= 38 ? d - 37 : d > 32 ? d - 32 : d > 30 ? d - 30 : d > 10 ? d - 10 : d);   // numéro de thème affiché
+let DOMAIN_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 31, 32, 36, 37, 21, 22, 23, 24, 25, 26, 27, 33, 34, 35, 38, 39, 40];  // 21-27 : AWS SCS-C03, cours vidéo STHITHAPRAGNA (domaines 1 à 6 + synthèse)  // 1-8 : SPLK-1001, 11-20 : SPLK-1002, 31-32 : AWS SAA-C03 (parties I et II du livre), 36-37 : AWS questions extraites des livres (Clinton, Neal Davis), 33-35 : CEH (parties I à III), 38-40 : Databricks DEA (parties I à III)
+const dNum = d => (d >= 1000 ? "QCM" : d === 36 || d === 37 ? "Q" + (d - 35) : d >= 21 && d <= 27 ? (d === 27 ? "S" : "D" + (d - 20)) : d >= 38 ? d - 37 : d > 32 ? d - 32 : d > 30 ? d - 30 : d > 10 ? d - 10 : d);   // numéro de thème affiché
 /** Secondes par question à l'examen : SPLK = 60 questions en 60 minutes ; AWS SAA-C03 = 65 questions en 130 minutes ; CEH = 125 questions en 4 heures. */
-const secPerQ = sec => (sec === "ceh" ? 115 : sec === "scs" ? 155 : sec === "aws" || sec === "dbx" ? 120 : 60);   // Databricks DEA : 45 questions en 90 minutes
-const SECTIONS = ["guide", "practice", "aws", "scs", "ceh", "dbx"];   // scs : AWS SCS-C03 (65 questions en 170 minutes)
+const secPerQ = sec => (customCert(sec) ? Math.max(20, Math.round(customCert(sec).exam_min * 60 / customCert(sec).exam_q)) : sec === "ceh" ? 115 : sec === "scs" ? 155 : sec === "aws" || sec === "dbx" ? 120 : 60);   // Databricks DEA : 45 questions en 90 minutes
+const BUILTIN_SECS = ["guide", "practice", "aws", "scs", "ceh", "dbx"];   // scs : AWS SCS-C03 (65 questions en 170 minutes)
+let SECTIONS = [...BUILTIN_SECS];   // + certifications ajoutées dans Paramètres (clés c<id>)
+const BUILTIN_DOMAINS = [];
+/** Certification ajoutée dans Paramètres (section « c<id> »), ou null. */
+const customCert = k => (/^c\d+$/.test(k) && state.certs ? state.certs.find(c => "c" + c.id === k) || null : null);
 
 const app = document.getElementById("app");
 const state = {
@@ -33,7 +37,8 @@ const state = {
   attempts: [], latest: new Map(),
   quiz: null, timer: null, lastResult: null,
   view: "boot", authMode: "login",
-  section: (() => { try { const v = localStorage.getItem("splunk-section"); return SECTIONS.includes(v) ? v : "guide"; } catch { return "guide"; } })(),
+  section: (() => { try { const v = localStorage.getItem("splunk-section"); return SECTIONS.includes(v) || /^c\d+$/.test(v) ? v : "guide"; } catch { return "guide"; } })(),
+  certs: [],
 };
 
 // ------------------------------------------------------------------ utils
@@ -237,7 +242,38 @@ const chById = id => state.chapters.find(c => c.id === id);
 //      « aws » = AWS Certified Solutions Architect – Associate (200 = test d'évaluation, 201-213 = chapitres 1 à 13),
 //      « ceh » = EC-Council Certified Ethical Hacker (300 = examen blanc du guide, 301-314 = chapitres 1 à 14),
 //      « dbx » = Databricks Certified Data Engineer Associate (400 = examen blanc, 401-409 = chapitres du livre d'Alhussein)
-const secOf = chId => (chId >= 500 ? "scs" : chId >= 400 ? "dbx" : chId >= 300 ? "ceh" : chId >= 200 ? "aws" : chId > 100 ? "practice" : "guide");
+const secOf = chId => (chId >= 10000 ? "c" + Math.floor((chId - 10000) / 100) : chId >= 500 ? "scs" : chId >= 400 ? "dbx" : chId >= 300 ? "ceh" : chId >= 200 ? "aws" : chId > 100 ? "practice" : "guide");
+/**
+ * Certifications ajoutées dans Paramètres : onglet de l'Entraînement, textes, badge, thèmes (domaine 1000 + id).
+ * Les thèmes et questions d'une certification d'un autre compte (lecture publique des tables) sont ignorés.
+ */
+function applyCerts(certs, chapters, questions) {
+  state.certs = (certs || []).slice().sort((a, b) => a.id - b.id);
+  const ids = new Set(state.certs.map(c => c.id));
+  const keepCh = c => c.id < 10000 || ids.has(Math.floor((c.id - 10000) / 100));
+  chapters = chapters.filter(keepCh);
+  const okCh = new Set(chapters.map(c => c.id));
+  questions = questions.filter(q => q.chapter_id < 10000 || okCh.has(q.chapter_id));
+  if (!BUILTIN_DOMAINS.length) BUILTIN_DOMAINS.push(...DOMAIN_IDS);
+  DOMAIN_IDS = [...BUILTIN_DOMAINS];
+  SECTIONS = [...BUILTIN_SECS];
+  for (const c of state.certs) {
+    const k = "c" + c.id, d = 1000 + c.id, short = c.code || c.name;
+    SECTIONS.push(k); DOMAIN_IDS.push(d);
+    addTexts("sec." + k, short);
+    addTexts("domain." + d, c.name);
+    setCustomLogo(k, short, c.name);
+    for (const ch of chapters) if (ch.cert_id === c.id || Math.floor((ch.id - 10000) / 100) === c.id) ch.domain = d;
+  }
+  return { chapters, questions };
+}
+/** Recharge l'appli après un changement fait dans Paramètres > Mes certifications. */
+function setContent(certs, chapters, questions) {
+  const v = applyCerts(certs, chapters, questions);
+  state.chapters = v.chapters; state.questions = v.questions;
+  state.byId = new Map(state.questions.map(q => [q.id, q]));
+  if (offlineEnabled() && state.store.downloadOffline) state.store.downloadOffline({ chapters: state.chapters, questions: state.questions, certs: state.certs }).catch(() => {});
+}
 const secChapters = () => state.chapters.filter(c => secOf(c.id) === state.section);
 const secQuestions = () => state.questions.filter(q => secOf(q.chapter_id) === state.section);
 const hasSec = k => state.chapters.some(c => secOf(c.id) === k);
@@ -342,6 +378,7 @@ function testGroups(tests) {
   return out;
 }
 function chLabel(id) {
+  if (id >= 10000) { const c = customCert(secOf(id)); return `${String((c && (c.code || c.name)) || "CERT").replace(/[^\w-]+/g, "_").toUpperCase()}_T${pad((id - 10000) % 100)}`; }
   if (id > 510 && id < 600) return `STH_M${pad(id - 510)}`;
   if (id > 500 && id < 510) return `STH_EB${id - 500}`;
   if (id === 400) return "DBX_TEST";
@@ -535,6 +572,7 @@ const CAR_CERT = {
 const CAR_PAUSE = "@pause:5000";        // temps pour réfléchir avant la réponse (lu par AutoService)
 /** Nom parlé d'un chapitre : « Chapitre 3 », « Module 7 », « Thème 2 », « Examen blanc ». */
 function carChLabel(id, fr) {
+  if (id >= 10000) return (fr ? "Thème " : "Topic ") + ((id - 10000) % 100);
   if (id > 510 && id < 600) return "STHITHAPRAGNA, module " + (id - 510);
   if (id > 500 && id < 510) return "STHITHAPRAGNA, " + (fr ? "examen blanc " : "practice exam ") + (id - 500);
   if (id === 400 || id === 300 || id === 200) return fr ? "Examen blanc" : "Practice exam";
@@ -555,7 +593,7 @@ function carCourses() {
     const id = "cert-" + sec;
     const chs = state.chapters.filter(ch => secOf(ch.id) === sec).sort((a, b) => a.id - b.id);
     if (!chs.length || isArchived(sec)) { try { if (c.bookVersion(id)) c.removeBook(id); } catch { /* */ } continue; }
-    const title = CAR_CERT[sec][ui], out = [];
+    const cc = customCert(sec), title = cc ? cc.name + (cc.code ? ` (${cc.code})` : "") : CAR_CERT[sec][ui], out = [];
     for (const ch of chs) {
       const qs = state.questions.filter(q => q.chapter_id === ch.id).sort((a, b) => a.id - b.id);
       if (!qs.length) continue;
@@ -608,7 +646,66 @@ function renderSettingsView() {
       setCert: (k, on) => { if (on && visibleSecs().filter(x => x !== k).length < 1) return false; setArchived(k, on); return true; },
       cursus: () => Object.keys(CURSUS).map(k => ({ k, name: CURSUS[k], on: cursusArch().includes(k) })),
       setCursus: (k, on) => { setCursusArch(k, on); return true; } },
+    certs: state.store && state.store.createCert ? certsApi() : null,
+    anchor: (location.hash.match(/^#\/?settings\/(\w+)/) || [])[1] || "",
     theme: currentTheme, setTheme, checkUpdate: async () => { try { localStorage.removeItem(UPD_KEY); } catch {} await checkUpdate(); return !!(updInfo && updInfo.versionCode > APP_VC); } });
+}
+/** Paramètres > Mes certifications : créer, modifier, supprimer une certification, ses thèmes et ses questions. */
+function certsApi() {
+  const st = state.store;
+  const chOf = id => state.chapters.filter(c => c.id >= 10000 && Math.floor((c.id - 10000) / 100) === id).sort((a, b) => a.id - b.id);
+  const reload = (certs, chapters, questions) => { setContent(certs, chapters, questions); if (window.AndroidCar) setTimeout(carCourses, 500); };
+  return {
+    list: () => state.certs.map(c => ({ ...c, k: "c" + c.id, archived: isArchived("c" + c.id),
+      themes: chOf(c.id).map(ch => ({ id: ch.id, title: ch.title, n: state.questions.filter(q => q.chapter_id === ch.id).length })) })),
+    questions: chId => state.questions.filter(q => q.chapter_id === chId).sort((a, b) => a.number - b.number),
+    async create(c, themes) {
+      const r = await st.createCert(c, themes);
+      reload([...state.certs, r.cert], [...state.chapters, ...r.chapters], state.questions);
+      return "c" + r.cert.id;
+    },
+    async update(id, patch) {
+      const c = await st.updateCert(id, patch);
+      reload(state.certs.map(x => (x.id === id ? c : x)), state.chapters, state.questions);
+    },
+    async addTheme(id, title) {
+      const used = new Set(chOf(id).map(c => (c.id - 10000) % 100));
+      let n = 1; while (used.has(n) && n < 100) n++;
+      if (n > 99) throw new Error(getLang() === "fr" ? "99 thèmes au maximum." : "99 topics at most.");
+      const ch = await st.addCertChapter(id, n, title);
+      reload(state.certs, [...state.chapters, ch], state.questions);
+    },
+    async renameTheme(chId, title) {
+      await st.renameCertChapter(chId, title);
+      reload(state.certs, state.chapters.map(c => (c.id === chId ? { ...c, title, title_fr: title } : c)), state.questions);
+    },
+    /** qs : [{ question, options[], correct[], explanation }] ajoutées à la suite du thème. */
+    async addQuestions(chId, qs) {
+      const id = Math.floor((chId - 10000) / 100);
+      const mine = state.questions.filter(q => q.id >= 10000000 + id * 10000 && q.id < 10000000 + (id + 1) * 10000);
+      let next = mine.reduce((m, q) => Math.max(m, q.id), 10000000 + id * 10000);
+      let num = state.questions.filter(q => q.chapter_id === chId).reduce((m, q) => Math.max(m, q.number), 0);
+      if (next + qs.length >= 10000000 + (id + 1) * 10000) throw new Error(getLang() === "fr" ? "9 999 questions au maximum par certification." : "9,999 questions at most per certification.");
+      const rows = qs.map(q => ({ id: ++next, chapter_id: chId, number: ++num, question: q.question, options: q.options, correct: q.correct,
+        explanation: q.explanation || "", multi: q.correct.length > 1, question_fr: null, options_fr: null, explanation_fr: null, scenario: null, scenario_fr: null }));
+      const saved = await st.addCertQuestions(rows);
+      reload(state.certs, state.chapters, [...state.questions, ...saved]);
+      return saved.length;
+    },
+    async deleteQuestion(qid) {
+      await st.deleteCertQuestion(qid);
+      reload(state.certs, state.chapters, state.questions.filter(q => q.id !== qid));
+    },
+    async remove(id) {
+      const chs = chOf(id).map(c => c.id);
+      await st.deleteCert(id, chs);
+      const qids = new Set(state.questions.filter(q => chs.includes(q.chapter_id)).map(q => q.id));
+      reload(state.certs.filter(c => c.id !== id), state.chapters.filter(c => !chs.includes(c.id)), state.questions.filter(q => !qids.has(q.id)));
+      if (state.section === "c" + id) state.section = "guide";
+      await refreshProgress().catch(() => {});
+    },
+    open: k => { state.section = k; try { localStorage.setItem("splunk-section", k); } catch { /* */ } go(""); },
+  };
 }
 function renderExamsView() {
   stopTimer();
@@ -616,7 +713,25 @@ function renderExamsView() {
   renderExams({ app, esc, getLang, hash: location.hash, hasSec, isArchived });
 }
 /** Encadré d'accueil : résumé de l'examen officiel de la certification affichée, lien vers sa fiche. */
+function customSub(c, n, nc) {
+  const fr = getLang() === "fr";
+  return fr ? `${c.name}${c.vendor ? " (" + c.vendor + ")" : ""} : ${n} question${n > 1 ? "s" : ""} dans ${nc} thème${nc > 1 ? "s" : ""}. Certification ajoutée dans Paramètres, où tu ajoutes ses thèmes et ses questions.`
+    : `${c.name}${c.vendor ? " (" + c.vendor + ")" : ""}: ${n} question${n > 1 ? "s" : ""} in ${nc} topic${nc > 1 ? "s" : ""}. Certification added in Settings, where you add its topics and questions.`;
+}
+/** Certification ajoutée dans Paramètres : examen (nombre de questions, durée, réussite) et examen blanc tiré au hasard. */
+function customExamPanel(c, sec) {
+  const fr = getLang() === "fr", n = state.questions.filter(q => secOf(q.chapter_id) === sec).length, k = Math.min(n, c.exam_q);
+  return `<section class="panel exam-panel">
+    <div class="cert-head">${certLogo(sec, 52)}<div><h3 class="mono">📋 ${esc(fr ? "L'examen" : "The exam")}${c.code ? " · " + esc(c.code) : ""}</h3>
+    <p class="muted mono small">${esc(`${c.exam_q} questions · ${c.exam_min} min · ${fr ? "réussite" : "pass"} ${c.pass_pct} %`)}</p></div></div>
+    <div class="row">
+      ${n ? `<button class="btn btn-primary btn-sm" id="btn-cexam">🎯 ${esc(fr ? `Examen blanc (${k} Q, ${Math.round(k * secPerQ(sec) / 60)} min)` : `Practice exam (${k} Q, ${Math.round(k * secPerQ(sec) / 60)} min)`)}</button>` : `<p class="muted small">${esc(fr ? "Pas encore de questions." : "No questions yet.")}</p>`}
+      <a class="btn btn-ghost btn-sm" href="#/settings/certs">⚙️ ${esc(fr ? "Thèmes et questions" : "Topics and questions")}</a>
+    </div>
+  </section>`;
+}
 function examPanel(sec) {
+  if (customCert(sec)) return customExamPanel(customCert(sec), sec);
   const x = examQuick(sec, getLang()); if (!x) return "";
   const fr = getLang() === "fr";
   return `<section class="panel exam-panel">
@@ -842,7 +957,8 @@ async function start() {
   state.view = "boot";
   app.innerHTML = `<div class="boot"><p class="mono">&gt; ${esc(t("boot.load"))}<span class="cursor">_</span></p></div>`;
   try {
-    const { chapters, questions } = await state.store.loadContent();
+    const raw = await state.store.loadContent();
+    const { chapters, questions } = applyCerts(raw.certs, raw.chapters, raw.questions);
     state.chapters = chapters;
     state.questions = questions;
     state.byId = new Map(questions.map(q => [q.id, q]));
@@ -859,7 +975,7 @@ async function start() {
     // Appli Android et site : tout est téléchargé automatiquement pour pouvoir réviser hors ligne
     // (et rouvrir l'application sans connexion ni nouvelle authentification).
     if (state.store.kind === "supabase" && !state.store.offline && !offlineEnabled()) {
-      state.store.downloadOffline({ chapters, questions })
+      state.store.downloadOffline({ chapters, questions, certs: state.certs })
         .then(() => offlineBooks(null, true))
         .then(() => { toast(t("off.done", { n: questions.length }), "ok"); if (state.view === "home") renderHome(); })
         .catch(e => { console.error(e); toast(t("off.fail") + (e.message || e), "err"); });
@@ -908,7 +1024,7 @@ async function downloadOffline(btn) { await downloadAll(btn); renderHome(); }
 async function downloadAll(btn) {
   btn.disabled = true; btn.textContent = t("off.downloading");
   try {
-    await state.store.downloadOffline({ chapters: state.chapters, questions: state.questions });
+    await state.store.downloadOffline({ chapters: state.chapters, questions: state.questions, certs: state.certs });
     const sw = IN_APP || await registerSW();
     const bi = await offlineBooks(btn);
     toast((sw ? t("off.done", { n: state.questions.length }) : t("off.doneNoSW")) + (bi ? " " + t("off.books", { b: bi.books, c: bi.ch }) : ""), "ok");
@@ -928,7 +1044,7 @@ async function toggleAutonomous(btn) {
   btn.disabled = true;
   try {
     if (!state.store.offline) {   // copie fraîche avant de partir : questions, progression, livres et résumés, fichiers du site
-      await state.store.downloadOffline({ chapters: state.chapters, questions: state.questions });
+      await state.store.downloadOffline({ chapters: state.chapters, questions: state.questions, certs: state.certs });
       await offlineBooks(btn);
       if (!IN_APP) { btn.textContent = getLang() === "fr" ? "Copie du site…" : "Copying the site…"; await registerSW(); await precacheSite(); }
       try { await suivi().sync(true); } catch { /* */ }
@@ -986,7 +1102,7 @@ function route() {
   if (h === "quiz" && state.quiz) return renderQuiz();
   if (h === "results" && state.lastResult) return renderResults();
   if (h === "history") return renderHistory();
-  if (h === "settings") return renderSettingsView();
+  if (h === "settings" || h.startsWith("settings/")) return renderSettingsView();
   if (h === "exams" || h.startsWith("exams/")) return renderExamsView();
   if (h === "suivi") return renderSuiviView();
   if (h === "books" || h.startsWith("books/")) return renderBooksView();
@@ -1228,8 +1344,8 @@ function renderHome() {
     <p class="mono kicker">${kicker}</p>
     <h1 class="glitch" data-text="${heroT}">${heroT}</h1>
     ${tabs}
-    ${sec === "aws" ? `<div class="hero-logos">${certLogo("saa", 72, "", false)}</div>` : sec === "scs" ? `<div class="hero-logos">${certLogo("scs", 72, "", false)}</div>` : sec === "dbx" ? `<div class="hero-logos">${certLogo("dbx", 72, "", false)}</div>` : ""}
-    <p class="muted">${esc(sec === "scs" ? t("home.subScs", { n: total, c: SC.filter(c => c.domain).length }) : sec === "dbx" ? t("home.subDbx", { n: total, c: SC.length }) : sec === "ceh" ? t("home.subCeh", { n: total, c: SC.length }) : sec === "aws" ? t("home.subAws", { n: total, c: SC.length }) : sec === "practice" ? t("home.subPractice", { n: total }) : t("home.sub", { n: total, c: SC.length }))}</p>
+    ${customCert(sec) ? `<div class="hero-logos">${certLogo(sec, 72, "", false)}</div>` : sec === "aws" ? `<div class="hero-logos">${certLogo("saa", 72, "", false)}</div>` : sec === "scs" ? `<div class="hero-logos">${certLogo("scs", 72, "", false)}</div>` : sec === "dbx" ? `<div class="hero-logos">${certLogo("dbx", 72, "", false)}</div>` : ""}
+    <p class="muted">${esc(customCert(sec) ? customSub(customCert(sec), total, SC.length) : sec === "scs" ? t("home.subScs", { n: total, c: SC.filter(c => c.domain).length }) : sec === "dbx" ? t("home.subDbx", { n: total, c: SC.length }) : sec === "ceh" ? t("home.subCeh", { n: total, c: SC.length }) : sec === "aws" ? t("home.subAws", { n: total, c: SC.length }) : sec === "practice" ? t("home.subPractice", { n: total }) : t("home.sub", { n: total, c: SC.length }))}</p>
     <div class="stats">
       <div class="stat"><span class="stat-val mono">${seen}<small>/${total}</small></span><span class="stat-lbl">${esc(t("home.seen"))}</span></div>
       <div class="stat"><span class="stat-val mono">${seen ? pct(ok, seen) : 0}<small>%</small></span><span class="stat-lbl">${esc(t("home.rate"))}</span></div>
@@ -1272,6 +1388,11 @@ function renderHome() {
   </section>`;
 
   app.querySelectorAll("[data-section]").forEach(b => b.onclick = () => setSection(b.dataset.section));
+  const cx = document.getElementById("btn-cexam");
+  if (cx) cx.onclick = () => {
+    const c = customCert(sec), qs = shuffle(SQ).slice(0, c.exam_q);
+    startQuiz({ mode: "exam", chapter_id: null, lab: { k: "exam", n: qs.length }, questions: qs, feedback: false, timed: qs.length * SEC_PER_Q });
+  };
   app.querySelectorAll("[data-exam-chapter]").forEach(b => b.onclick = () => {
     const id = +b.dataset.examChapter;
     const qs = state.questions.filter(q => q.chapter_id === id);
@@ -1332,7 +1453,7 @@ function labelOf(lab) {
     case "test": return t("mode.test", { name: chTitle(chById(lab.id)) });
     case "chapter": return `${chLabel(lab.id)} · ${chTitle(chById(lab.id))}`;
     case "mistakesCh": return t("mode.mistakesCh", { n: chLabel(lab.id) });
-    case "domain": return t("mode.domain", { d: dNum(lab.d), name: t("domain." + lab.d) });
+    case "domain": return lab.d >= 1000 ? `${t("domain." + lab.d)} · ${getLang() === "fr" ? "tous les thèmes" : "all topics"}` : t("mode.domain", { d: dNum(lab.d), name: t("domain." + lab.d) });
     case "exam": return t("mode.exam", { n: lab.n });
     case "express": return t("mode.express", { n: lab.n });
     case "mistakes": return t("mode.mistakes");
@@ -1668,7 +1789,8 @@ function renderResults() {
   state.view = "results";
   const r = state.lastResult;
   const score = pct(r.correct, r.total);
-  const pass = score >= PASS;
+  const cc = r.details.length ? customCert(secOf(r.details[0].q.chapter_id)) : null;   // certification ajoutée : sa note de réussite
+  const pass = score >= (cc ? cc.pass_pct : PASS);
   const wrong = r.details.filter(d => !d.ok);
   const rows = r.details.map((d, k) => {
     const txt = qText(d.q);
@@ -1693,7 +1815,7 @@ function renderResults() {
       <p class="mono kicker">${esc(r.label())}</p>
       <h1 class="glitch" data-text="${pass ? "ACCESS GRANTED" : "ACCESS DENIED"}">${pass ? "ACCESS GRANTED" : "ACCESS DENIED"}</h1>
       <div class="ring" style="--p:${score}"><span class="mono">${score}%</span></div>
-      <p class="mono">${esc(t("res.stats", { c: r.correct, t: r.total, time: fmtTime(r.duration), p: PASS }))}</p>
+      <p class="mono">${esc(t("res.stats", { c: r.correct, t: r.total, time: fmtTime(r.duration), p: cc ? cc.pass_pct : PASS }))}</p>
       <p class="muted small mono">${esc(r.saved ? t("res.saved") : t("res.notSaved"))}</p>
       <div class="row center">
         <button class="btn btn-primary" id="btn-retry">${esc(t("res.retry"))}</button>
