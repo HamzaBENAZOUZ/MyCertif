@@ -1,9 +1,9 @@
 {
-  "versionCode": 127,
-  "versionName": "4.6",
+  "versionCode": 128,
+  "versionName": "4.7",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Suivi AWS : le cours de Maarek est remplacé par la nouvelle formation SAA-C03 (23 sections, 98 sessions, 13 h 50), détaillée session par session. Examens blancs dans l'ordre BONSO 1–6, MAAREK 1–6, NEAL DAVIS 1–6, avec un « passage possible » de l'examen après chaque bloc de 6 (dates aussi dans l'onglet Examens).",
-    "en": "AWS path: the Maarek course is replaced by the new SAA-C03 course (23 sections, 98 lectures, 13 h 50), listed lecture by lecture. Practice exams in the order BONSO 1–6, MAAREK 1–6, NEAL DAVIS 1–6, with a “possible exam date” after each block of 6 (also in the Exams tab)."
+    "fr": "Sous-titres : une seule phrase à la fois, toujours au même endroit (la phrase lue ne remonte plus au-dessus de la nouvelle) et placés plus bas, dans l'appli comme sur le site.",
+    "en": "Subtitles: one sentence at a time, always in the same place (the previous sentence no longer scrolls up above the new one), and placed lower, in the app and on the website."
   }
 }

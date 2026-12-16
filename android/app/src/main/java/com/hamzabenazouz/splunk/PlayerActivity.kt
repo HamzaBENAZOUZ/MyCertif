@@ -569,10 +569,31 @@ class PlayerActivity : Activity() {
     }
 
     /** Les sous-titres YouTube arrivent souvent placés en haut : on les replace à la position choisie. */
-    private fun placeCues(cues: List<Cue>): List<Cue> {
+    // HB : une seule phrase à la fois, au même endroit. Les sous-titres auto de YouTube « déroulent » (la phrase lue remonte,
+    // la nouvelle arrive dessous) : on ne garde que le plus récent, sans les lignes déjà montrées juste avant.
+    private var lastCueRaw: String? = null
+    private var lastCueShown: List<Cue> = emptyList()
+    private fun latestCue(cues: List<Cue>): List<Cue> {
+        val txt = cues.filter { it.bitmap == null && !it.text.isNullOrBlank() }
+        if (txt.isEmpty()) return cues.filter { it.bitmap != null }
+        val c = txt.last()
+        val raw = c.text.toString()
+        if (raw == lastCueRaw) return lastCueShown
+        val prev = lastCueRaw?.split('\n')?.map { it.trim() }?.toSet() ?: emptySet()
+        val lines = raw.split('\n')
+        var k = 0
+        while (k < lines.size - 1 && lines[k].trim() in prev) k++
+        val out = if (k == 0) c else c.buildUpon().setText(lines.drop(k).joinToString("\n")).build()
+        lastCueRaw = raw
+        lastCueShown = listOf(out)
+        return lastCueShown
+    }
+
+    private fun placeCues(all: List<Cue>): List<Cue> {
+        val cues = latestCue(all)
         val pos = prefs.getString("sub_pos", "bottom")
         if (pos == "orig") return cues
-        val line = when (pos) { "top" -> 0.06f; "mid" -> 0.78f; else -> 0.92f }
+        val line = when (pos) { "top" -> 0.06f; "mid" -> 0.78f; else -> 0.95f }
         val anchor = if (pos == "top") Cue.ANCHOR_TYPE_START else Cue.ANCHOR_TYPE_END
         // plusieurs lignes affichées en même temps : empilées dans l'ordre, la dernière à la position choisie
         val n = cues.size
