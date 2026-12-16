@@ -1,9 +1,9 @@
 {
-  "versionCode": 132,
-  "versionName": "4.11",
+  "versionCode": 133,
+  "versionName": "4.12",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Mes certifications : bouton 🖼 Logo (badge AWS Solutions Architect Professional ajouté), vidéos de formation dans Projets, fiche dans Examens. Sous-titres par blocs de deux lignes.",
-    "en": "My certifications: 🖼 Logo button (AWS Solutions Architect Professional badge added), training videos in Projects, sheet in Exams. Subtitles in two-line blocks."
+    "fr": "Vidéos très longues (4 h et plus) : lecture de la copie du téléphone sans blocage, sinon GitHub puis YouTube. Nouveau bouton 💾 Fichier complet : la vidéo téléchargée (image + voix) et ses sous-titres .srt dans Téléchargements/MyCertif, lisibles avec VLC.",
+    "en": "Very long videos (4 h and more): the phone copy plays without freezing, otherwise GitHub then YouTube. New 💾 Full file button: the downloaded video (picture + voices) and its .srt subtitles in Downloads/MyCertif, playable in VLC."
   }
 }

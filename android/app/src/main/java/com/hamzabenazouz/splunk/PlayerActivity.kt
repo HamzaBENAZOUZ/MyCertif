@@ -426,7 +426,21 @@ class PlayerActivity : Activity() {
         return (if (withVideo) listOf(m.optString("video")) else emptyList()) + list.map { it.optString("f") }
     }
 
-    private fun playOffline(m: JSONObject) {
+    /** Sous-titres hors ligne : les auto « déroulants » réécrits en blocs de deux lignes, hors du fil principal (fichier de 4 h = 7 500 lignes). */
+    private suspend fun offlineSubs(m: JSONObject): List<Pair<File, String>> = withContext(Dispatchers.IO) {
+        val dir = OfflineVideos.dir(this@PlayerActivity, id)
+        val subs = m.optJSONArray("subs")
+        (0 until (subs?.length() ?: 0)).map { i ->
+            val s = subs!!.getJSONObject(i)
+            val f0 = File(dir, s.optString("f"))
+            if (!f0.isFile) null else {
+                val f = try { SubPager.file(f0, cacheDir) } catch (_: Throwable) { f0 }
+                f to (if (f != f0) "text/vtt" else s.optString("mime"))
+            }
+        }.filterNotNull()
+    }
+
+    private fun playOffline(m: JSONObject, paged: List<Pair<File, String>>) {
         offline = true
         // plus de synchro automatique des voix à l'ouverture (batterie) : seulement avec le bouton « Synchroniser les voix »
         val dir = OfflineVideos.dir(this, id)
@@ -440,12 +454,11 @@ class PlayerActivity : Activity() {
         }
         if (sources.isEmpty()) throw IllegalStateException("fichiers hors ligne absents")
         val subs = m.optJSONArray("subs")
+        var k = 0
         for (i in 0 until (subs?.length() ?: 0)) {
             val s = subs!!.getJSONObject(i)
-            val f0 = File(dir, s.optString("f"))
-            if (!f0.isFile) continue
-            val f = SubPager.file(f0, cacheDir)   // sous-titres auto « déroulants » → blocs de deux lignes
-            val mime = if (f != f0) "text/vtt" else s.optString("mime")
+            if (!File(dir, s.optString("f")).isFile) continue
+            val (f, mime) = paged.getOrNull(k++) ?: continue
             sources += subtitleSource(files, Uri.fromFile(f), Subtitle(f.path, mime, s.optString("name"), s.optString("code"), s.optBoolean("auto")))
         }
         p.setMediaSource(if (sources.size == 1) sources[0] else MergingMediaSource(*sources.toTypedArray()))
@@ -737,23 +750,51 @@ class PlayerActivity : Activity() {
     }
 
     private fun load() {
-        OfflineVideos.meta(this, id)?.let { m ->
-            if (title.isEmpty()) title = m.optString("title")
-            try { playOffline(m); return } catch (e: Throwable) { android.util.Log.w("MyCertifPlayer", "offline: $e"); offline = false; player?.release(); player = null }
-        }
         scope.launch {
-            // sauvegarde GitHub (dépôt privé) : lue directement, sans passer par YouTube
+            // 1. copie téléchargée sur ce téléphone
+            val m = withContext(Dispatchers.IO) { OfflineVideos.meta(this@PlayerActivity, id) }
+            if (m != null) {
+                if (title.isEmpty()) title = m.optString("title")
+                try { playOffline(m, offlineSubs(m)); return@launch } catch (e: Throwable) { android.util.Log.w("MyCertifPlayer", "offline: $e"); dropPlayer() }
+            }
+            loadRemote()
+        }
+    }
+
+    private fun dropPlayer() {
+        offline = false
+        player?.let { view.player = null; it.release() }
+        player = null
+    }
+
+    /** Copie hors ligne illisible : on passe à la sauvegarde GitHub, sinon à YouTube (au lieu de rester sur un écran noir). */
+    private fun offlineFailed(why: String) {
+        if (offlineGaveUp) return
+        offlineGaveUp = true
+        android.util.Log.w("MyCertifPlayer", "offline play: $why")
+        val pos = player?.currentPosition ?: 0L
+        dropPlayer()
+        if (pos > 10_000) start = (pos / 1000).toInt()
+        Toast.makeText(this, "Copie du téléphone illisible ($why) : lecture depuis GitHub ou YouTube.", Toast.LENGTH_LONG).show()
+        spinner.visibility = View.VISIBLE
+        scope.launch { loadRemote() }
+    }
+    private var offlineGaveUp = false
+
+    private suspend fun loadRemote() {
+        run {
+            // 2. sauvegarde GitHub (dépôt privé) : lue directement, sans passer par YouTube
             if (GhBackup.configured(this@PlayerActivity)) {
                 val gh = try { withContext(Dispatchers.IO) { GhBackup.remote(this@PlayerActivity, id) } } catch (e: Throwable) { android.util.Log.w("MyCertifPlayer", "github: $e"); null }
                 if (gh != null) {
-                    try { playGitHub(gh.first, gh.second); return@launch }
+                    try { playGitHub(gh.first, gh.second); return }
                     catch (e: Throwable) { android.util.Log.w("MyCertifPlayer", "github play: $e"); player?.release(); player = null }
                 }
             }
             val streams = try {
                 withContext(Dispatchers.IO) { fetch(id) }
             } catch (e: Throwable) {
-                return@launch fallback("extraction : " + (e.message ?: e.javaClass.simpleName))
+                return fallback("extraction : " + (e.message ?: e.javaClass.simpleName))
             }
             if (title.isEmpty()) title = streams.title
             // sous-titres téléchargés et vérifiés d'abord : une piste vide (réponse YouTube sans texte) n'est pas proposée
@@ -812,10 +853,7 @@ class PlayerActivity : Activity() {
                 if (state == Player.STATE_ENDED) { saveResume(); if (qi < queue.size - 1) goQueue(qi + 1) }
             }
             override fun onPlayerError(error: PlaybackException) {
-                if (offline) {
-                    Toast.makeText(this@PlayerActivity, "Fichier hors ligne illisible (${error.errorCodeName}). Supprime-le et télécharge-le à nouveau.", Toast.LENGTH_LONG).show()
-                    return
-                }
+                if (offline) return offlineFailed(error.errorCodeName)
                 fallback("lecture : " + error.errorCodeName)
             }
             override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) { saveSubPref(parameters) }

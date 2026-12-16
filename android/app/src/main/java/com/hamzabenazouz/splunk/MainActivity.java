@@ -798,6 +798,18 @@ public class MainActivity extends Activity {
     }
 
     /** Android 13+ : autorisation d'afficher la notification de lecture (demandée une fois). */
+    /** Vidéo à enregistrer après l'autorisation de stockage (Android 9 et moins). */
+    static volatile String pendingSave = null;
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 31) {
+            String id = pendingSave; pendingSave = null;
+            if (id != null && grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) FullExport.INSTANCE.start(this, id);
+            else if (id != null) android.widget.Toast.makeText(this, "Sans l'accès au stockage, la vidéo ne peut pas être enregistrée dans Téléchargements.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void askNotifications() {
         if (askedNotif || android.os.Build.VERSION.SDK_INT < 33) return;
         askedNotif = true;
@@ -1262,6 +1274,18 @@ public class MainActivity extends Activity {
             VideoDownloadService.Companion.syncVoices(MainActivity.this, langs == null ? "fr,en" : langs, ids == null ? "" : ids);
         }
         @JavascriptInterface public String dlList() { return OfflineVideos.INSTANCE.list(MainActivity.this); }
+        /** Vidéo complète en un seul fichier (image + voix) + sous-titres .srt dans Téléchargements/MyCertif, pour VLC ou un autre lecteur. */
+        @JavascriptInterface public void saveFull(String id) {
+            if (!VideoActivity.validId(id)) return;
+            if (android.os.Build.VERSION.SDK_INT < 29 && checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                pendingSave = id;
+                runOnUiThread(new Runnable() { @Override public void run() { requestPermissions(new String[] { "android.permission.WRITE_EXTERNAL_STORAGE" }, 31); } });
+                return;
+            }
+            FullExport.INSTANCE.start(MainActivity.this, id);
+        }
+        /** {"s":"none|run|ok|err","p":0-100,"f":nom,"m":message,"dir":"Download/MyCertif"} */
+        @JavascriptInterface public String saveState(String id) { return FullExport.INSTANCE.state(id == null ? "" : id); }
         /** Vidéos d'une playlist YouTube (NewPipeExtractor, en arrière-plan) : réponse dans window.__vdPl(liste, json). */
         @JavascriptInterface public void playlist(final String list) {
             if (list == null || !PlaylistFetch.INSTANCE.getLIST().matches(list)) return;
