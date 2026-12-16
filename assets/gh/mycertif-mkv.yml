@@ -1,0 +1,69 @@
+# MyCertif mkv v1 — installé par la version web de MyCertif (bouton ⬇ d'une vidéo sauvegardée).
+# Assemble la sauvegarde « v-<id> » de ce dépôt (image, toutes les voix, tous les sous-titres), qu'elle vienne
+# de GitHub (yt-dlp) ou du téléphone (moteur LibreTube), en UN fichier .mkv lisible dans VLC, ajouté à la même Release.
+# Les fichiers séparés restent : le lecteur de MyCertif les utilise toujours.
+name: MyCertif mkv
+run-name: mkv ${{ inputs.id }}
+on:
+  workflow_dispatch:
+    inputs:
+      id: { description: "Identifiant YouTube", required: true }
+permissions:
+  contents: write
+concurrency:
+  group: mkv-${{ inputs.id }}
+jobs:
+  mkv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VID: ${{ inputs.id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Assemblage
+        run: |
+          [[ "$VID" =~ ^[A-Za-z0-9_-]{11}$ ]] || { echo "identifiant invalide"; exit 1; }
+          sudo apt-get install -y -q ffmpeg >/dev/null
+          mkdir -p w && cd w
+          gh release download "v-$VID" -R "$GITHUB_REPOSITORY" --skip-existing -p 'meta.json' -p 'video*' -p 'audio*' -p 'sub_*' 
+          ls -la
+          python3 - "$VID" <<'PY'
+          # Assemble la sauvegarde MyCertif d'une vidéo (image, voix, sous-titres) en un seul .mkv lisible dans VLC.
+          import json, os, re, subprocess, sys, unicodedata
+          vid = sys.argv[1]
+          m = json.load(open("meta.json", encoding="utf-8"))
+          title = m.get("title") or vid
+          ascii_t = unicodedata.normalize("NFD", title).encode("ascii", "ignore").decode()
+          ascii_t = re.sub(r"[^A-Za-z0-9]+", ".", ascii_t).strip(".")[:80] or vid
+          out = f"MyCertif.{ascii_t}.{vid}.mkv"
+          L3 = {"fr": "fre", "en": "eng", "es": "spa", "de": "ger", "it": "ita", "pt": "por", "ar": "ara", "nl": "dut", "ja": "jpn", "zh": "chi", "ru": "rus", "hi": "hin", "ko": "kor", "tr": "tur", "pl": "pol"}
+          lang3 = lambda c: L3.get((c or "").split("-")[0].lower(), "und")
+          ins, maps, meta = [m["video"]], ["-map", "0:v:0"], ["-disposition:v:0", "default"]
+          auds = [a for a in (m.get("audios") or [{"f": m.get("audio"), "lang": m.get("spoken") or ""}]) if a.get("f") and os.path.exists(a["f"])]
+          # voix par défaut : français si présente, sinon la première
+          def_a = next((i for i, a in enumerate(auds) if (a.get("lang") or "").startswith("fr")), 0)
+          for i, a in enumerate(auds):
+              ins.append(a["f"]); maps += ["-map", f"{len(ins) - 1}:a:0"]
+              meta += [f"-metadata:s:a:{i}", f"language={lang3(a.get('lang'))}", f"-metadata:s:a:{i}", f"title={a.get('l') or a.get('lang') or 'voix'}",
+                       f"-disposition:a:{i}", "default" if i == def_a else "0"]
+          readable = lambda f: subprocess.run(["ffprobe", "-v", "error", f], capture_output=True).returncode == 0
+          subs = [s for s in (m.get("subs") or []) if s.get("f") and os.path.exists(s["f"]) and os.path.getsize(s["f"]) > 10 and readable(s["f"])]   # format inconnu de ffmpeg : ignoré
+          def_s = next((i for i, s in enumerate(subs) if (s.get("code") or "").startswith("fr") and not s.get("auto")), next((i for i, s in enumerate(subs) if (s.get("code") or "").startswith("fr")), -1))
+          for i, s in enumerate(subs):
+              ins.append(s["f"]); maps += ["-map", f"{len(ins) - 1}:s:0"]
+              meta += [f"-metadata:s:s:{i}", f"language={lang3(s.get('code'))}", f"-metadata:s:s:{i}", f"title={s.get('name') or s.get('code')}",
+                       f"-disposition:s:{i}", "default" if i == def_s else "0"]
+          cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+          for f in ins: cmd += ["-i", f]
+          cmd += maps + ["-c:v", "copy", "-c:a", "copy", "-c:s", "srt", "-metadata", f"title={title}"] + meta + [out]
+          print(" ".join(cmd)); subprocess.run(cmd, check=True)
+          print(out)
+          open("../mkv.name", "w").write(out)
+          PY
+          MKV=$(cat ../mkv.name)
+          ls -la "$MKV"
+          # ancien .mkv de cette vidéo remplacé par le nouveau
+          for a in $(gh release view "v-$VID" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep '\.mkv$' || true); do
+            [ "$a" = "$MKV" ] || gh release delete-asset "v-$VID" "$a" -R "$GITHUB_REPOSITORY" -y || true
+          done
+          gh release upload "v-$VID" -R "$GITHUB_REPOSITORY" --clobber "$MKV"
