@@ -19,7 +19,7 @@
     "appId": "io.github.hamzabenazouz.mycertif",
     "productName": "MyCertif",
     "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "offline.html", "package.json"],
+    "files": ["main.js", "preload.js", "offline.html", "package.json"],
     "win": { "target": [{ "target": "portable", "arch": ["x64"] }], "icon": "build/icon.png" },
     "portable": { "artifactName": "MyCertif-Portable.exe", "unpackDirName": "MyCertif-app" },
     "compression": "normal"

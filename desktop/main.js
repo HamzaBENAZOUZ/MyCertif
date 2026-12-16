@@ -3,7 +3,7 @@
 //   le gardent en cache : MyCertif s'ouvre ensuite sans Internet, avec la règle des 30 jours sans connexion.
 // - Toutes les données (session, copie hors ligne, IndexedDB, cache) sont rangées dans le dossier « MyCertif-data »
 //   à côté du .exe : sur une clé USB, tout reste sur la clé.
-const { app, BrowserWindow, session, shell, Menu } = require("electron");
+const { app, BrowserWindow, session, shell, Menu, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -21,6 +21,15 @@ app.setPath("sessionData", dataDir);
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win;
+// Dossiers choisis par le site (bouton 💾) : nom → chemin complet, gardé dans MyCertif-data/dirs.json.
+const dirsFile = () => path.join(dataDir, "dirs.json");
+let dirs = (() => { try { return JSON.parse(fs.readFileSync(dirsFile(), "utf8")) || {}; } catch { return {}; } })();
+function noteDir(p) {
+  if (!p || typeof p !== "string") return;
+  const k = path.basename(p) || p;
+  if (dirs[k] === p) return;
+  dirs[k] = p; try { fs.writeFileSync(dirsFile(), JSON.stringify(dirs)); } catch { /* */ }
+}
 const stateFile = () => path.join(dataDir, "window.json");
 function readState() { try { return JSON.parse(fs.readFileSync(stateFile(), "utf8")); } catch { return {}; } }
 function saveState() {
@@ -40,7 +49,7 @@ function createWindow() {
     backgroundColor: "#0b1020",
     autoHideMenuBar: true,
     icon: path.join(__dirname, "build", "icon.png"),
-    webPreferences: { contextIsolation: true, sandbox: true, spellcheck: true },
+    webPreferences: { contextIsolation: true, sandbox: true, spellcheck: true, preload: path.join(__dirname, "preload.js") },
   });
   if (st.max) win.maximize();
   win.setMenuBarVisibility(false);
@@ -118,7 +127,15 @@ app.whenReady().then(() => {
     const u = origin || (wc && wc.getURL()) || "";
     return u.startsWith(ORIGIN) || u.startsWith("file:");
   };
-  ses.setPermissionRequestHandler((wc, _perm, cb, details) => cb(fromSite(wc, details && (details.requestingUrl || details.securityOrigin))));
+  ses.setPermissionRequestHandler((wc, perm, cb, details) => {
+    const ok = fromSite(wc, details && (details.requestingUrl || details.securityOrigin));
+    if (ok && perm === "fileSystem" && details && details.isDirectory) noteDir(details.filePath);
+    cb(ok);
+  });
+  // Chemin complet d'un dossier choisi (le site ne connaît que son nom) ; ouverture dans l'Explorateur.
+  const known = (e, name) => (fromSite(e.sender, e.senderFrame && e.senderFrame.url) && dirs[name] && fs.existsSync(dirs[name])) ? dirs[name] : "";
+  ipcMain.handle("mc-dir-path", (e, name) => known(e, name));
+  ipcMain.handle("mc-open-dir", async (e, name) => { const p = known(e, name); if (!p) return false; return (await shell.openPath(p)) === ""; });
   ses.setPermissionCheckHandler((wc, _perm, origin) => fromSite(wc, origin));
   createWindow();
 });
