@@ -1,9 +1,9 @@
 {
-  "versionCode": 129,
-  "versionName": "4.8",
+  "versionCode": 131,
+  "versionName": "4.10",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Paramètres > Mes certifications : ajoute une nouvelle certification (nom, code, durée, réussite, thèmes), colle ses questions, puis entraîne-toi et passe un examen blanc chronométré.",
-    "en": "Settings > My certifications: add a new certification (name, code, duration, pass mark, topics), paste its questions, then practice and take a timed practice exam."
+    "fr": "Sous-titres automatiques : affichés par blocs de deux lignes qui apparaissent ensemble et sont remplacés ensemble par les deux suivantes (plus de ligne qui apparaît pendant qu'une autre disparaît), dans l'appli comme sur le site.",
+    "en": "Auto subtitles: shown in two-line blocks that appear together and are replaced together by the next two (no more one line appearing while another disappears), in the app and on the website."
   }
 }

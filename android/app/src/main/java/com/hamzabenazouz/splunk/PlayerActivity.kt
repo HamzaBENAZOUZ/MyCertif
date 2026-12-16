@@ -442,9 +442,11 @@ class PlayerActivity : Activity() {
         val subs = m.optJSONArray("subs")
         for (i in 0 until (subs?.length() ?: 0)) {
             val s = subs!!.getJSONObject(i)
-            val f = File(dir, s.optString("f"))
-            if (!f.isFile) continue
-            sources += subtitleSource(files, Uri.fromFile(f), Subtitle(f.path, s.optString("mime"), s.optString("name"), s.optString("code"), s.optBoolean("auto")))
+            val f0 = File(dir, s.optString("f"))
+            if (!f0.isFile) continue
+            val f = SubPager.file(f0, cacheDir)   // sous-titres auto « déroulants » → blocs de deux lignes
+            val mime = if (f != f0) "text/vtt" else s.optString("mime")
+            sources += subtitleSource(files, Uri.fromFile(f), Subtitle(f.path, mime, s.optString("name"), s.optString("code"), s.optBoolean("auto")))
         }
         p.setMediaSource(if (sources.size == 1) sources[0] else MergingMediaSource(*sources.toTypedArray()))
         // par défaut, sous-titres de la langue parlée de la vidéo (sauf si la langue choisie avant est disponible)
@@ -770,9 +772,12 @@ class PlayerActivity : Activity() {
             async(Dispatchers.IO) {
                 kotlinx.coroutines.withTimeoutOrNull(10_000) {
                     val got = SubFetch.text(sub.url!!, sub.mimeType) ?: return@withTimeoutOrNull null
-                    val f = File(dir, "s$n." + if (got.second.contains("vtt")) "vtt" else "ttml")
-                    f.writeText(got.first)
-                    sub.copy(url = Uri.fromFile(f).toString(), mimeType = got.second)
+                    // sous-titres auto « déroulants » réécrits en blocs de deux lignes (SubPager)
+                    val paged = SubPager.page(got.first)
+                    val mime = if (paged != null) "text/vtt" else got.second
+                    val f = File(dir, "s$n." + if (mime.contains("vtt")) "vtt" else "ttml")
+                    f.writeText(paged ?: got.first)
+                    sub.copy(url = Uri.fromFile(f).toString(), mimeType = mime)
                 }
             }
         }.awaitAll().filterNotNull()
