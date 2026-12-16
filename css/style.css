@@ -1672,3 +1672,25 @@ html.tv .auth .btn-primary { font-size: 1.1rem; padding: 14px 22px; }
 .arch-h { margin: 1rem 0 .2rem; font-size: .85rem; }
 /* boutons 💾 / 📋 dans la barre du lecteur web */
 .vd-wbar .vd-wloc .btn { background: transparent; color: #fff; border: 0; padding: 0 .2rem; min-height: 0; font: inherit; cursor: pointer; }
+
+/* Paramètres > Mes certifications (certifications ajoutées par l'utilisateur) */
+.cc-list, .cc-themes { list-style: none; padding: 0; margin: .6rem 0; display: flex; flex-direction: column; gap: .6rem; }
+.cc-item { border: 1px dashed var(--line-2); border-radius: 12px; padding: .7rem .9rem; }
+.cc-item.open { border-style: solid; }
+.cc-head { display: flex; gap: .7rem; align-items: center; margin-bottom: .5rem; }
+.cc-title { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.cc-item .row, .cc-addq .row, .cc-form .row { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.cc-form { display: flex; flex-direction: column; gap: .6rem; margin: .7rem 0; }
+.cc-form label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; }
+.cc-form input, .cc-form textarea, .cc-addq textarea, .cc-newth input { width: 100%; box-sizing: border-box; }
+.cc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; }
+.cc-form textarea, .cc-addq textarea { font: .85rem/1.5 var(--mono); color: var(--text); background: var(--bg); border: 1px solid var(--line-2); border-radius: 10px; padding: 10px; resize: vertical; }
+.cc-theme { border-left: 3px solid var(--cyan); padding: .35rem .6rem; border-radius: 6px; background: color-mix(in srgb, var(--cyan) 5%, transparent); }
+.cc-th-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.cc-th-row > .mono { flex: 1 1 200px; min-width: 0; }
+.cc-addq { margin: .5rem 0 .2rem; }
+.cc-qlist { margin: .4rem 0 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: .3rem; font-size: .88rem; }
+.cc-qlist li > span { display: inline; }
+.cc-qlist li { line-height: 1.4; }
+.cc-newth { display: flex; gap: .4rem; flex-wrap: nowrap; }
+.cc-newth input { flex: 1 1 auto; }
