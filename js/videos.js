@@ -40,7 +40,7 @@ const L = {
     ghStep1: "Sur github.com : New repository, nom MyCertif-videos, Private, coche « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate : Only select repositories = MyCertif-videos, Permissions : Contents, Actions et Workflows en Read and write.", ghStep3: "Colle le dépôt et le jeton ici (gardés sur cet appareil seulement, à refaire sur la tablette).",
     ghRepo: "Dépôt (propriétaire/nom)", ghToken: "Jeton", ghTokSet: "jeton enregistré (laisser vide pour le garder)", ghForget: "Oublier le jeton", ghForgot: "Jeton effacé.", ghTesting: "Vérification…",
     ghTestOk: "Dépôt privé prêt.", ghTestPublic: "Attention : ce dépôt est public. Rends-le privé avant d'y envoyer des vidéos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Envoi", ghSend: "GitHub",
-    ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghTakeOver: "YouTube a bloqué GitHub : ce téléphone envoie {n} vidéo(s) à sa place.", ghSrvFailWeb: "YouTube a bloqué GitHub. Ouvre MyCertif sur ton téléphone : il enverra la vidéo à sa place.", plLoc: "Tout sur ce PC", locFound: "{n} vidéo(s) déjà copiée(s) retrouvée(s) dans ce dossier.", locOpfs: "Dossier impossible ici : copie dans le stockage du navigateur.", locNoFs: "ce navigateur ne permet pas d'enregistrer des fichiers (essaie Chrome ou Edge)", voice: "Voix", subOff: "Sans sous-titres", speed: "Vitesse", fs: "Plein écran", gear: "Réglages : voix, sous-titres, style, vitesse, volume", vol: "Volume (clic sur l'icône : couper le son)", subStyle: "Style des sous-titres : couleur, fond, taille", scW: "Blanc", scY: "Jaune", scC: "Cyan", scG: "Vert", scK: "Noir", sbBox: "Fond noir", sbHalf: "Fond léger", sbLine: "Contour seul", sbWhite: "Fond blanc", ghSetup: "Sur ce PC, règle d'abord ton dépôt GitHub et ton jeton (Paramètres > Vidéos).", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", locNoDir: "Aucun dossier choisi : clique d'abord sur « Choisir » ou sur 💾 d'une vidéo.", locInBrowser: "Ici les vidéos sont dans le stockage privé du navigateur, invisible dans l'Explorateur. Clique sur « Choisir » pour utiliser un vrai dossier.", locPathCopied: "Emplacement copié :", locPathIs: "Emplacement :", locNameOnly: "Nom du dossier copié : « {n} ». Le navigateur ne donne pas le chemin complet (MyCertif pour Windows, si). Chaque vidéo y a son sous-dossier.", locNoPath: "Dossier introuvable : rechoisis-le avec « Choisir ».", locPickStep: "choix du dossier", locBlocked: "Edge bloque l'accès aux dossiers pour MyCertif (refus enregistré). Pour le débloquer : clique sur le cadenas à gauche de l'adresse (ou ⋯ › Infos sur l'application › Autorisations), mets « Modification de fichiers » sur Autoriser, recharge, puis « Choisir ». Ou ouvre edge://settings/content/fileEditing et retire MyCertif de la liste Bloquer.", locChosen: "Dossier des copies :", locAskPath: "Edge ne donne que le nom du dossier (« {n} »). Colle ici une seule fois son chemin complet (dans l'Explorateur : clic droit sur le dossier › Copier en tant que chemin d'accès) :", locWhere: "Emplacement", locWhereTip: "Copier l'emplacement du dossier des vidéos sur ce PC", locGone: "le dossier des vidéos n'existe plus (déplacé, supprimé ou clé USB retirée). Clique encore sur 💾 pour choisir un dossier.", locPickNow: "Le dossier des vidéos n'existe plus : clique sur « Choisir » (en surbrillance) pour en prendre un, puis relance 💾.", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
+    ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghTakeOver: "YouTube a bloqué GitHub : ce téléphone envoie {n} vidéo(s) à sa place.", ghSrvFailWeb: "YouTube a bloqué GitHub. Ouvre MyCertif sur ton téléphone : il enverra la vidéo à sa place.", plLoc: "Tout sur ce PC", locFound: "{n} vidéo(s) déjà copiée(s) retrouvée(s) dans ce dossier.", locOpfs: "Dossier impossible ici : copie dans le stockage du navigateur.", locNoFs: "ce navigateur ne permet pas d'enregistrer des fichiers (essaie Chrome ou Edge)", voice: "Voix", subOff: "Sans sous-titres", speed: "Vitesse", fs: "Plein écran", gear: "Réglages : voix, sous-titres, style, vitesse, volume", vol: "Volume (clic sur l'icône : couper le son)", subStyle: "Style des sous-titres : couleur, fond, taille", scW: "Blanc", scY: "Jaune", scC: "Cyan", scG: "Vert", scK: "Noir", sbBox: "Fond noir", sbHalf: "Fond léger", sbLine: "Contour seul", sbWhite: "Fond blanc", ghSetup: "Sur ce PC, règle d'abord ton dépôt GitHub et ton jeton (Paramètres > Vidéos).", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", locNoDir: "Aucun dossier choisi : clique d'abord sur « Choisir » ou sur 💾 d'une vidéo.", locInBrowser: "Les copies sont dans le stockage de MyCertif (Edge interdit les dossiers sur ce PC) : elles se lisent hors ligne ici. Pour VLC, clique sur ⬇ à côté d'une vidéo copiée : ses fichiers vont dans Téléchargements.", locPolicy: "Edge interdit l'accès aux dossiers sur ce PC (stratégie de l'entreprise) : les copies vont dans le stockage de MyCertif et se lisent hors ligne ici. Pour VLC, le bouton ⬇ d'une vidéo copiée met ses fichiers dans Téléchargements.", locStore: "stockage de MyCertif (dossiers interdits par Edge)", locExpTip: "Enregistrer la vidéo, ses voix et ses sous-titres dans Téléchargements (pour VLC)", locExported: "{n} fichier(s) envoyés dans Téléchargements. Dans VLC : ouvre la vidéo, puis Audio › Piste audio › Ajouter une piste externe, et Sous-titres › Ajouter un fichier.", locPathCopied: "Emplacement copié :", locPathIs: "Emplacement :", locNameOnly: "Nom du dossier copié : « {n} ». Le navigateur ne donne pas le chemin complet (MyCertif pour Windows, si). Chaque vidéo y a son sous-dossier.", locNoPath: "Dossier introuvable : rechoisis-le avec « Choisir ».", locPickStep: "choix du dossier", locBlocked: "Edge bloque l'accès aux dossiers pour MyCertif (refus enregistré). Pour le débloquer : clique sur le cadenas à gauche de l'adresse (ou ⋯ › Infos sur l'application › Autorisations), mets « Modification de fichiers » sur Autoriser, recharge, puis « Choisir ». Ou ouvre edge://settings/content/fileEditing et retire MyCertif de la liste Bloquer.", locChosen: "Dossier des copies :", locAskPath: "Edge ne donne que le nom du dossier (« {n} »). Colle ici une seule fois son chemin complet (dans l'Explorateur : clic droit sur le dossier › Copier en tant que chemin d'accès) :", locWhere: "Emplacement", locWhereTip: "Copier l'emplacement du dossier des vidéos sur ce PC", locGone: "le dossier des vidéos n'existe plus (déplacé, supprimé ou clé USB retirée). Clique encore sur 💾 pour choisir un dossier.", locPickNow: "Le dossier des vidéos n'existe plus : clique sur « Choisir » (en surbrillance) pour en prendre un, puis relance 💾.", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
     ghAlready: "Déjà sur GitHub : le lecteur intégré la lit depuis ta sauvegarde.", plGh: "Tout sur GitHub", ghCheck: "Vérification sur GitHub", plGhQ: "Envoyer les {n} vidéos de la playlist sur GitHub ?",
     ghModeL: "Envoi", ghModeSrv: "Par GitHub (sans passer par l'appareil)", ghModeDev: "Par cet appareil",
     ghModeHelp: "« Par GitHub » : ton dépôt télécharge lui-même la vidéo (720p, voix et sous-titres dans la langue de l'appli, sinon anglais), sans utiliser ta connexion ; compte quelques minutes par vidéo (minutes GitHub Actions de ton compte). Si YouTube bloque GitHub, passe à « Par cet appareil ».",
@@ -72,7 +72,7 @@ const L = {
     ghStep1: "On github.com: New repository, name MyCertif-videos, Private, tick « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate: Only select repositories = MyCertif-videos, Permissions: Contents, Actions and Workflows set to Read and write.", ghStep3: "Paste the repository and token here (kept on this device only, do it again on the tablet).",
     ghRepo: "Repository (owner/name)", ghToken: "Token", ghTokSet: "token saved (leave empty to keep it)", ghForget: "Forget the token", ghForgot: "Token deleted.", ghTesting: "Checking…",
     ghTestOk: "Private repository ready.", ghTestPublic: "Warning: this repository is public. Make it private before uploading videos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Upload", ghSend: "GitHub",
-    ghLoading: "Playing from your GitHub backup…", ghTakeOver: "YouTube blocked GitHub: this phone is sending {n} video(s) instead.", ghSrvFailWeb: "YouTube blocked GitHub. Open MyCertif on your phone: it will send the video instead.", plLoc: "All on this PC", locFound: "{n} video(s) already copied found in this folder.", locOpfs: "No folder access here: copied into the browser storage.", locNoFs: "this browser cannot save files (try Chrome or Edge)", voice: "Voice", subOff: "No subtitles", speed: "Speed", fs: "Full screen", gear: "Settings: voice, subtitles, style, speed, volume", vol: "Volume (click the icon to mute)", subStyle: "Subtitle style: colour, background, size", scW: "White", scY: "Yellow", scC: "Cyan", scG: "Green", scK: "Black", sbBox: "Black box", sbHalf: "Light box", sbLine: "Outline only", sbWhite: "White box", ghSetup: "On this PC, first set your GitHub repository and token (Settings > Videos).", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", locNoDir: "No folder chosen yet: click « Choose » or 💾 on a video first.", locInBrowser: "Here the videos are in the browser's private storage, not visible in Explorer. Click « Choose » to use a real folder.", locPathCopied: "Location copied:", locPathIs: "Location:", locNameOnly: "Folder name copied: « {n} ». The browser doesn't give the full path (MyCertif for Windows does). Each video has its own subfolder in it.", locNoPath: "Folder not found: choose it again with « Choose ».", locPickStep: "choosing the folder", locBlocked: "Edge blocks folder access for MyCertif (a refusal was saved). To unblock: click the padlock left of the address (or ⋯ › App info › Permissions), set « File editing » to Allow, reload, then « Choose ». Or open edge://settings/content/fileEditing and remove MyCertif from the Block list.", locChosen: "Copies folder:", locAskPath: "Edge only gives the folder name (« {n} »). Paste its full path here once (in Explorer: right-click the folder › Copy as path):", locWhere: "Location", locWhereTip: "Copy the location of the videos folder on this PC", locGone: "the videos folder no longer exists (moved, deleted or USB stick removed). Click 💾 again to choose a folder.", locPickNow: "The videos folder no longer exists: click the highlighted « Choose » to pick one, then press 💾 again.", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
+    ghLoading: "Playing from your GitHub backup…", ghTakeOver: "YouTube blocked GitHub: this phone is sending {n} video(s) instead.", ghSrvFailWeb: "YouTube blocked GitHub. Open MyCertif on your phone: it will send the video instead.", plLoc: "All on this PC", locFound: "{n} video(s) already copied found in this folder.", locOpfs: "No folder access here: copied into the browser storage.", locNoFs: "this browser cannot save files (try Chrome or Edge)", voice: "Voice", subOff: "No subtitles", speed: "Speed", fs: "Full screen", gear: "Settings: voice, subtitles, style, speed, volume", vol: "Volume (click the icon to mute)", subStyle: "Subtitle style: colour, background, size", scW: "White", scY: "Yellow", scC: "Cyan", scG: "Green", scK: "Black", sbBox: "Black box", sbHalf: "Light box", sbLine: "Outline only", sbWhite: "White box", ghSetup: "On this PC, first set your GitHub repository and token (Settings > Videos).", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", locNoDir: "No folder chosen yet: click « Choose » or 💾 on a video first.", locInBrowser: "Copies are in MyCertif's storage (Edge forbids folders on this PC): they play offline here. For VLC, click ⬇ next to a copied video: its files go to Downloads.", locPolicy: "Edge forbids folder access on this PC (company policy): copies go to MyCertif's storage and play offline here. For VLC, the ⬇ button of a copied video saves its files to Downloads.", locStore: "MyCertif storage (folders forbidden by Edge)", locExpTip: "Save the video, its voices and subtitles to Downloads (for VLC)", locExported: "{n} file(s) sent to Downloads. In VLC: open the video, then Audio › Audio track › Add external track, and Subtitle › Add file.", locPathCopied: "Location copied:", locPathIs: "Location:", locNameOnly: "Folder name copied: « {n} ». The browser doesn't give the full path (MyCertif for Windows does). Each video has its own subfolder in it.", locNoPath: "Folder not found: choose it again with « Choose ».", locPickStep: "choosing the folder", locBlocked: "Edge blocks folder access for MyCertif (a refusal was saved). To unblock: click the padlock left of the address (or ⋯ › App info › Permissions), set « File editing » to Allow, reload, then « Choose ». Or open edge://settings/content/fileEditing and remove MyCertif from the Block list.", locChosen: "Copies folder:", locAskPath: "Edge only gives the folder name (« {n} »). Paste its full path here once (in Explorer: right-click the folder › Copy as path):", locWhere: "Location", locWhereTip: "Copy the location of the videos folder on this PC", locGone: "the videos folder no longer exists (moved, deleted or USB stick removed). Click 💾 again to choose a folder.", locPickNow: "The videos folder no longer exists: click the highlighted « Choose » to pick one, then press 💾 again.", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
     ghAlready: "Already on GitHub: the built-in player plays it from your backup.", plGh: "All to GitHub", ghCheck: "Checking GitHub", plGhQ: "Send the {n} videos of the playlist to GitHub?",
     ghModeL: "Upload", ghModeSrv: "Through GitHub (not via this device)", ghModeDev: "From this device",
     ghModeHelp: "« Through GitHub »: your repository downloads the video itself (720p, voice and subtitles in the app language, else English) without using your connection; a few minutes per video (your GitHub Actions minutes). If YouTube blocks GitHub, switch to « From this device ».",
@@ -897,11 +897,47 @@ async function locPath(h) {
   try { const p = window.MyCertifDesk && await window.MyCertifDesk.dirPath(h.name); if (p) return p; } catch { /* */ }
   try { return localStorage.getItem(LOC_PATH + h.name) || ""; } catch { return ""; }   // chemin tapé une fois dans Edge
 }
+/** Le dossier est-il le stockage privé de MyCertif (OPFS) plutôt qu'un vrai dossier du PC ? */
+async function isOpfs(h) {
+  try { return !!(h && hasOpfs() && await (await navigator.storage.getDirectory()).resolve(h)); } catch { return false; }
+}
+/** ⬇ : enregistre la vidéo, ses voix et ses sous-titres dans Téléchargements (fichiers lisibles dans VLC).
+ *  Utile surtout quand Edge interdit les dossiers : la copie est alors dans le stockage de MyCertif. */
+async function locExport(y) {
+  try {
+    const dir = await locDir(true); if (!dir) throw new Error(t("locNoFs"));
+    const d = await dir.getDirectoryHandle(y);
+    const meta = JSON.parse(await (await (await d.getFileHandle("meta.json")).getFile()).text());
+    // noms en ASCII : avec un accent, Chromium ignore le nom proposé et enregistre « download »
+    const base = String(meta.title || (locIds[y] && locIds[y].t) || y).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "").replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || y;
+    const ext = f => (f.match(/\.[a-z0-9]+$/i) || [""])[0];
+    const files = [[meta.video, "video"]];
+    const auds = (meta.audios && meta.audios.length ? meta.audios : [{ f: meta.audio, lang: "" }]).filter(a => a && a.f);
+    auds.forEach((a, i) => files.push([a.f, `voix ${a.lang || i + 1}`]));
+    (meta.subs || []).forEach(s => files.push([s.f, `sous-titres ${s.code || ""}${s.auto ? " auto" : ""}`.trim()]));
+    let n = 0;
+    for (const [f, label] of files) {
+      if (!f) continue;
+      let file; try { file = await (await d.getFileHandle(f)).getFile(); } catch { continue; }
+      const url = URL.createObjectURL(file), a = document.createElement("a");
+      a.href = url; a.download = `MyCertif - ${base} - ${label}${ext(f)}`;   // un site ne peut pas choisir un sous-dossier de Téléchargements : préfixe commun a.style.display = "none";
+      document.body.appendChild(a); a.click(); n++;
+      setTimeout(() => a.remove(), 5000);
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+      await new Promise(r => setTimeout(r, 600));   // Edge accepte mieux plusieurs téléchargements espacés
+    }
+    ctx.toast(t("locExported").replace("{n}", n), "ok");
+  } catch (e) {
+    console.warn("MyCertif ⬇ fichiers", y, e);
+    if (notFound(e)) { delete locIds[y]; locSave(); locPaint(y); }
+    ctx.toast(`${t("locErr")} : ${errTxt(e, "⬇")}`, "err");
+  }
+}
 /** Bouton « Copier l'emplacement » : chemin complet si connu, sinon le nom du dossier avec une explication. */
 async function locCopyPath() {
   const h = await idb("readonly", s => s.get("dir")).catch(() => null);
   if (!h) return ctx.toast(t("locNoDir"), "err");
-  if (!h.queryPermission) return ctx.toast(t("locInBrowser"), "err");   // stockage privé du navigateur : pas de dossier visible
+  if (!h.queryPermission || await isOpfs(h)) return ctx.toast(t("locInBrowser"), "warn");   // stockage privé du navigateur : pas de dossier visible
   const full = await locPath(h), txt = full || h.name;
   let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch { /* */ }
   if (full) return ctx.toast(`${t(ok ? "locPathCopied" : "locPathIs")} ${full}`, ok ? "ok" : "warn");
@@ -939,9 +975,12 @@ async function locDir(ask) {
       if (e && e.name === "AbortError") throw e;
       // le sélecteur ne s'ouvre qu'en réponse directe à un clic : on demande un nouveau clic plutôt que de basculer
       // (une demande d'accès vient d'utiliser le clic) : on ouvre Paramètres › Vidéos sur le bouton « Choisir »
-      if (e && e.name === "NotAllowedError") { const g = new Error(t("locBlocked")); g.name = "PickNow"; throw g; }
+      // dossiers interdits (réglage ou stratégie d'entreprise d'Edge) : stockage de MyCertif, fichiers récupérables par ⬇
+      if (e && e.name === "NotAllowedError") { if (!hasOpfs()) { const g = new Error(t("locBlocked")); g.name = "PickNow"; throw g; } h = await opfsDir(); ctx.toast(t("locPolicy"), "warn"); }
+      else {
       if (e && e.name === "SecurityError") { goPick(); const g = new Error(t("locPickNow")); g.name = "PickNow"; throw g; }
       if (!hasOpfs()) throw e; h = await opfsDir(); ctx.toast(t("locOpfs"), "ok");
+      }
     }
   }
   try { await idb("readwrite", s => s.put(h, "dir")); } catch { /* */ }
@@ -1051,7 +1090,7 @@ function locLabel(y, c) {
 const locWhereBtn = (c = false) => `<button type="button" class="btn btn-ghost btn-xs${c ? " vd-dlc" : ""}" data-vd-locpath="1" title="${esc(t("locWhereTip"))}">📋${c ? "" : " " + esc(t("locWhere"))}</button>`;
 function locBtnHtml(y, title = "", c = false) {
   if (!canLocal() || !(locHas(y) || (ghOn() && ghIds.has(y)))) return "";
-  return (locHas(y) ? locWhereBtn(true) : "") + `<button type="button" class="btn btn-ghost btn-xs vd-loc${c ? " vd-dlc" : ""}" data-vd-loc="${esc(y)}" data-t="${esc(title)}"${c ? ' data-c="1"' : ""} title="${esc(t(locHas(y) ? "locDelTip" : "locTip"))}">${esc(locLabel(y, c))}</button>`;
+  return (locHas(y) ? locWhereBtn(true) + `<button type="button" class="btn btn-ghost btn-xs vd-dlc" data-vd-locexp="${esc(y)}" title="${esc(t("locExpTip"))}">⬇</button>` : "") + `<button type="button" class="btn btn-ghost btn-xs vd-loc${c ? " vd-dlc" : ""}" data-vd-loc="${esc(y)}" data-t="${esc(title)}"${c ? ' data-c="1"' : ""} title="${esc(t(locHas(y) ? "locDelTip" : "locTip"))}">${esc(locLabel(y, c))}</button>`;
 }
 function locPaint(y) {
   document.querySelectorAll(`[data-vd-loc="${CSS.escape(y)}"]`).forEach(b => { b.textContent = locLabel(y, b.dataset.c); b.title = t(locHas(y) ? "locDelTip" : "locTip"); });
@@ -1148,7 +1187,7 @@ function del(ref) {
 }
 
 function onClick(e) {
-  const b = e.target.closest("[data-vd-tv],[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc],[data-vd-ghsetup],[data-vd-offsync],[data-vd-plloc],[data-vd-locpath]");
+  const b = e.target.closest("[data-vd-tv],[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc],[data-vd-ghsetup],[data-vd-offsync],[data-vd-plloc],[data-vd-locpath],[data-vd-locexp]");
   if (!b) return;
   const d = b.dataset;
   if (d.vdTv) { const r = findV(d.vdTv); if (r.v) toTv(r.v); return; }
@@ -1156,6 +1195,7 @@ function onClick(e) {
   if (d.vdGhsetup) { ctx.toast(t("ghSetup"), "err"); location.hash = "#/settings"; setTimeout(() => { const r = document.getElementById("vd-gh-repo"); if (r) { r.scrollIntoView({ block: "center", behavior: "smooth" }); r.focus(); } }, 400); return; }
   if (d.vdGh) return ghSend(d.vdGh, d.t || "");
   if (d.vdLocpath) return locCopyPath();
+  if (d.vdLocexp) return locExport(d.vdLocexp);
   if (d.vdLoc) return locClick(d.vdLoc, d.t || "");
   if (d.vdPlloc) {
     const r = findV(d.vdPlloc); if (!r.v) return;
@@ -1478,20 +1518,23 @@ export function ghSettingsBind(root) {
   const lp = root.querySelector("#vd-loc-pick");
   if (lp) {
     const st = root.querySelector("#vd-loc-st");
-    const show = async h => { if (!st) return; st.textContent = h ? ((await locPath(h)) || h.name) : ""; };
+    const show = async h => { if (!st) return; st.textContent = h ? (await isOpfs(h) ? t("locStore") : (await locPath(h)) || h.name) : ""; };
     idb("readonly", x => x.get("dir")).then(show).catch(() => {});
     lp.addEventListener("click", async () => {
       let h;
       try { h = await pickDir(); }
       catch (e) {
         console.warn("MyCertif Choisir", e);
-        if (e && e.name === "NotAllowedError") return ctx.toast(t("locBlocked"), "err");
-        if (!e || e.name !== "AbortError") ctx.toast(`${t("locErr")} : ${errTxt(e, t("locPickStep"))}`, "err");
-        return;
+        if (e && e.name === "NotAllowedError" && hasOpfs()) { h = await opfsDir(); ctx.toast(t("locPolicy"), "warn"); }
+        else {
+          if (e && e.name === "NotAllowedError") return ctx.toast(t("locBlocked"), "err");
+          if (!e || e.name !== "AbortError") ctx.toast(`${t("locErr")} : ${errTxt(e, t("locPickStep"))}`, "err");
+          return;
+        }
       }
       try { await idb("readwrite", x => x.put(h, "dir")); }
       catch (e) { ctx.toast(`${t("locErr")} : ${errTxt(e, "IndexedDB")}`, "err"); return; }
-      lp.classList.remove("btn-primary"); show(h); ctx.toast(`${t("locChosen")} ${h.name}`, "ok"); locScan(h); refresh();
+      lp.classList.remove("btn-primary"); show(h); if (!(await isOpfs(h))) ctx.toast(`${t("locChosen")} ${h.name}`, "ok"); locScan(h); refresh();
     });
   }
   const lc = root.querySelector("#vd-loc-copy");

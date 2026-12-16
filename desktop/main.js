@@ -132,6 +132,14 @@ app.whenReady().then(() => {
     if (ok && perm === "fileSystem" && details && details.isDirectory) noteDir(details.filePath);
     cb(ok);
   });
+  // Chromium interdit les dossiers de son profil (ici MyCertif-data) au sélecteur du site : on autorise leurs sous-dossiers
+  // (ex. MyCertif-data\Vidéos, créé au démarrage), pour que les copies 💾 puissent rester à côté du .exe.
+  const inData = p => { const r = path.relative(dataDir, p || ""); return !!r && !r.startsWith("..") && !path.isAbsolute(r); };
+  ses.on("file-system-access-restricted", (_e, d, cb) => {
+    if (d && (d.origin || "").startsWith(ORIGIN) && inData(d.path)) { noteDir(d.path); cb("allow"); }
+    else cb("tryAgain");   // dossier système : la fenêtre de choix se rouvre
+  });
+  try { fs.mkdirSync(path.join(dataDir, "Vidéos"), { recursive: true }); } catch { /* */ }
   // Chemin complet d'un dossier choisi (le site ne connaît que son nom) ; ouverture dans l'Explorateur.
   const known = (e, name) => (fromSite(e.sender, e.senderFrame && e.senderFrame.url) && dirs[name] && fs.existsSync(dirs[name])) ? dirs[name] : "";
   ipcMain.handle("mc-dir-path", (e, name) => known(e, name));
