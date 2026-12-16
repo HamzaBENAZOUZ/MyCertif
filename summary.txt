@@ -1,0 +1,79 @@
+total 386536
+drwxrws--- 2 u0_a192 ext_data_rw u:object_r:media_rw_data_file:s0       4096 2026-12-16 19:54 .
+drwxrws--- 3 u0_a192 ext_data_rw u:object_r:media_rw_data_file:s0       4096 2026-12-16 19:54 ..
+-rw-rw-rw- 1 u0_a192 ext_data_rw u:object_r:media_rw_data_file:s0  267628370 2026-12-16 19:52 audio.m4a
+-rw-rw-rw- 1 u0_a192 ext_data_rw u:object_r:media_rw_data_file:s0        404 2026-12-16 19:52 meta.json
+-rw-rw-rw- 1 u0_a192 ext_data_rw u:object_r:media_rw_data_file:s0     754255 2026-12-16 19:52 sub_0.ttml
+-rw-rw-rw- 1 u0_a192 ext_data_rw u:object_r:media_rw_data_file:s0  127379092 2026-12-16 19:52 video.mp4
+### corrigée
+start t=5 pid=4682 top=    topResumedActivity=ActivityRecord{92169ea u0 com.hamzabenazouz.splunk/.PlayerActivity t9}
+start t=15 pid=4682 top=    topResumedActivity=ActivityRecord{92169ea u0 com.hamzabenazouz.splunk/.PlayerActivity t9}
+start t=40 pid=4682 top=    topResumedActivity=ActivityRecord{92169ea u0 com.hamzabenazouz.splunk/.PlayerActivity t9}
+start t=70 pid=4682 top=    topResumedActivity=ActivityRecord{92169ea u0 com.hamzabenazouz.splunk/.PlayerActivity t9}
+start position: s&quot;:59
+12-16 19:54:09.019 I/Choreographer( 4682): Skipped 31 frames!  The application may be doing too much work on its main thread.
+at3h t=5 pid=6436 top=    topResumedActivity=ActivityRecord{dc5b602 u0 com.hamzabenazouz.splunk/.PlayerActivity t10}
+at3h t=15 pid=6436 top=    topResumedActivity=ActivityRecord{dc5b602 u0 com.hamzabenazouz.splunk/.PlayerActivity t10}
+at3h t=40 pid=6436 top=    topResumedActivity=ActivityRecord{dc5b602 u0 com.hamzabenazouz.splunk/.PlayerActivity t10}
+at3h t=70 pid=6436 top=    topResumedActivity=ActivityRecord{dc5b602 u0 com.hamzabenazouz.splunk/.PlayerActivity t10}
+at3h position: s&quot;:10859
+at4h20 t=5 pid=6725 top=    topResumedActivity=ActivityRecord{28553cc u0 com.hamzabenazouz.splunk/.PlayerActivity t11}
+at4h20 t=15 pid=6725 top=    topResumedActivity=ActivityRecord{28553cc u0 com.hamzabenazouz.splunk/.PlayerActivity t11}
+at4h20 t=40 pid=6725 top=    topResumedActivity=ActivityRecord{28553cc u0 com.hamzabenazouz.splunk/.PlayerActivity t11}
+at4h20 t=70 pid=6725 top=    topResumedActivity=ActivityRecord{28553cc u0 com.hamzabenazouz.splunk/.PlayerActivity t11}
+at4h20 position: s&quot;:15658
+12-16 19:58:45.409  6877  6877 I MyCertifExportTest: {"s":"run","p":46,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:58:47.411  6877  6877 I MyCertifExportTest: {"s":"run","p":49,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:58:49.413  6877  6877 I MyCertifExportTest: {"s":"run","p":52,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:58:51.415  6877  6877 I MyCertifExportTest: {"s":"run","p":54,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:58:53.418  6877  6877 I MyCertifExportTest: {"s":"run","p":57,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:58:55.419  6877  6877 I MyCertifExportTest: {"s":"run","p":60,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:58:57.422  6877  6877 I MyCertifExportTest: {"s":"run","p":63,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:58:59.424  6877  6877 I MyCertifExportTest: {"s":"run","p":65,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:01.426  6877  6877 I MyCertifExportTest: {"s":"run","p":68,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:03.427  6877  6877 I MyCertifExportTest: {"s":"run","p":70,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:05.430  6877  6877 I MyCertifExportTest: {"s":"run","p":73,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:07.431  6877  6877 I MyCertifExportTest: {"s":"run","p":76,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:09.434  6877  6877 I MyCertifExportTest: {"s":"run","p":78,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:11.436  6877  6877 I MyCertifExportTest: {"s":"run","p":81,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:13.438  6877  6877 I MyCertifExportTest: {"s":"run","p":84,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:15.441  6877  6877 I MyCertifExportTest: {"s":"run","p":86,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:17.443  6877  6877 I MyCertifExportTest: {"s":"run","p":89,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:19.443  6877  6877 I MyCertifExportTest: {"s":"run","p":92,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:21.444  6877  6877 I MyCertifExportTest: {"s":"run","p":95,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+12-16 19:59:23.447  6877  6877 I MyCertifExportTest: {"s":"ok","p":100,"f":"Complete video [TESTVIDEO01].mp4","m":"","dir":"Download\/MyCertif"}
+total 383324
+-rwxrwx--- 1 u0_a191 media_rw    453819 2026-12-16 19:59 Complete video [TESTVIDEO01].en.srt
+-rwxrwx--- 1 u0_a191 media_rw 392032627 2026-12-16 19:59 Complete video [TESTVIDEO01].mp4
+== /tmp/out/export/Complete video [TESTVIDEO01].en.srt
+stream|codec_name=subrip|codec_type=subtitle
+format|duration=N/A
+== /tmp/out/export/Complete video [TESTVIDEO01].mp4
+stream|codec_name=h264|codec_type=video|tag:language=und
+stream|codec_name=aac|codec_type=audio|tag:language=eng
+format|duration=16376.029751
+1
+00:00:00,000 --> 00:00:04,380
+line 0 spoken at 00:00:00.000 about AWS
+line 1 spoken at 00:00:02.190 about AWS
+
+2
+00:00:04,380 --> 00:00:08,760
+line 2 spoken at 00:00:04.380 about AWS
+line 3 spoken at 00:00:06.570 about AWS
+
+3
+00:00:08,760 --> 00:00:13,140
+line 4 spoken at 00:00:08.760 about AWS
+line 5 spoken at 00:00:10.950 about AWS
+
+4
+00:00:13,140 --> 00:00:17,520
+line 6 spoken at 00:00:13.140 about AWS
+line 7 spoken at 00:00:15.330 about AWS
+
+Applications Memory Usage (in Kilobytes):
+Uptime: 377177 Realtime: 377177
+
+** MEMINFO in pid 6877 [com.hamzabenazouz.splunk] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
