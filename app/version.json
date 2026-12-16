@@ -1,9 +1,9 @@
 {
-  "versionCode": 128,
-  "versionName": "4.7",
+  "versionCode": 129,
+  "versionName": "4.8",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Sous-titres : seulement des phrases nouvelles, deux lignes au plus qui restent en place (la phrase lue ne remonte plus au-dessus de la nouvelle) et placés plus bas, dans l'appli comme sur le site.",
-    "en": "Subtitles: only new sentences, up to two lines that stay in place (the previous sentence no longer scrolls up above the new one), and placed lower, in the app and on the website."
+    "fr": "Sous-titres automatiques : affichés par blocs de deux lignes qui apparaissent ensemble et sont remplacés ensemble par les deux suivantes (plus de ligne qui apparaît pendant qu'une autre disparaît), dans l'appli comme sur le site.",
+    "en": "Auto subtitles: shown in two-line blocks that appear together and are replaced together by the next two (no more one line appearing while another disappears), in the app and on the website."
   }
 }
