@@ -1,0 +1,50 @@
+# TEMPORAIRE (fil « plantage vidéo de 4 h ») : lecteur hors ligne testé sur un émulateur Android avec une vidéo de 4 h 33.
+name: player-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-ftsojk]
+    paths: [".github/workflows/player-test.yml", ".github/test/**", "android/**"]
+permissions:
+  contents: write
+concurrency:
+  group: player-test
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.4.1" }
+      - name: Build debug APK
+        run: |
+          android/prepare-assets.sh
+          (cd android && gradle --no-daemon assembleDebug -PvCode=999 -PvName=test) > build.log 2>&1 || { tail -80 build.log; exit 1; }
+      - name: Test media (4 h 33, fragmented MP4 like the GitHub copy)
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          bash .github/test/make-media.sh /tmp/media
+          ls -la /tmp/media
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disk-size: 6000M
+          ram-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/test/run-player.sh /tmp/media /tmp/out
+      - name: Publish results
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp build.log /tmp/out/ 2>/dev/null || true
+          cd /tmp/out && git init -q -b test-out && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "test $GITHUB_SHA" && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" test-out
