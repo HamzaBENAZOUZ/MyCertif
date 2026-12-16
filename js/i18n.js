@@ -506,6 +506,8 @@ export function setLang(l) {
   document.documentElement.lang = l;
   try { localStorage.setItem(LS_LANG, l); } catch { /* ignore */ }
 }
+/** Textes ajoutés pendant l'exécution (certifications créées dans Paramètres : nom de l'onglet, du thème). */
+export function addTexts(key, fr, en) { DICT.fr[key] = fr; DICT.en[key] = en ?? fr; }
 export function t(key, vars = {}) {
   const s = DICT[lang][key] ?? DICT.fr[key] ?? key;
   return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));

@@ -1,6 +1,6 @@
 {
-  "versionCode": 129,
-  "versionName": "4.8",
+  "versionCode": 131,
+  "versionName": "4.10",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
     "fr": "Sous-titres automatiques : affichés par blocs de deux lignes qui apparaissent ensemble et sont remplacés ensemble par les deux suivantes (plus de ligne qui apparaît pendant qu'une autre disparaît), dans l'appli comme sur le site.",

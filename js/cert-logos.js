@@ -9,12 +9,30 @@ const SRC = {
 const ALIAS = { aws: "saa", "aws-saa": "saa", "aws-sec": "scs", "aws-scs": "scs", databricks: "dbx" };
 const NAME = { saa: "AWS Certified Solutions Architect – Associate", scs: "AWS Certified Security – Specialty", dbx: "Databricks Certified Data Engineer Associate" };
 
+// Certifications créées dans Paramètres : médaille dégradée avec les initiales du code (pas d'image).
+const CUSTOM = {};
+export function setCustomLogo(k, label, name) { CUSTOM[k] = { label: String(label || "?"), name: String(name || label || "") }; }
+const initials = s => {
+  const w = s.replace(/[^\p{L}\p{N}\s-]/gu, " ").trim();
+  const code = w.match(/^[A-Z]{2,4}/); if (code) return code[0].slice(0, 3);
+  return w.split(/[\s-]+/).filter(Boolean).map(x => x[0]).join("").slice(0, 3).toUpperCase() || "?";
+};
+function customSvg(k, size, cls, deco) {
+  const c = CUSTOM[k], ini = initials(c.label), g = "mcg" + k;
+  const fs = ini.length > 2 ? 30 : 36;
+  return `<svg class="cert-logo${cls ? " " + cls : ""}" viewBox="0 0 100 116" height="${size}" style="height:${size}px;width:auto" role="${deco ? "presentation" : "img"}" ${deco ? 'aria-hidden="true"' : `aria-label="${c.name.replace(/"/g, "&quot;")}"`}>
+<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+<path d="M30 70 L18 112 L36 102 L46 116 L52 76 Z M70 70 L82 112 L64 102 L54 116 L48 76 Z" fill="#7c3aed" opacity=".85"/>
+<circle cx="50" cy="48" r="44" fill="url(#${g})"/><circle cx="50" cy="48" r="36" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5"/>
+<text x="50" y="${48 + fs * 0.36}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="${fs}" fill="#fff">${ini.replace(/[<&]/g, "")}</text></svg>`;
+}
+
 /** Chemin de l'image du badge, ou "" (PDF des résumés). */
 export const certLogoSrc = k => SRC[ALIAS[k] || k] || "";
-export const hasCertLogo = k => !!SRC[ALIAS[k] || k];
+export const hasCertLogo = k => !!(SRC[ALIAS[k] || k] || CUSTOM[k]);
 /** <img> du badge, ou "" ; size = hauteur en px (largeur proportionnelle) ; deco = image décorative (alt vide). */
 export function certLogo(k, size = 40, cls = "", deco = true) {
   const id = ALIAS[k] || k, src = SRC[id];
-  if (!src) return "";
+  if (!src) return CUSTOM[k] ? customSvg(k, size, cls, deco) : "";
   return `<img class="cert-logo${cls ? " " + cls : ""}" src="${src}" alt="${deco ? "" : NAME[id]}" height="${size}" style="height:${size}px" loading="lazy" decoding="async">`;
 }
