@@ -10,9 +10,15 @@ DIR=/sdcard/Android/data/$P/files/offline/$ID
 setup() {
   adb install -r -g "$1"
   adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb shell am force-stop $P
-  adb shell mkdir -p $DIR
-  for f in video.mp4 audio.m4a sub_0.ttml meta.json; do adb shell ls $DIR/$f >/dev/null 2>&1 || adb push "$M/$f" $DIR/$f >/dev/null; done
-  adb shell ls -la $DIR
+  # écrit sous /data/media (sous FUSE), au nom de l'appli, comme un vrai téléchargement
+  local R=/data/media/0/Android/data/$P/files/offline/$ID
+  local U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
+  adb shell mkdir -p $R
+  for f in video.mp4 audio.m4a sub_0.ttml meta.json; do adb shell ls $R/$f >/dev/null 2>&1 || adb push "$M/$f" $R/$f >/dev/null; done
+  adb shell chown -R $U:1078 /data/media/0/Android/data/$P/files; adb shell chmod -R u+rwX,g+rwX /data/media/0/Android/data/$P/files
+  adb shell restorecon -R /data/media/0/Android/data/$P
+  adb shell ls -laZ $R | tee -a "$O/summary.txt"
+  adb shell run-as $P ls -la $DIR | tee -a "$O/summary.txt"
 }
 run() { # nom, extras
   adb logcat -c; adb logcat -b crash -c
