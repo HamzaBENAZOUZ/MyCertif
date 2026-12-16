@@ -11,7 +11,7 @@ const NAME = { saa: "AWS Certified Solutions Architect – Associate", scs: "AWS
 
 // Certifications créées dans Paramètres : médaille dégradée avec les initiales du code (pas d'image).
 const CUSTOM = {};
-export function setCustomLogo(k, label, name) { CUSTOM[k] = { label: String(label || "?"), name: String(name || label || "") }; }
+export function setCustomLogo(k, label, name, src) { CUSTOM[k] = { label: String(label || "?"), name: String(name || label || ""), src: /^(data:image\/|assets\/|https:\/\/)/.test(src || "") ? src : "" }; }
 const initials = s => {
   const w = s.replace(/[^\p{L}\p{N}\s-]/gu, " ").trim();
   const code = w.match(/^[A-Z]{2,4}/); if (code) return code[0].slice(0, 3);
@@ -28,11 +28,12 @@ function customSvg(k, size, cls, deco) {
 }
 
 /** Chemin de l'image du badge, ou "" (PDF des résumés). */
-export const certLogoSrc = k => SRC[ALIAS[k] || k] || "";
+export const certLogoSrc = k => SRC[ALIAS[k] || k] || (CUSTOM[k] && CUSTOM[k].src) || "";
 export const hasCertLogo = k => !!(SRC[ALIAS[k] || k] || CUSTOM[k]);
 /** <img> du badge, ou "" ; size = hauteur en px (largeur proportionnelle) ; deco = image décorative (alt vide). */
 export function certLogo(k, size = 40, cls = "", deco = true) {
   const id = ALIAS[k] || k, src = SRC[id];
+  if (!src && CUSTOM[k] && CUSTOM[k].src) return `<img class="cert-logo${cls ? " " + cls : ""}" src="${CUSTOM[k].src.replace(/"/g, "%22")}" alt="${deco ? "" : CUSTOM[k].name.replace(/"/g, "&quot;")}" height="${size}" style="height:${size}px" loading="lazy" decoding="async">`;
   if (!src) return CUSTOM[k] ? customSvg(k, size, cls, deco) : "";
   return `<img class="cert-logo${cls ? " " + cls : ""}" src="${src}" alt="${deco ? "" : NAME[id]}" height="${size}" style="height:${size}px" loading="lazy" decoding="async">`;
 }

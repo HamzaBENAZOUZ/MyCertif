@@ -1,9 +1,9 @@
 {
-  "versionCode": 129,
-  "versionName": "4.8",
+  "versionCode": 130,
+  "versionName": "4.9",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Paramètres > Mes certifications : ajoute une nouvelle certification (nom, code, durée, réussite, thèmes), colle ses questions, puis entraîne-toi et passe un examen blanc chronométré.",
-    "en": "Settings > My certifications: add a new certification (name, code, duration, pass mark, topics), paste its questions, then practice and take a timed practice exam."
+    "fr": "Mes certifications : bouton 🖼 Logo pour mettre le badge officiel d'une certification ajoutée (marges blanches retirées). Badge AWS Solutions Architect Professional ajouté.",
+    "en": "My certifications: 🖼 Logo button to use the official badge of an added certification (white margins removed). AWS Solutions Architect Professional badge added."
   }
 }

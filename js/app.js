@@ -262,7 +262,7 @@ function applyCerts(certs, chapters, questions) {
     SECTIONS.push(k); DOMAIN_IDS.push(d);
     addTexts("sec." + k, short);
     addTexts("domain." + d, c.name);
-    setCustomLogo(k, short, c.name);
+    setCustomLogo(k, short, c.name, c.logo);
     for (const ch of chapters) if (ch.cert_id === c.id || Math.floor((ch.id - 10000) / 100) === c.id) ch.domain = d;
   }
   return { chapters, questions };
