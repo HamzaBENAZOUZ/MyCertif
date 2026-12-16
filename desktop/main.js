@@ -7,7 +7,7 @@ const { app, BrowserWindow, session, shell, Menu, ipcMain } = require("electron"
 const path = require("path");
 const fs = require("fs");
 
-const SITE = "https://hamzabenazouz.github.io/MyCertif/";
+const SITE = process.env.MYCERTIF_SITE || "https://hamzabenazouz.github.io/MyCertif/";   // variable : tests seulement
 const ORIGIN = new URL(SITE).origin;
 
 // Dossier des données à côté du .exe (PORTABLE_EXECUTABLE_DIR est fourni par le lanceur portable).
@@ -143,6 +143,30 @@ app.whenReady().then(() => {
   // Chemin complet d'un dossier choisi (le site ne connaît que son nom) ; ouverture dans l'Explorateur.
   const known = (e, name) => (fromSite(e.sender, e.senderFrame && e.senderFrame.url) && dirs[name] && fs.existsSync(dirs[name])) ? dirs[name] : "";
   ipcMain.handle("mc-dir-path", (e, name) => known(e, name));
+  // Vidéos téléchargées par le site (⬇ .mkv, fichiers séparés) : rangées dans MyCertif-data\Vidéos, à côté du .exe,
+  // au lieu du dossier Téléchargements de Windows. La page est prévenue à la fin (nom, chemin, état).
+  const videosDir = () => path.join(dataDir, "Vidéos");
+  ses.on("will-download", (_e, item, wc) => {
+    if (!wc || !fromSite(wc)) return;
+    const n = path.basename(item.getFilename() || "video.mkv");
+    if (!/\.(mkv|mp4|webm|m4a|opus|vtt|srt)$/i.test(n)) return;   // autres fichiers (PDF…) : comportement normal
+    try { fs.mkdirSync(videosDir(), { recursive: true }); } catch { /* */ }
+    const dest = path.join(videosDir(), n);
+    item.setSavePath(dest);
+    item.once("done", (_d, state) => { try { if (!wc.isDestroyed()) wc.send("mc-dl", { name: n, path: dest, state }); } catch { /* */ } });
+  });
+  const okSender = e => fromSite(e.sender, e.senderFrame && e.senderFrame.url);
+  // Téléchargement demandé par le site (lien signé d'une sauvegarde GitHub) : un clic sur ce lien serait bloqué par
+  // « will-navigate » et ouvert dans le navigateur ; ici il passe par will-download et finit dans MyCertif-data\Vidéos.
+  const DL_HOSTS = /^(objects\.githubusercontent\.com|release-assets\.githubusercontent\.com|github\.com)$/i;
+  ipcMain.handle("mc-download", (e, url) => {
+    if (!okSender(e)) return false;
+    let u; try { u = new URL(String(url)); } catch { return false; }
+    if (!((u.protocol === "https:" && DL_HOSTS.test(u.hostname)) || u.origin === ORIGIN)) return false;
+    e.sender.downloadURL(u.href); return true;
+  });
+  ipcMain.handle("mc-videos-dir", e => (okSender(e) ? videosDir() : ""));
+  ipcMain.handle("mc-open-videos", async e => { if (!okSender(e)) return false; try { fs.mkdirSync(videosDir(), { recursive: true }); } catch { /* */ } return (await shell.openPath(videosDir())) === ""; });
   ipcMain.handle("mc-open-dir", async (e, name) => { const p = known(e, name); if (!p) return false; return (await shell.openPath(p)) === ""; });
   ses.setPermissionCheckHandler((wc, _perm, origin) => fromSite(wc, origin));
   createWindow();
