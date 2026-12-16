@@ -728,9 +728,9 @@ async function mountPlayer(frame, v, src, onEnd) {
   // sous-titres dessinés par nous (piste « hidden ») : le style de l'appli s'applique, Windows ne peut pas l'écraser
   const subEl = frame.querySelector(".vd-sub");
   let curTt = null;
-  // une seule phrase à la fois, toujours au même endroit : seulement le sous-titre le plus récent, et sans les lignes
-  // déjà montrées juste avant (sous-titres auto de YouTube « déroulants » : la phrase lue remontait, la nouvelle arrivait dessous)
-  let lastCue = null, lastRaw = "", lastHtml = "";
+  // HB : sous-titres auto de YouTube « déroulants » (la phrase lue remontait, la nouvelle arrivait dessous). On n'affiche
+  // que des phrases nouvelles : jusqu'à deux lignes qui restent en place (la 2e s'ajoute sous la 1re), puis on repart d'un bloc vide.
+  let lastCue = null, lastRaw = "", shown = [], lastHtml = "";
   const cueLines = c => String(c.text || "").replace(/<[^>]*>/g, "").split("\n").map(x => x.trim()).filter(Boolean);
   const drawSub = () => {
     const cs = curTt && curTt.activeCues ? [...curTt.activeCues].filter(c => cueLines(c).length) : [];
@@ -741,7 +741,9 @@ async function mountPlayer(frame, v, src, onEnd) {
       else {
         const lines = cueLines(c), prev = new Set(lastRaw.split("\n"));
         let k = 0; while (k < lines.length - 1 && prev.has(lines[k])) k++;
-        html = `<span>${lines.slice(k).map(esc).join("<br>")}</span>`;
+        const fresh = lines.slice(k);
+        shown = k > 0 && shown.length + fresh.length <= 2 ? [...shown, ...fresh] : fresh;
+        html = shown.map(x => `<span>${esc(x)}</span>`).join("");
         lastCue = c; lastRaw = lines.join("\n"); lastHtml = html;
       }
     }

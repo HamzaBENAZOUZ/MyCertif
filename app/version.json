@@ -3,7 +3,7 @@
   "versionName": "4.7",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Sous-titres : une seule phrase à la fois, toujours au même endroit (la phrase lue ne remonte plus au-dessus de la nouvelle) et placés plus bas, dans l'appli comme sur le site.",
-    "en": "Subtitles: one sentence at a time, always in the same place (the previous sentence no longer scrolls up above the new one), and placed lower, in the app and on the website."
+    "fr": "Sous-titres : seulement des phrases nouvelles, deux lignes au plus qui restent en place (la phrase lue ne remonte plus au-dessus de la nouvelle) et placés plus bas, dans l'appli comme sur le site.",
+    "en": "Subtitles: only new sentences, up to two lines that stay in place (the previous sentence no longer scrolls up above the new one), and placed lower, in the app and on the website."
   }
 }
