@@ -24,6 +24,7 @@ const L = {
     free: "Vidéos libres (sans emplacement)", goto: "Y aller", search: "Rechercher une vidéo…", n: "vidéo(s)",
     dl: "Hors ligne", dlTip: "Télécharger la vidéo et ses sous-titres pour la regarder sans connexion", dlWait: "En attente", dlOk: "Hors ligne",
     dlErr: "Réessayer", dlStarted: "Téléchargement lancé (720p max + sous-titres). Suis-le dans la notification.", dlCancelQ: "Annuler le téléchargement ?",
+    saveFull: "Fichier complet", saveTip: "Enregistrer la vidéo complète dans Téléchargements/MyCertif : un fichier vidéo (image + voix) et ses sous-titres .srt, lisibles par VLC ou un autre lecteur", saveRun: "Enregistrement de la vidéo complète dans Téléchargements/MyCertif…", saveOk: "Vidéo enregistrée : Téléchargements/MyCertif/{f} (+ sous-titres .srt au même nom). Dans VLC, les sous-titres se chargent tout seuls.", saveErr: "Enregistrement impossible", saveNeedDl: "Télécharge d'abord la vidéo hors ligne (⬇).",
     dlDelQ: "Supprimer la copie hors ligne de cette vidéo ?", dlDeleted: "Copie hors ligne supprimée.", dlDone: "Vidéo disponible hors ligne.",
     dlFail: "Téléchargement impossible", subs: "sous-titres", mb: "Mo", offTitle: "Téléchargées sur cet appareil", offSync: "Synchroniser les voix (FR + EN)", offSyncTip: "Ajoute aux vidéos déjà téléchargées les voix et sous-titres français et anglais qui manquent", offSyncGo: "Synchronisation des voix lancée : suis-la dans la notification.",
     url2: "Lien YouTube (vidéo ou playlist)", urlPh2: "https://www.youtube.com/playlist?list=… ou https://youtu.be/…",
@@ -56,6 +57,7 @@ const L = {
     free: "Free videos (no place)", goto: "Go there", search: "Search videos…", n: "video(s)",
     dl: "Offline", dlTip: "Download the video and its subtitles to watch without a connection", dlWait: "Waiting", dlOk: "Offline",
     dlErr: "Retry", dlStarted: "Download started (720p max + subtitles). Follow it in the notification.", dlCancelQ: "Cancel the download?",
+    saveFull: "Full file", saveTip: "Save the full video to Downloads/MyCertif: one video file (picture + voices) and its .srt subtitles, playable in VLC or another player", saveRun: "Saving the full video to Downloads/MyCertif…", saveOk: "Video saved: Downloads/MyCertif/{f} (+ .srt subtitles with the same name). VLC loads the subtitles by itself.", saveErr: "Saving failed", saveNeedDl: "Download the video offline first (⬇).",
     dlDelQ: "Delete the offline copy of this video?", dlDeleted: "Offline copy deleted.", dlDone: "Video available offline.",
     dlFail: "Download failed", subs: "subtitles", mb: "MB", offTitle: "Downloaded on this device", offSync: "Sync voices (FR + EN)", offSyncTip: "Adds the missing French and English voices and subtitles to videos already downloaded", offSyncGo: "Voice sync started: follow it in the notification.",
     url2: "YouTube link (video or playlist)", urlPh2: "https://www.youtube.com/playlist?list=… or https://youtu.be/…",
@@ -445,9 +447,34 @@ function dlLabel(st, c) {
   if (st.s === "err") return `⬇ ${t("dlErr")}`;
   return `⬇ ${t("dl")}`;
 }
+const canSave = () => !!(window.AndroidVideo && window.AndroidVideo.saveFull);
+function saveState(y) { try { return JSON.parse(window.AndroidVideo.saveState(y)) || { s: "none" }; } catch { return { s: "none" }; } }
+const saveLabel = (y, c) => { const s = canSave() ? saveState(y) : { s: "none" }; return s.s === "run" ? `💾 ${s.p || 0} %` : c ? "💾" : `💾 ${t("saveFull")}`; };
+/** Android : vidéo hors ligne → un seul fichier dans Téléchargements/MyCertif (bouton visible seulement quand elle est téléchargée). */
+function saveBtnHtml(y, done, c = false) {
+  if (!canSave()) return "";
+  return `<button type="button" class="btn btn-ghost btn-xs vd-save${c ? " vd-dlc" : ""}" data-vd-save="${esc(y)}"${c ? ' data-c="1"' : ""} title="${esc(t("saveTip"))}"${done ? "" : " hidden"}>${esc(saveLabel(y, c))}</button>`;
+}
+let saveTimer = 0;
+function saveTap(y) {
+  if (dlState(y).s !== "done") return ctx.toast(t("saveNeedDl"), "err");
+  if (saveState(y).s === "run") return ctx.toast(t("saveRun"), "ok");
+  try { window.AndroidVideo.saveFull(y); } catch { return; }
+  ctx.toast(t("saveRun"), "ok");
+  const paint = () => document.querySelectorAll(`[data-vd-save="${CSS.escape(y)}"]`).forEach(b => { b.textContent = saveLabel(y, b.dataset.c); });
+  clearInterval(saveTimer);
+  let n = 0;
+  saveTimer = setInterval(() => {
+    const s = saveState(y); paint();
+    if (s.s === "ok") { clearInterval(saveTimer); ctx.toast(t("saveOk").replace("{f}", s.f || ""), "ok"); }
+    else if (s.s === "err") { clearInterval(saveTimer); ctx.toast(`${t("saveErr")} : ${s.m || ""}`, "err"); }
+    else if (s.s === "none" && ++n > 5) clearInterval(saveTimer);   // autorisation de stockage refusée (Android 9 et moins)
+  }, 1000);
+}
+const saveBtnAfter = (y, st, c, html) => html + saveBtnHtml(y, st.s === "done", c);
 function dlBtnHtml(y, title = "", c = false) {
   const st = dlState(y);
-  return `<button type="button" class="btn btn-ghost btn-xs vd-dl vd-dl-${st.s}${c ? " vd-dlc" : ""}" data-vd-dl="${esc(y)}" data-t="${esc(title)}" data-st="${st.s}"${c ? ' data-c="1"' : ""} title="${esc(st.s === "err" ? `${t("dlFail")} : ${st.m || ""}` : t("dlTip"))}">${esc(dlLabel(st, c))}</button>`;
+  return saveBtnAfter(y, st, c, `<button type="button" class="btn btn-ghost btn-xs vd-dl vd-dl-${st.s}${c ? " vd-dlc" : ""}" data-vd-dl="${esc(y)}" data-t="${esc(title)}" data-st="${st.s}"${c ? ' data-c="1"' : ""} title="${esc(st.s === "err" ? `${t("dlFail")} : ${st.m || ""}` : t("dlTip"))}">${esc(dlLabel(st, c))}</button>`);
 }
 let dlTimer = 0;
 function dlWatch() {
@@ -460,6 +487,7 @@ function dlWatch() {
       if (prev !== st.s || st.s === "dl") {
         b.textContent = dlLabel(st, b.dataset.c); b.dataset.st = st.s; b.className = `btn btn-ghost btn-xs vd-dl vd-dl-${st.s}${b.dataset.c ? " vd-dlc" : ""}`;
         if (prev === "dl" && st.s === "done") ctx.toast(t("dlDone"), "ok");
+        document.querySelectorAll(`[data-vd-save="${CSS.escape(b.dataset.vdDl)}"]`).forEach(x => { x.hidden = st.s !== "done"; });
         if (prev === "dl" && st.s === "err") ctx.toast(`${t("dlFail")} : ${st.m || ""}`, "err");
       }
     });
@@ -1282,7 +1310,7 @@ function del(ref) {
 }
 
 function onClick(e) {
-  const b = e.target.closest("[data-vd-tv],[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc],[data-vd-ghsetup],[data-vd-offsync],[data-vd-plloc],[data-vd-locpath],[data-vd-locexp],[data-vd-plmkv],[data-vd-openvids]");
+  const b = e.target.closest("[data-vd-tv],[data-vd-play],[data-vd-open],[data-vd-share],[data-vd-edit],[data-vd-del],[data-vd-new],[data-vd-add],[data-vd-cancel],[data-vd-dl],[data-vd-offplay],[data-vd-offdel],[data-vd-plplay],[data-vd-plitem],[data-vd-pllist],[data-vd-plsync],[data-vd-pldl],[data-vd-fadd],[data-vd-ff],[data-vd-farch],[data-vd-gh],[data-vd-plgh],[data-vd-loc],[data-vd-ghsetup],[data-vd-offsync],[data-vd-plloc],[data-vd-locpath],[data-vd-locexp],[data-vd-plmkv],[data-vd-openvids],[data-vd-save]");
   if (!b) return;
   const d = b.dataset;
   if (d.vdTv) { const r = findV(d.vdTv); if (r.v) toTv(r.v); return; }
@@ -1290,6 +1318,7 @@ function onClick(e) {
   if (d.vdGhsetup) { ctx.toast(t("ghSetup"), "err"); location.hash = "#/settings"; setTimeout(() => { const r = document.getElementById("vd-gh-repo"); if (r) { r.scrollIntoView({ block: "center", behavior: "smooth" }); r.focus(); } }, 400); return; }
   if (d.vdGh) return ghSend(d.vdGh, d.t || "");
   if (d.vdLocpath) return locCopyPath();
+  if (d.vdSave) return saveTap(d.vdSave);
   if (d.vdLocexp) return fullDl(d.vdLocexp);
   if (d.vdOpenvids) { window.MyCertifDesk.openVideos().catch(() => {}); return; }
   if (d.vdPlmkv) { const r = findV(d.vdPlmkv); if (r.v) plFullDl(r.v.it || []); return; }
@@ -1860,7 +1889,7 @@ function offHtml() {
     ${sync ? `<p class="vd-offsync"><button type="button" class="btn btn-ghost btn-xs" data-vd-offsync="1" title="${esc(t("offSyncTip"))}">🔊 ${esc(t("offSync"))}</button></p>` : ""}
     <ul class="vd-offl">${list.map(x => `<li><button type="button" class="btn btn-ghost btn-xs" data-vd-offplay="${esc(x.id)}" data-t="${esc(x.t || "")}">▶</button>
       <span class="vd-offt">${esc(x.t || x.id)}</span><span class="mono small muted">${x.mb} ${esc(t("mb"))}${x.voices && x.voices.length > 1 ? ` · 🔊 ${x.voices.length}` : ""}${x.subs ? ` · ${x.subs} ${esc(t("subs"))}` : ""}</span>
-      <button type="button" class="btn btn-ghost btn-xs" data-vd-offdel="${esc(x.id)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button></li>`).join("")}</ul></details>`;
+      ${saveBtnHtml(x.id, true, true)}<button type="button" class="btn btn-ghost btn-xs" data-vd-offdel="${esc(x.id)}" title="${esc(t("del"))}" aria-label="${esc(t("del"))}">🗑</button></li>`).join("")}</ul></details>`;
 }
 /** Télé : vidéos commencées et pas finies, la plus récente d'abord (« Continuer à regarder »). */
 export function tvContinueHtml(n = 6) {

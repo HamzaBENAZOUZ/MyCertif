@@ -13,6 +13,7 @@ object SubPager {
     private class Line(val t: String, val a: Long, var b: Long)
 
     private val CLOCK = Regex("""^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d+)?)$""")
+    private val TAG = Regex("<[^>]*>")
     private val UNIT = Regex("""^([\d.]+)(h|m|s|ms|t|f)$""")
 
     private fun ms(raw: String?, tick: Double = 1e7): Long? {
@@ -37,7 +38,7 @@ object SubPager {
             val parts = ls[i].split("-->")
             val a = ms(parts[0]) ?: continue
             val b = ms(parts.getOrNull(1)) ?: continue
-            val text = ls.drop(i + 1).map { it.replace(Regex("<[^>]*>"), "").trim() }.filter { it.isNotEmpty() }
+            val text = ls.drop(i + 1).map { it.replace(TAG, "").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ").replace("&amp;", "&").trim() }.filter { it.isNotEmpty() }
             if (text.isNotEmpty() && b > a) out += Cue(a, b, text)
         }
         return out
@@ -52,7 +53,7 @@ object SubPager {
             val a = ms(attr("begin"), tick) ?: continue
             val b = ms(attr("end"), tick) ?: ms(attr("dur"), tick)?.let { a + it } ?: continue
             val text = m.groupValues[2].replace(Regex("<br\\s*/?>"), "\n").replace(Regex("<[^>]*>"), "")
-                .replace("&quot;", "\"").replace("&apos;", "'").replace("&#39;", "'")
+                .replace("&quot;", "\"").replace("&apos;", "'").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ").replace("&amp;", "&")
                 .split("\n").map { it.trim() }.filter { it.isNotEmpty() }
             if (text.isNotEmpty() && b > a) out += Cue(a, b, text)
         }
@@ -95,6 +96,19 @@ object SubPager {
             if (pair) sb.append('\n').append(s!!.t)
             sb.append("\n\n")
             i += n
+        }
+        return sb.toString()
+    }
+
+    /** SubRip (.srt) pour un autre lecteur (VLC…) : les sous-titres auto « déroulants » d'abord mis en blocs de deux lignes. */
+    fun srt(txt: String): String? {
+        val src = (page(txt) ?: txt).trimStart('\uFEFF').trimStart()
+        val cues = (if (src.startsWith("WEBVTT")) vttCues(src) else if (src.contains("<tt")) ttmlCues(src) else return null).sortedBy { it.a }
+        if (cues.isEmpty()) return null
+        val sb = StringBuilder()
+        cues.forEachIndexed { n, c ->
+            sb.append(n + 1).append('\n').append(ts(c.a).replace('.', ',')).append(" --> ").append(ts(c.b).replace('.', ','))
+                .append('\n').append(c.lines.joinToString("\n")).append("\n\n")
         }
         return sb.toString()
     }

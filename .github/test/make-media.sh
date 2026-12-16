@@ -2,9 +2,11 @@
 # Vidéo + voix + sous-titres auto de 16376 s (durée de « Complete video »), mêmes formats que la copie GitHub (DASH fMP4, TTML déroulant).
 set -euo pipefail
 D=$1; mkdir -p "$D"; T=16376
-ffmpeg -v error -f lavfi -i "color=c=0x224466:s=1280x720:r=30,drawtext=text='%{pts\:hms}':fontsize=110:fontcolor=white:x=60:y=60" -t $T \
-  -c:v libx264 -preset ultrafast -profile:v main -g 168 -b:v 40k -an -movflags +dash+global_sidx -f mp4 "$D/video.mp4"
-ffmpeg -v error -f lavfi -i "sine=frequency=330:sample_rate=44100" -t $T -ac 2 -c:a aac -b:a 128k -movflags +dash+global_sidx -f mp4 "$D/audio.m4a"
+# 2 min d'image (compteur) répétées jusqu'à 4 h 33, copiées sans réencodage
+ffmpeg -v error -f lavfi -i "testsrc=s=1280x720:r=30" -t 120 -c:v libx264 -preset ultrafast -profile:v main -g 168 -b:v 300k -an /tmp/clip.mp4
+ffmpeg -v error -stream_loop -1 -i /tmp/clip.mp4 -t $T -c copy -movflags +dash+global_sidx -f mp4 "$D/video.mp4"
+ffmpeg -v error -f lavfi -i "sine=frequency=330:sample_rate=44100" -t 120 -ac 2 -c:a aac -b:a 128k /tmp/clip.m4a
+ffmpeg -v error -stream_loop -1 -i /tmp/clip.m4a -t $T -c copy -movflags +dash+global_sidx -f mp4 "$D/audio.m4a"
 python3 - "$D/sub_0.ttml" $T <<'PY'
 import sys
 out, T = sys.argv[1], int(sys.argv[2])

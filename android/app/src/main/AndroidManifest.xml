@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- vidéo complète enregistrée dans Téléchargements/MyCertif (Android 9 et moins ; ensuite MediaStore, sans autorisation) -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- reconnaissance vocale sur l'appareil (transcription du son de la vidéo, pas du micro) : demandée seulement si Android l'exige -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

@@ -4,14 +4,16 @@ set -x
 M=$1; O=$2; mkdir -p "$O"
 P=com.hamzabenazouz.splunk; ID=TESTVIDEO01
 APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+OLD=$(ls /tmp/old/android/app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
 adb root; sleep 3; adb wait-for-device
-adb install -r -g "$APK"
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb shell am force-stop $P
 DIR=/sdcard/Android/data/$P/files/offline/$ID
-adb shell mkdir -p $DIR
-for f in video.mp4 audio.m4a sub_0.ttml meta.json; do adb push "$M/$f" $DIR/$f >/dev/null; done
-adb shell ls -la $DIR
-adb shell chown -R $(adb shell stat -c %u /sdcard/Android/data/$P/files | tr -d '\r'):ext_data_rw $DIR 2>/dev/null
+setup() {
+  adb install -r -g "$1"
+  adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb shell am force-stop $P
+  adb shell mkdir -p $DIR
+  for f in video.mp4 audio.m4a sub_0.ttml meta.json; do adb shell ls $DIR/$f >/dev/null 2>&1 || adb push "$M/$f" $DIR/$f >/dev/null; done
+  adb shell ls -la $DIR
+}
 run() { # nom, extras
   adb logcat -c; adb logcat -b crash -c
   adb shell am start -W -n $P/.PlayerActivity --es id $ID --es title "Complete video" $2
@@ -23,7 +25,19 @@ run() { # nom, extras
   grep -E "FATAL|ANR in|OutOfMemory|MyCertifPlayer|ExoPlayerImpl|beginning of crash" "$O/$1-logcat.txt" | head -60 >> "$O/summary.txt"
   adb shell am force-stop $P; sleep 2
 }
+if [ -n "$OLD" ]; then setup "$OLD"; echo "### 4.11 (main)" >> "$O/summary.txt"; run old-start ""; run old-at3h "--ei start 10800"; fi
+setup "$APK"; echo "### corrigée" >> "$O/summary.txt"
 run start ""
 run at3h "--ei start 10800"
+# vidéo complète enregistrée dans Téléchargements/MyCertif (même code que le bouton 💾)
+adb logcat -c
+adb shell am start -W -n $P/.ExportTestActivity --es id $ID
+for i in $(seq 1 90); do sleep 5; L=$(adb logcat -d -s MyCertifExportTest:I | tail -1); echo "$L"; echo "$L" | grep -q '"run"' || break; done
+adb logcat -d -s MyCertifExportTest:I MyCertifExport:W AndroidRuntime:E | tail -20 >> "$O/summary.txt"
+adb shell ls -la /sdcard/Download/MyCertif/ | tee -a "$O/summary.txt"
+mkdir -p "$O/export"; adb pull /sdcard/Download/MyCertif/. "$O/export/" >/dev/null
+for f in "$O"/export/*; do echo "== $f" >> "$O/summary.txt"; ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name:stream_tags=language -of compact "$f" >> "$O/summary.txt" 2>&1; done
+head -20 "$O"/export/*.srt >> "$O/summary.txt" 2>/dev/null
+find "$O/export" -name '*.mp4' -size +50M -exec sh -c 'ffmpeg -v error -ss 10000 -i "$1" -frames:v 1 "$2/export-frame.png"; rm "$1"' _ {} "$O" \;
 adb shell dumpsys meminfo $P | head -5 >> "$O/summary.txt" || true
 true

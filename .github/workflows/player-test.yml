@@ -28,6 +28,10 @@ jobs:
         run: |
           android/prepare-assets.sh
           (cd android && gradle --no-daemon assembleDebug -PvCode=999 -PvName=test) > build.log 2>&1 || { tail -80 build.log; exit 1; }
+      - name: Build debug APK of main (4.11) for comparison
+        run: |
+          git fetch -q origin main --depth=1 && git worktree add -q /tmp/old FETCH_HEAD
+          cd /tmp/old && android/prepare-assets.sh && (cd android && gradle --no-daemon assembleDebug -PvCode=998 -PvName=old) > /tmp/old.log 2>&1 || tail -40 /tmp/old.log
       - name: Test media (4 h 33, fragmented MP4 like the GitHub copy)
         run: |
           sudo apt-get install -y -qq ffmpeg > /dev/null
