@@ -701,7 +701,8 @@ function certsApi() {
     },
     async remove(id) {
       const chs = chOf(id).map(c => c.id);
-      await st.deleteCert(id, chs);
+      const att = [...(state.attSec || new Map())].filter(([, s]) => s === "c" + id).map(([a]) => a);
+      await st.deleteCert(id, chs, att);
       const qids = new Set(state.questions.filter(q => chs.includes(q.chapter_id)).map(q => q.id));
       reload(state.certs.filter(c => c.id !== id), state.chapters.filter(c => !chs.includes(c.id)), state.questions.filter(q => !qids.has(q.id)));
       if (state.section === "c" + id) state.section = "guide";
@@ -710,10 +711,25 @@ function certsApi() {
     open: k => { state.section = k; try { localStorage.setItem("splunk-section", k); } catch { /* */ } go(""); },
   };
 }
+/** Fiches d'examen des certifications ajoutées (onglet Examens), d'après leurs réglages dans Paramètres. */
+function customExams() {
+  const fr = getLang() === "fr";
+  return state.certs.map(c => {
+    const k = "c" + c.id, th = state.chapters.filter(ch => secOf(ch.id) === k).sort((a, b) => a.id - b.id);
+    const nq = state.questions.filter(q => secOf(q.chapter_id) === k).length;
+    const rows = l => [[l ? "Éditeur" : "Vendor", c.vendor || "—"], [l ? "Questions à l'examen" : "Exam questions", String(c.exam_q)], [l ? "Durée" : "Duration", c.exam_min + " min"],
+      [l ? "Réussite" : "Pass mark", c.pass_pct + " %"], ...(th.length ? [[l ? "Thèmes" : "Topics", th.map(chTitle).join(" · ")]] : []), [l ? "Dans MyCertif" : "In MyCertif", l ? `${nq} question(s), ${th.length} thème(s)` : `${nq} question(s), ${th.length} topic(s)`]];
+    const lead = l => (l ? "Certification ajoutée dans Paramètres > Mes certifications. Ces informations sont celles que tu as saisies : vérifie-les sur le site officiel de l'éditeur."
+      : "Certification added in Settings > My certifications. This information is what you entered: check it on the vendor's official site.");
+    const topics = null;   // pas de pondération officielle saisie : les thèmes sont listés dans le tableau
+    return { id: k, code: c.code || c.name, name: c.name, quick: { min: c.exam_min, q: c.exam_q, price: "—", pass: c.pass_pct + " %" },
+      fr: { lead: lead(true), rows: rows(true), topics }, en: { lead: lead(false), rows: rows(false), topics } };
+  });
+}
 function renderExamsView() {
   stopTimer();
   state.view = "exams";
-  renderExams({ app, esc, getLang, hash: location.hash, hasSec, isArchived });
+  renderExams({ app, esc, getLang, hash: location.hash, hasSec, isArchived, custom: customExams });
 }
 /** Encadré d'accueil : résumé de l'examen officiel de la certification affichée, lien vers sa fiche. */
 function customSub(c, n, nc) {
@@ -729,6 +745,7 @@ function customExamPanel(c, sec) {
     <p class="muted mono small">${esc(`${c.exam_q} questions · ${c.exam_min} min · ${fr ? "réussite" : "pass"} ${c.pass_pct} %`)}</p></div></div>
     <div class="row">
       ${n ? `<button class="btn btn-primary btn-sm" id="btn-cexam">🎯 ${esc(fr ? `Examen blanc (${k} Q, ${Math.round(k * secPerQ(sec) / 60)} min)` : `Practice exam (${k} Q, ${Math.round(k * secPerQ(sec) / 60)} min)`)}</button>` : `<p class="muted small">${esc(fr ? "Pas encore de questions." : "No questions yet.")}</p>`}
+      <a class="btn btn-ghost btn-sm" href="#/exams/${sec}">${esc(fr ? "Voir la fiche" : "See the sheet")}</a>
       <a class="btn btn-ghost btn-sm" href="#/settings/certs">⚙️ ${esc(fr ? "Thèmes et questions" : "Topics and questions")}</a>
     </div>
   </section>`;

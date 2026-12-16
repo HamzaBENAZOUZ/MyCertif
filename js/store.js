@@ -285,8 +285,12 @@ export class SupabaseStore {
     if (error) throw error;
   }
   /** Supprime la certification, ses thèmes, ses questions et les séances faites dessus. */
-  async deleteCert(id, chapterIds) {
+  async deleteCert(id, chapterIds, attemptIds = []) {
     this._online();
+    if (attemptIds.length) {
+      const a = await this.sb.from(T.attempts).delete().in("id", attemptIds);
+      if (a.error) throw a.error;
+    }
     if (chapterIds.length) {
       const a = await this.sb.from(T.attempts).delete().in("chapter_id", chapterIds);
       if (a.error) throw a.error;
