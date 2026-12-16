@@ -714,6 +714,7 @@ async function mountPlayer(frame, v, src, onEnd) {
       <label class="vd-wsty" title="${esc(t("subStyle"))}">Aa ${Object.keys(SUBSTY).map(k => `<select data-w="${k}">${SUBSTY[k].map(x => `<option value="${x}"${sty[k] === x ? " selected" : ""}>${esc(subStyLabel(k, x))}</option>`).join("")}</select>`).join("")}</label>
       <label title="${esc(t("speed"))}">⏱ <select data-w="speed">${SPEEDS.map(x => `<option value="${x}"${x === spd ? " selected" : ""}>${String(x).replace(".", ",")}×</option>`).join("")}</select></label>
       ${au ? `<label title="${esc(t("vol"))}"><button type="button" data-w="mute" aria-label="${esc(t("vol"))}">${vol0 ? "🔇" : "🔈"}</button><input type="range" data-w="vol" min="0" max="1" step="0.05" value="${vol}" aria-label="${esc(t("vol"))}"></label>` : ""}
+      ${canLocal() ? `<label class="vd-wloc">${locBtnHtml(v.y, meta.title || v.t || "", true).replace(locWhereBtn(true), "")}${locWhereBtn(true)}</label>` : ""}
     </div>
     <button type="button" class="vd-fsb" data-w="fs" title="${esc(t("fs"))}" aria-label="${esc(t("fs"))}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>`;
   const vid = frame.querySelector("video"), aud = frame.querySelector("audio");
@@ -1552,7 +1553,7 @@ function plHtml(key, v) {
           ${canDl() && n ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-pldl="${ref}">⬇ ${esc(t("plDl"))}</button>` : ""}
           ${nOff && window.AndroidVideo && window.AndroidVideo.dlSyncVoices ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-offsync="${esc(it.filter(x => dlState(x.y).s === "done").map(x => x.y).join(","))}" title="${esc(t("offSyncTip"))}">🔊 ${esc(t("offSync"))}</button>` : ""}
           ${canLocal() && ghOn() && it.some(x => ghIds.has(x.y) && !locHas(x.y)) ? `<button type="button" class="btn btn-ghost btn-xs" data-vd-plloc="${ref}">💾 ${esc(t("plLoc"))}</button>` : ""}
-          ${canLocal() && it.some(x => locHas(x.y)) ? locWhereBtn() : ""}
+          ${canLocal() && (ghOn() || it.some(x => locHas(x.y))) ? locWhereBtn() : ""}
           ${(ghOn() || ghSetupNeeded()) && n ? `<button type="button" class="btn btn-ghost btn-xs" ${ghOn() ? `data-vd-plgh="${ref}"` : 'data-vd-ghsetup="1"'}>☁ ${esc(t("plGh"))}</button>` : ""}
           ${canPl() ? `<button type="button" class="btn btn-ghost btn-xs${plPending.has(v.p) ? " vd-spin" : ""}" data-vd-plsync="${ref}" data-p="${esc(v.p)}" title="${esc(t("plSync"))}" aria-label="${esc(t("plSync"))}">↻</button>` : ""}
           <button type="button" class="btn btn-ghost btn-xs" data-vd-open="${ref}" title="${esc(openLabel())}" aria-label="${esc(openLabel())}">📲</button>${tvBtn(ref, true)}
