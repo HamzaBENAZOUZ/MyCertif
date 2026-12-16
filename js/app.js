@@ -537,7 +537,10 @@ const FORMATIONS = [
 ];
 function formations() {
   const ca = cursusArch();
-  return FORMATIONS.map(f => ({ k: f.k, s: f.s, l: f.l, logo: f.logo ? certLogo(f.logo, 20, "vd-flogo") : "",
+  // certifications ajoutées dans Paramètres : une formation chacune (clé c<id>, comme l'onglet de l'Entraînement)
+  const custom = (state.certs || []).map(c => ({ k: "c" + c.id, s: c.code || c.name, l: (c.code ? c.code + " · " : "") + c.name, sec: "c" + c.id, logo: "c" + c.id }));
+  const list = [...FORMATIONS.filter(f => f.k !== "cyber"), ...custom, ...FORMATIONS.filter(f => f.k === "cyber")];
+  return list.map(f => ({ k: f.k, s: f.s, l: f.l, logo: f.logo ? certLogo(f.logo, 20, "vd-flogo") : "",
     arch: (!!f.sec && isArchived(f.sec)) || (!!f.cur && ca.includes(f.cur)) }));
 }
 // ------------------------------------------------------------------ vidéos référencées (js/videos.js) : page « Mes vidéos » (#/videos)
