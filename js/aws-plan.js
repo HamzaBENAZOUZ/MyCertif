@@ -64,10 +64,10 @@ const SAA_PLAN = [
   { ph: 5, secs: [14, 15], ch: [211] }, { ph: 5, secs: [16, 17], ch: [208] },
   { ph: 6, secs: [18, 19], ch: [203, 213] },
 ];
-// Nombre de mots des résumés MyCertif (relevé le 17/12/2026, sections Expert réécrites pour l'écoute comprises) : la durée d'écoute = mots / 155 par minute (vitesse 1×).
-const LW = { "aws-saa-c03": [9942, 14850, 12016, 12570, 11466, 7668, 7610, 7481, 5978, 11607, 9859, 9474, 7574],
-  "aws-neal-davis": [6372, 5291, 5477, 4264, 3497, 1263, 2705, 2629, 4867, 2941],
-  "aws-jon-bonso": [3939, 4197, 5176, 3570, 5522, 4512, 4247, 4373, 3604, 4293, 1998, 2364, 2485, 1664, 2706],
+// Nombre de mots des résumés MyCertif (relevé le 17/12/2026, sections Expert réécrites en cas d'usage pour l'écoute comprises) : la durée d'écoute = mots / 155 par minute (vitesse 1×).
+const LW = { "aws-saa-c03": [9807, 14450, 11674, 12289, 11141, 7447, 7257, 7111, 5642, 11263, 9459, 9190, 7337],
+  "aws-neal-davis": [6609, 5361, 5483, 4344, 3540, 1287, 2708, 2569, 4806, 2886],
+  "aws-jon-bonso": [4040, 4348, 5320, 3678, 5559, 4560, 4383, 4453, 3713, 4343, 2068, 2415, 2568, 1694, 2701],
   "aws-scs-munoz": [7377, 4407, 4302, 6857, 8882, 11720, 12695, 8762, 7066] };
 // mz : chapitres du résumé Muñoz (livre AWS Security Specialty, 72 000 mots en français) à lire après le bloc de cours
 const SCS_PLAN = [
