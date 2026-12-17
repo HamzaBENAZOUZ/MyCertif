@@ -41,7 +41,7 @@ const L = {
     ghStep1: "Sur github.com : New repository, nom MyCertif-videos, Private, coche « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate : Only select repositories = MyCertif-videos, Permissions : Contents, Actions et Workflows en Read and write.", ghStep3: "Colle le dépôt et le jeton ici (gardés sur cet appareil seulement, à refaire sur la tablette).",
     ghRepo: "Dépôt (propriétaire/nom)", ghToken: "Jeton", ghTokSet: "jeton enregistré (laisser vide pour le garder)", ghForget: "Oublier le jeton", ghForgot: "Jeton effacé.", ghTesting: "Vérification…",
     ghTestOk: "Dépôt privé prêt.", ghTestPublic: "Attention : ce dépôt est public. Rends-le privé avant d'y envoyer des vidéos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Envoi", ghSend: "GitHub",
-    ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghTakeOver: "YouTube a bloqué GitHub : ce téléphone envoie {n} vidéo(s) à sa place.", ghSrvFailWeb: "YouTube a bloqué GitHub. Ouvre MyCertif sur ton téléphone : il enverra la vidéo à sa place.", plLoc: "Tout sur ce PC", locFound: "{n} vidéo(s) déjà copiée(s) retrouvée(s) dans ce dossier.", locOpfs: "Dossier impossible ici : copie dans le stockage du navigateur.", locNoFs: "ce navigateur ne permet pas d'enregistrer des fichiers (essaie Chrome ou Edge)", voice: "Voix", subOff: "Sans sous-titres", speed: "Vitesse", fs: "Plein écran", gear: "Réglages : voix, sous-titres, style, vitesse, volume", vol: "Volume (clic sur l'icône : couper le son)", subStyle: "Style des sous-titres : couleur, fond, taille", scW: "Blanc", scY: "Jaune", scC: "Cyan", scG: "Vert", scK: "Noir", sbBox: "Fond noir", sbHalf: "Fond léger", sbLine: "Contour seul", sbWhite: "Fond blanc", ghSetup: "Sur ce PC, règle d'abord ton dépôt GitHub et ton jeton (Paramètres > Vidéos).", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", locNoDir: "Aucun dossier choisi : clique d'abord sur « Choisir » ou sur 💾 d'une vidéo.", locInBrowser: "Les copies sont dans le stockage de MyCertif (Edge interdit les dossiers sur ce PC) : elles se lisent hors ligne ici. Pour VLC, clique sur ⬇ à côté d'une vidéo copiée : ses fichiers vont dans Téléchargements.", locPolicy: "Edge interdit l'accès aux dossiers sur ce PC (stratégie de l'entreprise) : les copies vont dans le stockage de MyCertif et se lisent hors ligne ici. Pour VLC, le bouton ⬇ d'une vidéo copiée met ses fichiers dans Téléchargements.", locStore: "stockage de MyCertif (dossiers interdits par Edge)", locExpTip: "Télécharger la vidéo complète en un seul fichier .mkv (image, toutes les voix, tous les sous-titres), lisible dans VLC", mkvGo: "Téléchargement du fichier complet : {f} (dans Téléchargements). Dans VLC : menu Audio pour la voix, Sous-titres pour les sous-titres.", mkvStarted: "GitHub assemble le fichier complet (image + voix + sous-titres), 1 à 5 min. Le téléchargement partira tout seul : garde MyCertif ouvert.", mkvWait: "Fichier complet en préparation sur GitHub…", mkvLong: "Le fichier complet n'est pas encore prêt : reclique sur ⬇ dans quelques minutes (suivi dans Actions du dépôt des vidéos).", mkvErr: "Fichier complet impossible", plMkv: "Tout télécharger (.mkv)", mkvGoDesk: "Téléchargement du fichier complet : {f} → MyCertif-data\\Vidéos.", deskDlOk: "Vidéo enregistrée : {p}", deskVids: "Vidéos téléchargées", plMkvTip: "Télécharger toutes les vidéos de la liste, chacune en un seul fichier .mkv (image, voix, sous-titres)", plMkvStarted: "GitHub assemble {n} fichier(s) complet(s) ({d} déjà téléchargé(s)). Ils partent dans Téléchargements au fur et à mesure : garde MyCertif ouvert.", plMkvDone: "{d}/{n} vidéo(s) téléchargée(s) en .mkv.", plMkvLeft: "{n} pas encore prête(s) ou en erreur : reclique plus tard.", locExported: "{n} fichier(s) envoyés dans Téléchargements. Dans VLC : ouvre la vidéo, puis Audio › Piste audio › Ajouter une piste externe, et Sous-titres › Ajouter un fichier.", locPathCopied: "Emplacement copié :", locPathIs: "Emplacement :", locNameOnly: "Nom du dossier copié : « {n} ». Le navigateur ne donne pas le chemin complet (MyCertif pour Windows, si). Chaque vidéo y a son sous-dossier.", locNoPath: "Dossier introuvable : rechoisis-le avec « Choisir ».", locPickStep: "choix du dossier", locBlocked: "Edge bloque l'accès aux dossiers pour MyCertif (refus enregistré). Pour le débloquer : clique sur le cadenas à gauche de l'adresse (ou ⋯ › Infos sur l'application › Autorisations), mets « Modification de fichiers » sur Autoriser, recharge, puis « Choisir ». Ou ouvre edge://settings/content/fileEditing et retire MyCertif de la liste Bloquer.", locChosen: "Dossier des copies :", locAskPath: "Edge ne donne que le nom du dossier (« {n} »). Colle ici une seule fois son chemin complet (dans l'Explorateur : clic droit sur le dossier › Copier en tant que chemin d'accès) :", locWhere: "Emplacement", locWhereTip: "Copier l'emplacement du dossier des vidéos sur ce PC", locGone: "le dossier des vidéos n'existe plus (déplacé, supprimé ou clé USB retirée). Clique encore sur 💾 pour choisir un dossier.", locPickNow: "Le dossier des vidéos n'existe plus : clique sur « Choisir » (en surbrillance) pour en prendre un, puis relance 💾.", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
+    ghLoading: "Lecture depuis ta sauvegarde GitHub…", ghTakeOver: "YouTube a bloqué GitHub : ce téléphone envoie {n} vidéo(s) à sa place.", ghSrvFailWeb: "YouTube a bloqué GitHub. Ouvre MyCertif sur ton téléphone : il enverra la vidéo à sa place.", plLoc: "Tout sur ce PC", locFound: "{n} vidéo(s) déjà copiée(s) retrouvée(s) dans ce dossier.", locOpfs: "Dossier impossible ici : copie dans le stockage du navigateur.", locNoFs: "ce navigateur ne permet pas d'enregistrer des fichiers (essaie Chrome ou Edge)", voice: "Voix", subOff: "Sans sous-titres", speed: "Vitesse", fs: "Plein écran", gear: "Réglages : voix, sous-titres, style, vitesse, volume", vol: "Volume (clic sur l'icône : couper le son)", subStyle: "Style des sous-titres : couleur, fond, taille", ssLbl: "Sous-titres", ssTip: "Taille des sous-titres (touches - et + aussi)", ssDn: "Sous-titres plus petits (touche -)", ssUp: "Sous-titres plus grands (touche +)", ssDemo: "Exemple de sous-titre à cette taille", seekTip: "Saut des flèches ← → du clavier (Maj : ×5)", subLay: "Sous-titres : une ou deux lignes, sur l'image ou sous la vidéo", slLbl: "Lignes de sous-titres", spLbl: "Position des sous-titres", sl2: "2 lignes", sl1: "1 ligne", spIn: "Sur l'image", spBelow: "Sous la vidéo", scW: "Blanc", scY: "Jaune", scC: "Cyan", scG: "Vert", scK: "Noir", sbBox: "Fond noir", sbHalf: "Fond léger", sbLine: "Contour seul", sbWhite: "Fond blanc", ghSetup: "Sur ce PC, règle d'abord ton dépôt GitHub et ton jeton (Paramètres > Vidéos).", locLoading: "Lecture de la copie sur ce PC…", locSend: "Sur ce PC", locOk: "sur ce PC", locTip: "Copier la vidéo et ses sous-titres depuis ta sauvegarde GitHub dans un dossier de ce PC (lecture sans réseau)", locDelTip: "Copie sur ce PC : clique pour la supprimer", locDelQ: "Supprimer la copie de cette vidéo sur ce PC ?", locDone: "Vidéo copiée sur ce PC.", locErr: "Copie sur ce PC impossible", locBad: "morceau incomplet", locNeedGh: "Sauvegarde d'abord la vidéo sur GitHub (☁).", locNoDir: "Aucun dossier choisi : clique d'abord sur « Choisir » ou sur 💾 d'une vidéo.", locInBrowser: "Les copies sont dans le stockage de MyCertif (Edge interdit les dossiers sur ce PC) : elles se lisent hors ligne ici. Pour VLC, clique sur ⬇ à côté d'une vidéo copiée : ses fichiers vont dans Téléchargements.", locPolicy: "Edge interdit l'accès aux dossiers sur ce PC (stratégie de l'entreprise) : les copies vont dans le stockage de MyCertif et se lisent hors ligne ici. Pour VLC, le bouton ⬇ d'une vidéo copiée met ses fichiers dans Téléchargements.", locStore: "stockage de MyCertif (dossiers interdits par Edge)", locExpTip: "Télécharger la vidéo complète en un seul fichier .mkv (image, toutes les voix, tous les sous-titres), lisible dans VLC", mkvGo: "Téléchargement du fichier complet : {f} (dans Téléchargements). Dans VLC : menu Audio pour la voix, Sous-titres pour les sous-titres.", mkvStarted: "GitHub assemble le fichier complet (image + voix + sous-titres), 1 à 5 min. Le téléchargement partira tout seul : garde MyCertif ouvert.", mkvWait: "Fichier complet en préparation sur GitHub…", mkvLong: "Le fichier complet n'est pas encore prêt : reclique sur ⬇ dans quelques minutes (suivi dans Actions du dépôt des vidéos).", mkvErr: "Fichier complet impossible", plMkv: "Tout télécharger (.mkv)", mkvGoDesk: "Téléchargement du fichier complet : {f} → MyCertif-data\\Vidéos.", deskDlOk: "Vidéo enregistrée : {p}", deskVids: "Vidéos téléchargées", plMkvTip: "Télécharger toutes les vidéos de la liste, chacune en un seul fichier .mkv (image, voix, sous-titres)", plMkvStarted: "GitHub assemble {n} fichier(s) complet(s) ({d} déjà téléchargé(s)). Ils partent dans Téléchargements au fur et à mesure : garde MyCertif ouvert.", plMkvDone: "{d}/{n} vidéo(s) téléchargée(s) en .mkv.", plMkvLeft: "{n} pas encore prête(s) ou en erreur : reclique plus tard.", locExported: "{n} fichier(s) envoyés dans Téléchargements. Dans VLC : ouvre la vidéo, puis Audio › Piste audio › Ajouter une piste externe, et Sous-titres › Ajouter un fichier.", locPathCopied: "Emplacement copié :", locPathIs: "Emplacement :", locNameOnly: "Nom du dossier copié : « {n} ». Le navigateur ne donne pas le chemin complet (MyCertif pour Windows, si). Chaque vidéo y a son sous-dossier.", locNoPath: "Dossier introuvable : rechoisis-le avec « Choisir ».", locPickStep: "choix du dossier", locBlocked: "Edge bloque l'accès aux dossiers pour MyCertif (refus enregistré). Pour le débloquer : clique sur le cadenas à gauche de l'adresse (ou ⋯ › Infos sur l'application › Autorisations), mets « Modification de fichiers » sur Autoriser, recharge, puis « Choisir ». Ou ouvre edge://settings/content/fileEditing et retire MyCertif de la liste Bloquer.", locChosen: "Dossier des copies :", locAskPath: "Edge ne donne que le nom du dossier (« {n} »). Colle ici une seule fois son chemin complet (dans l'Explorateur : clic droit sur le dossier › Copier en tant que chemin d'accès) :", locWhere: "Emplacement", locWhereTip: "Copier l'emplacement du dossier des vidéos sur ce PC", locGone: "le dossier des vidéos n'existe plus (déplacé, supprimé ou clé USB retirée). Clique encore sur 💾 pour choisir un dossier.", locPickNow: "Le dossier des vidéos n'existe plus : clique sur « Choisir » (en surbrillance) pour en prendre un, puis relance 💾.", ghMissing: "sauvegarde incomplète", ghPlayErr: "Sauvegarde GitHub illisible, lecture sur YouTube", ghTip: "Sauvegarder la vidéo (et ses sous-titres) dans ton dépôt GitHub privé", ghStarted: "Envoi vers GitHub lancé (téléchargement d'abord si besoin). Suis-le dans la notification.", ghDone: "Vidéo sauvegardée sur GitHub.",
     ghAlready: "Déjà sur GitHub : le lecteur intégré la lit depuis ta sauvegarde.", plGh: "Tout sur GitHub", ghCheck: "Vérification sur GitHub", plGhQ: "Envoyer les {n} vidéos de la playlist sur GitHub ?",
     ghModeL: "Envoi", ghModeSrv: "Par GitHub (sans passer par l'appareil)", ghModeDev: "Par cet appareil",
     ghModeHelp: "« Par GitHub » : ton dépôt télécharge lui-même la vidéo (720p, voix et sous-titres dans la langue de l'appli, sinon anglais), sans utiliser ta connexion ; compte quelques minutes par vidéo (minutes GitHub Actions de ton compte). Si YouTube bloque GitHub, passe à « Par cet appareil ».",
@@ -74,7 +74,7 @@ const L = {
     ghStep1: "On github.com: New repository, name MyCertif-videos, Private, tick « Add a README ».", ghStep2: "Settings > Developer settings > Fine-grained tokens > Generate: Only select repositories = MyCertif-videos, Permissions: Contents, Actions and Workflows set to Read and write.", ghStep3: "Paste the repository and token here (kept on this device only, do it again on the tablet).",
     ghRepo: "Repository (owner/name)", ghToken: "Token", ghTokSet: "token saved (leave empty to keep it)", ghForget: "Forget the token", ghForgot: "Token deleted.", ghTesting: "Checking…",
     ghTestOk: "Private repository ready.", ghTestPublic: "Warning: this repository is public. Make it private before uploading videos.", ghFail: "GitHub", ghOk: "GitHub", ghUp: "Upload", ghSend: "GitHub",
-    ghLoading: "Playing from your GitHub backup…", ghTakeOver: "YouTube blocked GitHub: this phone is sending {n} video(s) instead.", ghSrvFailWeb: "YouTube blocked GitHub. Open MyCertif on your phone: it will send the video instead.", plLoc: "All on this PC", locFound: "{n} video(s) already copied found in this folder.", locOpfs: "No folder access here: copied into the browser storage.", locNoFs: "this browser cannot save files (try Chrome or Edge)", voice: "Voice", subOff: "No subtitles", speed: "Speed", fs: "Full screen", gear: "Settings: voice, subtitles, style, speed, volume", vol: "Volume (click the icon to mute)", subStyle: "Subtitle style: colour, background, size", scW: "White", scY: "Yellow", scC: "Cyan", scG: "Green", scK: "Black", sbBox: "Black box", sbHalf: "Light box", sbLine: "Outline only", sbWhite: "White box", ghSetup: "On this PC, first set your GitHub repository and token (Settings > Videos).", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", locNoDir: "No folder chosen yet: click « Choose » or 💾 on a video first.", locInBrowser: "Copies are in MyCertif's storage (Edge forbids folders on this PC): they play offline here. For VLC, click ⬇ next to a copied video: its files go to Downloads.", locPolicy: "Edge forbids folder access on this PC (company policy): copies go to MyCertif's storage and play offline here. For VLC, the ⬇ button of a copied video saves its files to Downloads.", locStore: "MyCertif storage (folders forbidden by Edge)", locExpTip: "Download the full video as one .mkv file (picture, all voices, all subtitles), plays in VLC", mkvGo: "Downloading the full file: {f} (in Downloads). In VLC: Audio menu for the voice, Subtitle menu for subtitles.", mkvStarted: "GitHub is building the full file (picture + voices + subtitles), 1 to 5 min. The download will start by itself: keep MyCertif open.", mkvWait: "Full file being prepared on GitHub…", mkvLong: "The full file isn't ready yet: click ⬇ again in a few minutes (see Actions in the videos repository).", mkvErr: "Full file failed", plMkv: "Download all (.mkv)", mkvGoDesk: "Downloading the full file: {f} → MyCertif-data\\Vidéos.", deskDlOk: "Video saved: {p}", deskVids: "Downloaded videos", plMkvTip: "Download every video of the list, each as one .mkv file (picture, voices, subtitles)", plMkvStarted: "GitHub is building {n} full file(s) ({d} already downloaded). They go to Downloads one by one: keep MyCertif open.", plMkvDone: "{d}/{n} video(s) downloaded as .mkv.", plMkvLeft: "{n} not ready yet or failed: click again later.", locExported: "{n} file(s) sent to Downloads. In VLC: open the video, then Audio › Audio track › Add external track, and Subtitle › Add file.", locPathCopied: "Location copied:", locPathIs: "Location:", locNameOnly: "Folder name copied: « {n} ». The browser doesn't give the full path (MyCertif for Windows does). Each video has its own subfolder in it.", locNoPath: "Folder not found: choose it again with « Choose ».", locPickStep: "choosing the folder", locBlocked: "Edge blocks folder access for MyCertif (a refusal was saved). To unblock: click the padlock left of the address (or ⋯ › App info › Permissions), set « File editing » to Allow, reload, then « Choose ». Or open edge://settings/content/fileEditing and remove MyCertif from the Block list.", locChosen: "Copies folder:", locAskPath: "Edge only gives the folder name (« {n} »). Paste its full path here once (in Explorer: right-click the folder › Copy as path):", locWhere: "Location", locWhereTip: "Copy the location of the videos folder on this PC", locGone: "the videos folder no longer exists (moved, deleted or USB stick removed). Click 💾 again to choose a folder.", locPickNow: "The videos folder no longer exists: click the highlighted « Choose » to pick one, then press 💾 again.", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
+    ghLoading: "Playing from your GitHub backup…", ghTakeOver: "YouTube blocked GitHub: this phone is sending {n} video(s) instead.", ghSrvFailWeb: "YouTube blocked GitHub. Open MyCertif on your phone: it will send the video instead.", plLoc: "All on this PC", locFound: "{n} video(s) already copied found in this folder.", locOpfs: "No folder access here: copied into the browser storage.", locNoFs: "this browser cannot save files (try Chrome or Edge)", voice: "Voice", subOff: "No subtitles", speed: "Speed", fs: "Full screen", gear: "Settings: voice, subtitles, style, speed, volume", vol: "Volume (click the icon to mute)", subStyle: "Subtitle style: colour, background, size", ssLbl: "Subtitles", ssTip: "Subtitle size (also - and + keys)", ssDn: "Smaller subtitles (- key)", ssUp: "Bigger subtitles (+ key)", ssDemo: "Sample subtitle at this size", seekTip: "Keyboard ← → jump (Shift: ×5)", subLay: "Subtitles: one or two lines, on the picture or below the video", slLbl: "Subtitle lines", spLbl: "Subtitle position", sl2: "2 lines", sl1: "1 line", spIn: "On the picture", spBelow: "Below the video", scW: "White", scY: "Yellow", scC: "Cyan", scG: "Green", scK: "Black", sbBox: "Black box", sbHalf: "Light box", sbLine: "Outline only", sbWhite: "White box", ghSetup: "On this PC, first set your GitHub repository and token (Settings > Videos).", locLoading: "Playing the copy on this PC…", locSend: "On this PC", locOk: "on this PC", locTip: "Copy the video and its subtitles from your GitHub backup to a folder on this PC (plays without network)", locDelTip: "Copy on this PC: click to delete it", locDelQ: "Delete the copy of this video on this PC?", locDone: "Video copied to this PC.", locErr: "Copy to this PC failed", locBad: "incomplete chunk", locNeedGh: "Back up the video to GitHub first (☁).", locNoDir: "No folder chosen yet: click « Choose » or 💾 on a video first.", locInBrowser: "Copies are in MyCertif's storage (Edge forbids folders on this PC): they play offline here. For VLC, click ⬇ next to a copied video: its files go to Downloads.", locPolicy: "Edge forbids folder access on this PC (company policy): copies go to MyCertif's storage and play offline here. For VLC, the ⬇ button of a copied video saves its files to Downloads.", locStore: "MyCertif storage (folders forbidden by Edge)", locExpTip: "Download the full video as one .mkv file (picture, all voices, all subtitles), plays in VLC", mkvGo: "Downloading the full file: {f} (in Downloads). In VLC: Audio menu for the voice, Subtitle menu for subtitles.", mkvStarted: "GitHub is building the full file (picture + voices + subtitles), 1 to 5 min. The download will start by itself: keep MyCertif open.", mkvWait: "Full file being prepared on GitHub…", mkvLong: "The full file isn't ready yet: click ⬇ again in a few minutes (see Actions in the videos repository).", mkvErr: "Full file failed", plMkv: "Download all (.mkv)", mkvGoDesk: "Downloading the full file: {f} → MyCertif-data\\Vidéos.", deskDlOk: "Video saved: {p}", deskVids: "Downloaded videos", plMkvTip: "Download every video of the list, each as one .mkv file (picture, voices, subtitles)", plMkvStarted: "GitHub is building {n} full file(s) ({d} already downloaded). They go to Downloads one by one: keep MyCertif open.", plMkvDone: "{d}/{n} video(s) downloaded as .mkv.", plMkvLeft: "{n} not ready yet or failed: click again later.", locExported: "{n} file(s) sent to Downloads. In VLC: open the video, then Audio › Audio track › Add external track, and Subtitle › Add file.", locPathCopied: "Location copied:", locPathIs: "Location:", locNameOnly: "Folder name copied: « {n} ». The browser doesn't give the full path (MyCertif for Windows does). Each video has its own subfolder in it.", locNoPath: "Folder not found: choose it again with « Choose ».", locPickStep: "choosing the folder", locBlocked: "Edge blocks folder access for MyCertif (a refusal was saved). To unblock: click the padlock left of the address (or ⋯ › App info › Permissions), set « File editing » to Allow, reload, then « Choose ». Or open edge://settings/content/fileEditing and remove MyCertif from the Block list.", locChosen: "Copies folder:", locAskPath: "Edge only gives the folder name (« {n} »). Paste its full path here once (in Explorer: right-click the folder › Copy as path):", locWhere: "Location", locWhereTip: "Copy the location of the videos folder on this PC", locGone: "the videos folder no longer exists (moved, deleted or USB stick removed). Click 💾 again to choose a folder.", locPickNow: "The videos folder no longer exists: click the highlighted « Choose » to pick one, then press 💾 again.", ghMissing: "incomplete backup", ghPlayErr: "GitHub backup unreadable, playing on YouTube", ghTip: "Back up the video (and its subtitles) to your private GitHub repository", ghStarted: "Upload to GitHub started (downloaded first if needed). Follow it in the notification.", ghDone: "Video backed up on GitHub.",
     ghAlready: "Already on GitHub: the built-in player plays it from your backup.", plGh: "All to GitHub", ghCheck: "Checking GitHub", plGhQ: "Send the {n} videos of the playlist to GitHub?",
     ghModeL: "Upload", ghModeSrv: "Through GitHub (not via this device)", ghModeDev: "From this device",
     ghModeHelp: "« Through GitHub »: your repository downloads the video itself (720p, voice and subtitles in the app language, else English) without using your connection; a few minutes per video (your GitHub Actions minutes). If YouTube blocks GitHub, switch to « From this device ».",
@@ -670,11 +670,11 @@ async function ghSource(y) {
 }
 /** Sous-titres en WebVTT (le navigateur ne lit que ce format) : TTML, srv3 et json3 de YouTube convertis,
     puis sous-titres auto « déroulants » réécrits en blocs de deux lignes (pageVtt). */
-function toVtt(txt) { const v = toVtt0(txt); return (v && pageVtt(v)) || v; }
+function toVtt(txt, lines = 2) { const v = toVtt0(txt); return (v && pageVtt(v, lines)) || v; }
 /** HB : pas de lignes qui apparaissent et disparaissent une à une. Les sous-titres auto de YouTube (une ligne reprend la
     dernière du précédent, ou ils se chevauchent) deviennent des blocs de deux lignes nouvelles, affichées et remplacées ensemble.
     Même logique que SubPager.kt dans l'appli Android. null = rien à changer. */
-function pageVtt(vtt) {
+function pageVtt(vtt, lines = 2) {
   const sec = x => { const m = /(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d+)?)/.exec(x || ""); return m ? ((+(m[1] || 0) * 60 + +m[2]) * 60 + +m[3].replace(",", ".")) * 1000 : NaN; };
   const cues = [];
   for (const block of vtt.replace(/\r\n/g, "\n").split(/\n{2,}/)) {
@@ -694,7 +694,7 @@ function pageVtt(vtt) {
   const ts = ms => { ms = Math.max(0, Math.round(ms)); return [ms / 3600e3, ms / 60e3 % 60, ms / 1000 % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":") + "." + String(ms % 1000).padStart(3, "0"); };
   const res = [];
   for (let i = 0; i < out.length;) {
-    const f = out[i], s = out[i + 1], pair = !!s && s.a - f.a < 7000, n = pair ? 2 : 1, next = out[i + n];
+    const f = out[i], s = out[i + 1], pair = lines > 1 && !!s && s.a - f.a < 7000, n = pair ? 2 : 1, next = out[i + n];
     const endMax = Math.max(f.b, pair ? s.b : 0, f.a + 1000);
     const end = next ? Math.max(Math.min(endMax, next.a), f.a + 300) : endMax;
     res.push(`${ts(f.a)} --> ${ts(end)}\n${f.t}${pair ? "\n" + s.t : ""}`);
@@ -737,13 +737,24 @@ function toVtt0(txt) {
   return cues.length ? "WEBVTT\n\n" + cues.join("\n\n") + "\n" : "";
 }
 const SPEEDS = [0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.25, 1.5, 1.75, 2];
+const WSEEK = "mycertif-web-seek", SEEKS = [1, 2, 3, 5, 10];   // saut des flèches ← → (HB : 5 s et plus, c'était trop)
 const WVOL = "mycertif-web-vol", WSPEED = "mycertif-web-speed", WSUB = "mycertif-web-sub", WSTY = "mycertif-web-substyle";
 // style des sous-titres du lecteur web : affichés par MyCertif dans .vd-sub (pas par le navigateur, sinon
 // les réglages de sous-titres de Windows passent devant et écrasent couleur et fond) : couleur, fond, taille ; gardé sur l'appareil
-const SUBSTY = { sc: ["w", "y", "c", "g", "k"], sb: ["box", "half", "line", "white"], ss: ["75", "100", "125", "150", "200"] };
-const SUBSTY_DEF = { sc: "w", sb: "box", ss: "100" };
-function subStyle() { let o = {}; try { o = JSON.parse(localStorage.getItem(WSTY)) || {}; } catch { /* */ } const r = {}; for (const k in SUBSTY) r[k] = SUBSTY[k].includes(o[k]) ? o[k] : SUBSTY_DEF[k]; return r; }
-const subStyLabel = (k, x) => (k === "ss" ? x + " %" : t({ w: "scW", y: "scY", c: "scC", g: "scG", k: "scK", box: "sbBox", half: "sbHalf", line: "sbLine", white: "sbWhite" }[x]));
+// sc couleur, sb fond, sl nombre de lignes (1 ou 2), sp position (sur l'image ou sous la vidéo)
+const SUBSTY = { sc: ["w", "y", "c", "g", "k"], sb: ["box", "half", "line", "white"], sl: ["2", "1"], sp: ["in", "below"] };
+const SUBSTY_DEF = { sc: "w", sb: "box", ss: "100", sl: "2", sp: "in" };
+// taille des sous-titres (HB) : de 50 à 250 %, pas de 10 % avec A− / A+ (ou les touches - et +) ; les anciens 75 / 125 % restent valables
+const SS_MIN = 50, SS_MAX = 250, SS_STEP = 10;
+const ssOk = x => { const n = Math.round(+x); return n >= SS_MIN && n <= SS_MAX && n % 5 === 0 ? String(n) : ""; };
+const ssList = cur => [...new Set([...Array((SS_MAX - SS_MIN) / SS_STEP + 1)].map((_, i) => String(SS_MIN + i * SS_STEP)).concat(cur))].sort((a, b) => a - b);
+function subStyle() {
+  let o = {}; try { o = JSON.parse(localStorage.getItem(WSTY)) || {}; } catch { /* */ }
+  const r = {}; for (const k in SUBSTY) r[k] = SUBSTY[k].includes(o[k]) ? o[k] : SUBSTY_DEF[k];
+  r.ss = ssOk(o.ss) || SUBSTY_DEF.ss; return r;
+}
+const subStyLabel = (k, x) => t(k === "sl" ? (x === "1" ? "sl1" : "sl2") : k === "sp" ? (x === "below" ? "spBelow" : "spIn")
+  : { w: "scW", y: "scY", c: "scC", g: "scG", k: "scK", box: "sbBox", half: "sbHalf", line: "sbLine", white: "sbWhite" }[x]);
 async function mountPlayer(frame, v, src, onEnd) {
   const meta = src.meta;
   // voix : « audios » (plusieurs langues) sinon la voix unique ; par défaut la langue de l'appli, sinon anglais
@@ -757,24 +768,33 @@ async function mountPlayer(frame, v, src, onEnd) {
   const want = [...(wsub && wsub !== "off" ? [wsub] : []), ...prefLangs(), meta.spoken, "en"].filter(Boolean);
   const rk = s => { const c = lg(s.code), i = want.indexOf(c); return (i < 0 ? 99 : i) * 2 + (s.auto ? 1 : 0); };
   const def = subs.length && wsub !== "off" ? subs.reduce((b, s) => (rk(s) < rk(b) ? s : b)) : null;
-  const texts = (await Promise.all(subs.map(s => src.text(s.f).catch(() => "")))).map(toVtt);
+  const sty = subStyle();
+  const raws = await Promise.all(subs.map(s => src.text(s.f).catch(() => "")));
+  const texts = raws.map(x => toVtt(x, +sty.sl));
   if (!frame.isConnected || !frame.classList.contains("on")) return;
   const ok = subs.map((s, i) => ({ s, i })).filter(x => texts[x.i]);
   let spd = 1; try { spd = +localStorage.getItem(WSPEED) || 1; } catch { /* */ }
+  let seekS = 2; try { const x = +localStorage.getItem(WSEEK); if (SEEKS.includes(x)) seekS = x; } catch { /* */ }
   const vname = (a, i) => a.l || (a.lang ? (new Intl.DisplayNames([ctx.getLang && ctx.getLang() === "en" ? "en" : "fr"], { type: "language" }).of(a.lang) || a.lang) : `${t("voice")} ${i + 1}`);
-  const sty = subStyle();
   // la voix est un <audio> à part : la vidéo n'a pas de son, donc le volume du navigateur est grisé → curseur à nous
   let vol = 1; try { const x = parseFloat(localStorage.getItem(WVOL)); if (x >= 0 && x <= 1) vol = x; } catch { /* */ }
   let vol0 = false;
   frame.querySelectorAll("iframe").forEach(ytClose); frame.querySelectorAll("video").forEach(vidClose);
   frame.innerHTML = `<video${au ? " data-xa" : ""} controls controlslist="nofullscreen" playsinline autoplay preload="auto" title="${esc(meta.title || v.t || "")}"></video>
-    <div class="vd-sub" data-sc="${sty.sc}" data-sb="${sty.sb}" data-ss="${sty.ss}" aria-live="off"></div>${au ? '<audio preload="auto" hidden></audio>' : ""}
+    <div class="vd-sub" data-sc="${sty.sc}" data-sb="${sty.sb}" data-ss="${sty.ss}" data-sl="${sty.sl}" data-sp="${sty.sp}" aria-live="off"></div><div class="vd-ssh" aria-live="polite"></div>${au ? '<audio preload="auto" hidden></audio>' : ""}
     <div class="vd-wbar mono">
+      <div class="vd-wtop">
+      <button type="button" class="vd-wss" data-w="ssDn" title="${esc(t("ssDn"))}" aria-label="${esc(t("ssDn"))}">A<small>−</small></button>
+      <button type="button" class="vd-wss" data-w="ssUp" title="${esc(t("ssUp"))}" aria-label="${esc(t("ssUp"))}">A<small>+</small></button>
       <button type="button" class="vd-wgear" data-w="gear" aria-expanded="false" title="${esc(t("gear"))}" aria-label="${esc(t("gear"))}">⚙</button>
+      </div>
       <div class="vd-wpanel">
       <label title="${esc(t("voice"))}">🔊 <select data-w="voice"${voices.length < 2 ? " disabled" : ""}>${voices.map((a, i) => `<option value="${i}"${i === vi ? " selected" : ""}>${esc(vname(a, i))}</option>`).join("")}</select></label>
       <label title="${esc(t("subs"))}">CC <select data-w="sub"><option value="-1">${esc(t("subOff"))}</option>${ok.map(x => `<option value="${x.i}"${x.s === def ? " selected" : ""}>${esc(x.s.name || x.s.code)}</option>`).join("")}</select></label>
-      <label class="vd-wsty" title="${esc(t("subStyle"))}">Aa ${Object.keys(SUBSTY).map(k => `<select data-w="${k}">${SUBSTY[k].map(x => `<option value="${x}"${sty[k] === x ? " selected" : ""}>${esc(subStyLabel(k, x))}</option>`).join("")}</select>`).join("")}</label>
+      <label class="vd-wsty" title="${esc(t("subStyle"))}">Aa ${["sc", "sb"].map(k => `<select data-w="${k}">${SUBSTY[k].map(x => `<option value="${x}"${sty[k] === x ? " selected" : ""}>${esc(subStyLabel(k, x))}</option>`).join("")}</select>`).join("")}</label>
+      <label class="vd-wlay" title="${esc(t("subLay"))}">☰ ${["sl", "sp"].map(k => `<select data-w="${k}" aria-label="${esc(t(k === "sl" ? "slLbl" : "spLbl"))}">${SUBSTY[k].map(x => `<option value="${x}"${sty[k] === x ? " selected" : ""}>${esc(subStyLabel(k, x))}</option>`).join("")}</select>`).join("")}</label>
+      <label class="vd-wsize" title="${esc(t("ssTip"))}">${esc(t("ssLbl"))} <button type="button" data-w="ssDn" aria-label="${esc(t("ssDn"))}">A−</button><select data-w="ss" aria-label="${esc(t("ssLbl"))}">${ssList(sty.ss).map(x => `<option value="${x}"${sty.ss === x ? " selected" : ""}>${x} %</option>`).join("")}</select><button type="button" data-w="ssUp" aria-label="${esc(t("ssUp"))}">A+</button></label>
+      <label title="${esc(t("seekTip"))}">⇆ <select data-w="seek" aria-label="${esc(t("seekTip"))}">${SEEKS.map(x => `<option value="${x}"${x === seekS ? " selected" : ""}>${x} s</option>`).join("")}</select></label>
       <label title="${esc(t("speed"))}">⏱ <select data-w="speed">${SPEEDS.map(x => `<option value="${x}"${x === spd ? " selected" : ""}>${String(x).replace(".", ",")}×</option>`).join("")}</select></label>
       ${au ? `<label title="${esc(t("vol"))}"><button type="button" data-w="mute" aria-label="${esc(t("vol"))}">${vol0 ? "🔇" : "🔈"}</button><input type="range" data-w="vol" min="0" max="1" step="0.05" value="${vol}" aria-label="${esc(t("vol"))}"></label>` : ""}
       ${canLocal() ? `<label class="vd-wloc">${locBtnHtml(v.y, meta.title || v.t || "", true).replace(locWhereBtn(true), "")}${locWhereBtn(true)}</label>` : ""}
@@ -784,12 +804,20 @@ async function mountPlayer(frame, v, src, onEnd) {
   const vid = frame.querySelector("video"), aud = frame.querySelector("audio");
   vid.dataset.vdY = v.y;
   const trk = [];
-  ok.forEach(({ s, i }) => {
-    const tr = document.createElement("track");
-    tr.kind = "subtitles"; tr.label = s.name || s.code; tr.srclang = lg(s.code);
-    tr.src = URL.createObjectURL(new Blob([texts[i]], { type: "text/vtt" }));
-        vid.appendChild(tr); trk[i] = tr;
-  });
+  // pistes (refaites quand on passe de 2 lignes à 1 : les sous-titres auto « déroulants » sont regroupés autrement)
+  const mkTracks = () => {
+    trk.forEach(tr => { if (tr) { URL.revokeObjectURL(tr.src); tr.remove(); } }); trk.length = 0;
+    ok.forEach(({ s, i }) => {
+      const tr = document.createElement("track");
+      tr.kind = "subtitles"; tr.label = s.name || s.code; tr.srclang = lg(s.code);
+      tr.src = URL.createObjectURL(new Blob([texts[i]], { type: "text/vtt" }));
+      vid.appendChild(tr); trk[i] = tr;
+    });
+  };
+  mkTracks();
+  // vars du cadre : taille et lignes (servent aussi à placer ⛶ au-dessus de la bande « sous la vidéo »)
+  const frameVars = () => { frame.style.setProperty("--ss", sty.ss / 100); frame.style.setProperty("--sl", sty.sl); };
+  frameVars();
   // sous-titres dessinés par nous (piste « hidden ») : le style de l'appli s'applique, Windows ne peut pas l'écraser
   const subEl = frame.querySelector(".vd-sub");
   let curTt = null;
@@ -807,11 +835,12 @@ async function mountPlayer(frame, v, src, onEnd) {
         const lines = cueLines(c), prev = new Set(lastRaw.split("\n"));
         let k = 0; while (k < lines.length - 1 && prev.has(lines[k])) k++;
         const fresh = lines.slice(k);
-        shown = k > 0 && shown.length + fresh.length <= 2 ? [...shown, ...fresh] : fresh;
+        const max = +sty.sl;
+        shown = max < 2 ? [fresh.join(" ")] : k > 0 && shown.length + fresh.length <= 2 ? [...shown, ...fresh] : fresh;
         // une ligne seule reste tout en bas ; on ne garde la place d'une 2e ligne que si le sous-titre suivant va l'ajouter
         // (ainsi la 1re ligne ne bouge pas quand la 2e arrive, et une phrase seule n'est pas surélevée)
         let two = shown.length > 1;
-        if (shown.length === 1 && curTt.cues) {
+        if (max > 1 && shown.length === 1 && curTt.cues) {
           const nx = [...curTt.cues].filter(x => x.startTime > c.startTime).reduce((b, x) => (!b || x.startTime < b.startTime ? x : b), null);
           const nl = nx ? cueLines(nx) : [];
           two = nl.length > 1 && nl[0] === lines[lines.length - 1];
@@ -820,6 +849,8 @@ async function mountPlayer(frame, v, src, onEnd) {
         lastCue = c; lastRaw = lines.join("\n"); lastHtml = html;
       }
     }
+    if (subEl.dataset.demo && !html) return;   // exemple affiché pendant un changement de taille
+    if (html) delete subEl.dataset.demo;
     if (subEl.innerHTML !== html) subEl.innerHTML = html;
   };
   const showSub = i => {
@@ -842,6 +873,51 @@ async function mountPlayer(frame, v, src, onEnd) {
   const wbar = frame.querySelector(".vd-wbar"), gear = frame.querySelector('[data-w="gear"]');
   const gearSet = on => { wbar.classList.toggle("open", on); gear.setAttribute("aria-expanded", on ? "true" : "false"); };
   gear.addEventListener("click", () => gearSet(!wbar.classList.contains("open")));
+  // taille des sous-titres : A− / A+ (en haut à droite et dans ⚙), touches - et + ; gardée sur l'appareil
+  const ssHint = frame.querySelector(".vd-ssh"), ssSel = frame.querySelector('[data-w="ss"]');
+  let ssT = 0, hT = 0;
+  const hint = x => { ssHint.textContent = x; ssHint.classList.add("on"); clearTimeout(hT); hT = setTimeout(() => ssHint.classList.remove("on"), 1600); };
+  const ssSet = n => {
+    n = Math.max(SS_MIN, Math.min(SS_MAX, Math.round(n / 5) * 5));
+    sty.ss = String(n); subEl.dataset.ss = sty.ss; frameVars();
+    try { localStorage.setItem(WSTY, JSON.stringify(sty)); } catch { /* */ }
+    if (![...ssSel.options].some(o => o.value === sty.ss)) ssSel.innerHTML = ssList(sty.ss).map(x => `<option value="${x}">${x} %</option>`).join("");
+    ssSel.value = sty.ss;
+    frame.querySelectorAll('[data-w="ssDn"]').forEach(b => { b.disabled = n <= SS_MIN; });
+    frame.querySelectorAll('[data-w="ssUp"]').forEach(b => { b.disabled = n >= SS_MAX; });
+    // repère : taille affichée + exemple de sous-titre s'il n'y en a pas à l'écran à ce moment
+    hint(t("ssLbl") + " " + n + " %");
+    if (!subEl.innerHTML || subEl.dataset.demo) { subEl.dataset.demo = "1"; subEl.innerHTML = `<span>${esc(t("ssDemo"))}</span>`; }
+    clearTimeout(ssT);
+    ssT = setTimeout(() => { if (subEl.dataset.demo) { delete subEl.dataset.demo; subEl.innerHTML = ""; lastCue = null; drawSub(); } }, 1600);
+  };
+  const ssStep = d => { const c = +sty.ss; ssSet(d > 0 ? Math.floor(c / SS_STEP) * SS_STEP + SS_STEP : Math.ceil(c / SS_STEP) * SS_STEP - SS_STEP); };
+  frame.querySelectorAll('[data-w="ssDn"], [data-w="ssUp"]').forEach(b => b.addEventListener("click", e => { e.preventDefault(); ssStep(b.dataset.w === "ssUp" ? 1 : -1); }));
+  frame.querySelectorAll('[data-w="ssDn"]').forEach(b => { b.disabled = +sty.ss <= SS_MIN; });
+  frame.querySelectorAll('[data-w="ssUp"]').forEach(b => { b.disabled = +sty.ss >= SS_MAX; });
+  // clavier : ← → avancent / reculent du saut choisi (2 s par défaut, Maj = ×5), - et + changent la taille des sous-titres.
+  // Pris avant le navigateur (sinon la vidéo saute de 5 s ou plus, ou la page défile) quand le focus est dans le lecteur,
+  // en plein écran, ou sur la page sans champ de saisie actif alors que le lecteur est visible
+  const onKey = e => {
+    if (!frame.isConnected || !frame.contains(vid)) { removeEventListener("keydown", onKey, true); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const a = document.activeElement, tg = e.target;
+    if (tg && (/^(SELECT|INPUT|TEXTAREA)$/.test(tg.tagName) || tg.isContentEditable)) return;
+    const inF = document.fullscreenElement === frame || (a && frame.contains(a));
+    if (!inF) {
+      if (document.fullscreenElement || (a && a !== document.body)) return;
+      const r = frame.getBoundingClientRect(); if (r.bottom < 40 || r.top > innerHeight - 40 || !r.width) return;
+    }
+    const sk = { ArrowRight: 1, ArrowLeft: -1 }[e.key] || 0;
+    const sd = ["+", "="].includes(e.key) ? 1 : ["-", "_"].includes(e.key) ? -1 : 0;
+    if (!sk && !sd) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (sd) { ssStep(sd); return; }
+    const step = seekS * (e.shiftKey ? 5 : 1), d = vid.duration || Infinity;
+    vid.currentTime = Math.max(0, Math.min(d - 0.1, vid.currentTime + sk * step));
+    hint((sk > 0 ? "+" : "−") + step + " s");
+  };
+  addEventListener("keydown", onKey, true);
   vid.addEventListener("click", e => {
     if (e.offsetY > vid.clientHeight - 60) return;
     e.preventDefault();
@@ -864,7 +940,15 @@ async function mountPlayer(frame, v, src, onEnd) {
   bar.addEventListener("change", async e => {
     const sel = e.target, w = sel.dataset.w;
     if (w === "sub") { const i = +sel.value; showSub(i); try { localStorage.setItem(WSUB, i < 0 ? "off" : lg(subs[i].code)); } catch { /* */ } }
-    if (w in SUBSTY) { sty[w] = sel.value; subEl.dataset[w] = sel.value; try { localStorage.setItem(WSTY, JSON.stringify(sty)); } catch { /* */ } }
+    if (w in SUBSTY) { sty[w] = sel.value; subEl.dataset[w] = sel.value; frameVars(); try { localStorage.setItem(WSTY, JSON.stringify(sty)); } catch { /* */ } }
+    if (w === "sl") {
+      raws.forEach((x, i) => { texts[i] = toVtt(x, +sty.sl); });
+      const cur = trk.findIndex(tr => tr && tr.track === curTt);
+      mkTracks(); lastCue = null; lastRaw = ""; shown = [];
+      if (cur >= 0) { const go = () => showSub(cur); trk[cur].addEventListener("load", go, { once: true }); go(); } else drawSub();
+    }
+    if (w === "ss") ssSet(+sel.value);
+    if (w === "seek") { seekS = +sel.value; try { localStorage.setItem(WSEEK, sel.value); } catch { /* */ } }
     if (w === "speed") { vid.playbackRate = +sel.value; try { localStorage.setItem(WSPEED, sel.value); } catch { /* */ } }
     if (w === "voice" && aud) {
       const a = voices[+sel.value]; if (!a) return;
