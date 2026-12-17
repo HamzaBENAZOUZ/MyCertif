@@ -1,9 +1,9 @@
 {
-  "versionCode": 133,
-  "versionName": "4.12",
+  "versionCode": 134,
+  "versionName": "4.13",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Vidéos très longues (4 h et plus) : lecture de la copie du téléphone sans blocage, sinon GitHub puis YouTube. Nouveau bouton 💾 Fichier complet : la vidéo téléchargée (image + voix) et ses sous-titres .srt dans Téléchargements/MyCertif, lisibles avec VLC.",
-    "en": "Very long videos (4 h and more): the phone copy plays without freezing, otherwise GitHub then YouTube. New 💾 Full file button: the downloaded video (picture + voices) and its .srt subtitles in Downloads/MyCertif, playable in VLC."
+    "fr": "Écoute : les sigles qui finissent par M (IAM, KMS, MFA…) ne sont plus lus « monsieur ».",
+    "en": "Listening: acronyms ending in M (IAM, KMS, MFA…) are no longer read as « monsieur » by the French voice."
   }
 }
