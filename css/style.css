@@ -988,6 +988,15 @@ body.cast-tv-on { overflow: hidden; }
 .bk-content .bk-exam.bk-expert h3 { color: #f2c14e; }
 :root[data-theme="light"] .bk-content .bk-exam.bk-expert h3 { color: #9a6a00; }
 .bk-content .bk-exam.bk-expert li { margin: .35em 0; }
+/* Section « Questions fréquentes et pièges à éviter » (fin de chapitre des résumés SAA) : question en gras, réponse en retrait */
+.bk-content .bk-faq { margin: 1.6em 0 1em; padding: 4px 16px 8px; border: 1px solid color-mix(in srgb, #3b8bea 40%, transparent); border-left: 5px solid #3b8bea;
+  border-radius: 10px; background: color-mix(in srgb, #3b8bea 7%, transparent); }
+.bk-content .bk-faq h3 { margin-top: .8em; color: #7fb6ff; }
+:root[data-theme="light"] .bk-content .bk-faq h3 { color: #1d5fb8; }
+.bk-content .bk-faq .faq-how { font-style: italic; opacity: .8; }
+.bk-content .bk-faq .faq-q { margin: 1em 0 .2em; }
+.bk-content .bk-faq .faq-a { margin: 0 0 .6em; padding-left: .9em; border-left: 2px solid color-mix(in srgb, #3b8bea 45%, transparent); }
+.bk-content .bk-faq .faq-p li { margin: .45em 0; }
 .bk-content .bk-tip { margin: 1em 0; padding: 8px 14px; border-left: 4px solid #f5a623; border-radius: 10px;
   background: color-mix(in srgb, #f5a623 8%, transparent); }
 .bk-content table { margin: 0 0 1.1em; font-size: .9em; }

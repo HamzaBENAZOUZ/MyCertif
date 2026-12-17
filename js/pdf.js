@@ -325,6 +325,15 @@ li.has-flow::marker { content: ""; }
 .box-lab { font: 800 8pt/1 var(--sans) !important; letter-spacing: .16em; text-transform: uppercase; color: #b0005f; margin: 1mm 0 2.5mm !important; }
 .bk-tip .box-lab { color: #b86e00; }
 .bk-exam p, .bk-tip p { text-align: left; }
+/* « Questions fréquentes et pièges à éviter » : encadré bleu, question en gras, réponse en retrait, jamais séparées */
+.bk-faq { margin: 6mm 0 3mm; padding: 1mm 4.5mm 2mm; border: 1px solid #c4dbf6; border-left: 5px solid #2a74d0; border-radius: 3mm; background: #f3f8fe;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.bk-faq h3, .bk-faq h4 { color: #1d5fb8; }
+.bk-faq p { text-align: left; }
+.bk-faq .faq-how { font-style: italic; font-size: 9pt; color: #555; }
+.bk-faq .faq-q { margin: 2.6mm 0 .6mm; break-after: avoid; page-break-after: avoid; }
+.bk-faq .faq-a { margin: 0 0 1.6mm 4mm; padding-left: 3mm; border-left: 2px solid #9cc2ee; break-inside: avoid; }
+.bk-faq .faq-p li { margin: 1.4mm 0; break-inside: avoid; }
 
 /* quiz */
 .qz { break-before: page; }

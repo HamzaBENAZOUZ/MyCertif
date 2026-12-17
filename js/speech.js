@@ -9,14 +9,14 @@
 //  - deux-points suivis d'une espace changés en point : la voix marque une pause au lieu d'enchaîner.
 // Utilisé par le lecteur des livres, les boutons « Écouter » du QCM et les livres envoyés dans Android Auto.
 
-export const SPEECH_V = "a7";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
+export const SPEECH_V = "a8";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
 
 const W = {
   fr: { link: "lien vers", or: "ou", and: "et", then: "puis", eq: "égal", ne: "différent de", ge: "supérieur ou égal à", le: "inférieur ou égal à",
-        gt: "supérieur à", lt: "inférieur à", arrow: "correspond à", back: "provient de", both: "équivaut à", star: "étoile", plus: "plus", eg: "par exemple", ie: "c'est-à-dire", vs: "contre", cf: "voir",
+        gt: "supérieur à", lt: "inférieur à", arrow: "correspond à", is: "c'est", back: "provient de", both: "équivaut à", star: "étoile", plus: "plus", eg: "par exemple", ie: "c'est-à-dire", vs: "contre", cf: "voir",
         nb: "note", sect: "section", code: "Exemple de code", codeN: "Exemple de code de {n} lignes, à lire à l'écran" },
   en: { link: "link to", or: "or", and: "and", then: "then", eq: "equals", ne: "not equal to", ge: "greater than or equal to", le: "less than or equal to",
-        gt: "greater than", lt: "less than", arrow: "corresponds to", back: "comes from", both: "is equivalent to", star: "star", plus: "plus", eg: "for example", ie: "that is", vs: "versus", cf: "see",
+        gt: "greater than", lt: "less than", arrow: "corresponds to", is: "means", back: "comes from", both: "is equivalent to", star: "star", plus: "plus", eg: "for example", ie: "that is", vs: "versus", cf: "see",
         nb: "note", sect: "section", code: "Code example", codeN: "Code example of {n} lines, see the screen" },
 };
 const words = lang => W[lang === "fr" ? "fr" : "en"];
@@ -78,7 +78,10 @@ export function forEar(text, lang = "en") {
   s = s.replace(/^[\s•·▪▫◦‣∙●○■□►▶▸✓✔✗✘→\-–—*>#]+(?=\S)/, "")
        .replace(/^\s*(?:\d+(?:\.\d+)+\.?|\d+[.)]|[IVXLC]+\.|[a-z]\))\s+(?=\S)/, "");
 
-  // flèches (« A → B » se lit « A correspond à B ») et comparateurs
+  // flèches : une chaîne « A → B → C » (étapes, menus, flux) se lit « A, puis B, puis C » ;
+  // une flèche seule « A → B » se lit « A correspond à B »
+  const ARW = /\s*(?:-+>|=>|→|⇒|⟶|⟹|➜|➔|➝|➞|↦)\s*/g;
+  if ((s.match(ARW) || []).length >= 2) s = s.replace(ARW, `, ${w.then} `);
   s = s.replace(/\s*(?:<->|<=>|↔|⇔|⟷|⟺)\s*/g, ` ${w.both} `)
        .replace(/\s*(?:<-|←|⇐|⟵)\s*/g, ` ${w.back} `)
        .replace(/\s*(?:-+>|=>|→|⇒|⟶|⟹|➜|➔|➝|➞|↦)\s*/g, ` ${w.arrow} `)
@@ -98,6 +101,9 @@ export function forEar(text, lang = "en") {
        .replace(/([A-Za-zÀ-ÿ])\s?\/\s?(?=[A-Za-zÀ-ÿ])/g, `$1 ${w.or} `)
        .replace(/(?<!\d)\/|\/(?!\d)/g, " ").replace(/\\/g, " ");
 
+  // « Sous-réseau public = sa table de routage… », « Aurora = 6 copies » : définition dans une phrase, lue « c'est »
+  // (un seul « = » entouré d'espaces, mot avant, pas de pipe SPL dans la phrase) ; sinon « égal »
+  if (!/\|/.test(s)) s = s.replace(/^([^=]*[A-Za-zÀ-ÿ)»%]) = (?=[A-Za-zÀ-ÿ«\d])([^=]*)$/, `$1, ${w.is} $2`);
   // SPL et opérateurs (« la commande | eval » : le pipe est nommé, pas lu)
   s = s.replace(/\b(the|a|an|le|la|les|un|une|des|du)\s*\|\s*/gi, "$1 ")
        .replace(/\s*\|\|\s*/g, ` ${w.or} `).replace(/\s*&&\s*/g, ` ${w.and} `)
