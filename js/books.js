@@ -74,7 +74,7 @@ const L = {
     trOnline: "Traduction automatique en ligne (service de traduction de Google) : le texte peut contenir des erreurs.",
     trDevice: "Traduction automatique sur le téléphone : le texte peut contenir des erreurs.",
     gap: "Pause entre les phrases (téléphone et voiture)", gapNone: "aucune", dec: ",",
-    chain: "Enchaîner automatiquement le chapitre suivant", awake: "Garder l'écran allumé pendant l'écoute", backLib: "Bibliothèque", archAsk: "Archiver « {t} » ? Le livre est rangé dans le filtre Archivés (rien n'est supprimé, la progression est gardée).", sumArchAsk: "Archiver « {c} » ? Le cours disparaît de l'onglet Résumé (rien n'est supprimé) ; tu peux le désarchiver dans Paramètres > Archives.", backSum: "Résumé", resHead: "Reprendre", resHeadSub: "Là où tu t'es arrêté, une ligne par cours.", resListen: "Reprendre l'écoute", resRead: "Lire", resAt: "Chapitre {n} · {p} % · {w}", resListenB: "🎧 Reprendre l'écoute", resReadB: "📖 Reprendre la lecture",
+    chain: "Enchaîner automatiquement le chapitre suivant", awake: "Garder l'écran allumé pendant l'écoute", backLib: "Bibliothèque", archAsk: "Archiver « {t} » ? Le livre est rangé dans le filtre Archivés (rien n'est supprimé, la progression est gardée).", sumArchAsk: "Archiver « {c} » ? Le cours disparaît de l'onglet Résumé (rien n'est supprimé) ; tu peux le désarchiver dans Paramètres > Archives.", backSum: "Résumé", resHead: "Reprendre", resHeadSub: "Tous tes cours en cours, là où tu t'es arrêté (le plus récent en haut).", resListen: "Reprendre l'écoute", resRead: "Lire", resAt: "Chapitre {n} · {p} % · {w}", resListenB: "🎧 Reprendre l'écoute", resReadB: "📖 Reprendre la lecture",
     pdf: "PDF", pdfT: "Télécharger ce chapitre en PDF imprimable", pdfAll: "PDF du cours entier", pdfWait: "Préparation du PDF…", pdfAndroid: "Choisis « Enregistrer en PDF » en haut, puis le bouton PDF.", pdfWeb: "Dans la fenêtre d'impression, choisis « Enregistrer au format PDF ».", pdfOld: "Mets l'appli à jour (4.5 ou plus) pour enregistrer les résumés en PDF.", pdfErr: "Impossible de préparer le PDF : {e}",
     sumTitle: "Résumés", sumSub: "Les résumés des chapitres, à lire ou à écouter, rangés par certification.", sumRead: "Lire", sumListen: "Écouter", sumCont: "Reprendre", sumOther: "Autres livres", sumEmpty: "Aucun résumé pour l'instant.", sumChN: "{n} chapitres", sumArch: "Archiver", sumTot: "Tout le cours", sumDone: "Déjà fait ≈ {d} ({p} %)", sumLeft: "Reste : 📖 {r} à lire · 🎧 {l} à écouter", sumArchOk: "« {c} » archivé. Pour le retrouver : Paramètres > Archives.", sumAllArch: "Tous les cours sont archivés. Tu peux les désarchiver dans Paramètres > Archives.",
     bgT: "Écoute écran éteint", bgOk: "Prêt : la lecture continue appli fermée ou téléphone verrouillé, avec la notification de lecture.",
@@ -156,7 +156,7 @@ const L = {
     trOnline: "Online machine translation (Google's translation service): the text may contain mistakes.",
     trDevice: "Machine translation on the phone: the text may contain mistakes.",
     gap: "Pause between sentences (phone and car)", gapNone: "none", dec: ".",
-    chain: "Automatically continue with the next chapter", awake: "Keep the screen on while listening", backLib: "Library", archAsk: "Archive “{t}”? The book moves to the Archived filter (nothing is deleted, progress is kept).", sumArchAsk: "Archive “{c}”? The course disappears from the Summaries tab (nothing is deleted); you can unarchive it in Settings > Archives.", backSum: "Summary", resHead: "Continue", resHeadSub: "Where you stopped, one line per course.", resListen: "Resume listening", resRead: "Read", resAt: "Chapter {n} · {p} % · {w}", resListenB: "🎧 Resume listening", resReadB: "📖 Resume reading",
+    chain: "Automatically continue with the next chapter", awake: "Keep the screen on while listening", backLib: "Library", archAsk: "Archive “{t}”? The book moves to the Archived filter (nothing is deleted, progress is kept).", sumArchAsk: "Archive “{c}”? The course disappears from the Summaries tab (nothing is deleted); you can unarchive it in Settings > Archives.", backSum: "Summary", resHead: "Continue", resHeadSub: "All your courses in progress, where you stopped (most recent first).", resListen: "Resume listening", resRead: "Read", resAt: "Chapter {n} · {p} % · {w}", resListenB: "🎧 Resume listening", resReadB: "📖 Resume reading",
     pdf: "PDF", pdfT: "Download this chapter as a printable PDF", pdfAll: "PDF of the whole course", pdfWait: "Preparing the PDF…", pdfAndroid: "Pick “Save as PDF” at the top, then the PDF button.", pdfWeb: "In the print window, choose “Save as PDF”.", pdfOld: "Update the app (4.5 or later) to save summaries as PDF.", pdfErr: "Could not prepare the PDF: {e}",
     sumTitle: "Summaries", sumSub: "Chapter summaries to read or listen to, grouped by certification.", sumRead: "Read", sumListen: "Listen", sumCont: "Resume", sumOther: "Other books", sumEmpty: "No summaries yet.", sumChN: "{n} chapters", sumArch: "Archive", sumTot: "Whole course", sumDone: "Done ≈ {d} ({p} %)", sumLeft: "Left: 📖 {r} to read · 🎧 {l} to listen", sumArchOk: "“{c}” archived. To get it back: Settings > Archives.", sumAllArch: "Every course is archived. You can unarchive them in Settings > Archives.",
     bgT: "Screen-off listening", bgOk: "Ready: reading goes on with the app closed or the phone locked, with the playback notification.",
@@ -1274,17 +1274,20 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     const rest = all.filter(b => !known.has(b.id) && !upl(b) && !/^u-/.test(b.id));
     if (rest.length) groups.push({ k: "other", name: t("sumOther"), list: rest });
     const arch = sumArch(), shown = groups.filter(g => !arch.includes(g.k));
-    // « Reprendre » : une seule ligne par cours (certification), celle du livre et du chapitre ouverts en dernier
-    const resume = shown.map(g => {
-      const b = g.list.filter(x => r.open[x.id]).sort((x, y) => r.open[y.id] - r.open[x.id])[0];
-      if (!b) return "";
-      const n = nextChapter(b), c = b.chapters.find(x => x.n === n) || {}, key = b.id + "|" + n, enc = encodeURIComponent(b.id);
+    // « Reprendre » : une ligne par cours commencé (lu ou écouté, pas fini, pas archivé), le plus récent d'abord
+    const actAt = b => Math.max(+r.open[b.id] || 0, (heardLast(b) || {}).at || 0);
+    const doneBk = b => { const s = stats(b); return s.total > 0 && s.read === s.total; };
+    const inProg = shown.flatMap(g => g.list.filter(b => actAt(b) > 0 && !r.arch[b.id] && !doneBk(b)).map(b => ({ g, b })))
+      .sort((x, y) => actAt(y.b) - actAt(x.b));
+    const resume = inProg.map(({ g, b }) => {
+      // chapitre affiché : celui de l'écoute si elle est plus récente que la dernière ouverture, sinon celui de la lecture
+      const h = heardLast(b), n = h && h.at > (+r.open[b.id] || 0) ? h.n : nextChapter(b), c = b.chapters.find(x => x.n === n) || {}, key = b.id + "|" + n, enc = encodeURIComponent(b.id);
       const f = (r.spot[key] || {}).f || 0;
       return `<div class="panel sum-res-row">
         <div class="cert-head">${certLogo(g.k, 56)}<div class="sum-res-t"><p class="kicker mono">${esc(g.name)}</p>
           <strong>${esc(pick(b, "title", ul))}</strong>
           <span class="muted">${esc(pick(c, "title", ul))}</span>
-          <span class="mono muted small">${esc(t("resAt", { n, p: pctTxt(f), w: ago(r.open[b.id]) }))}</span>
+          <span class="mono muted small">${esc(t("resAt", { n, p: pctTxt(f), w: ago(actAt(b)) }))}</span>
           <span class="bar sum-res-bar"><span style="width:${pctTxt(f)}%"></span></span></div></div>
         <div class="row sum-res-b">${(m => `<button class="btn btn-primary btn-sm" data-sum-listen="${esc(b.id)}|${m}">${esc(listenLbl(b.id, m))}${m !== n ? ` · ${esc(t("chapter"))} ${m}` : ""}</button>`)(listenCh(b))}
           <a class="btn btn-ghost btn-sm" href="#/resumes/${enc}/${n}">${esc(t("resReadB"))}</a></div></div>`;
