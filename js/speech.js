@@ -9,7 +9,7 @@
 //  - deux-points suivis d'une espace changés en point : la voix marque une pause au lieu d'enchaîner.
 // Utilisé par le lecteur des livres, les boutons « Écouter » du QCM et les livres envoyés dans Android Auto.
 
-export const SPEECH_V = "a9";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
+export const SPEECH_V = "a10";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
 
 const W = {
   fr: { link: "lien vers", or: "ou", and: "et", then: "puis", eq: "égal", ne: "différent de", ge: "supérieur ou égal à", le: "inférieur ou égal à",
@@ -128,6 +128,8 @@ export function forEar(text, lang = "en") {
   // sigle épelé qui finit par une lettre seule suivie d'un point (« IAM. » → « I A M. », « SCIM. ») :
   // la voix française lit « M. » « monsieur » ; le point devient une pause, la phrase suivante commence par une capitale
   s = s.replace(/(^|[\s(,;:«"“])([A-Z])\.(?=\s|$|[,;:)»"”])/g, (m, a, L) => `${a}${L},`);
+  // la voix française du téléphone lit aussi un « M » isolé « monsieur », même sans point : on écrit le nom de la lettre
+  if (lang === "fr") s = s.replace(/(?<!\d\s?)(^|[\s(,;:«"“])M(?=$|[\s,;:.!?)»"”])/g, "$1emme");
 
   // parenthèses → pauses ; symboles muets
   s = s.replace(/[()]/g, ", ")
