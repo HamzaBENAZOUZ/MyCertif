@@ -1734,3 +1734,5 @@ html.tv .auth .btn-primary { font-size: 1.1rem; padding: 14px 22px; }
 .cc-newth input { flex: 1 1 auto; }
 .cc-logo-btn { cursor: pointer; }
 .vd-save[hidden] { display: none; }
+.sum-res-x { min-width: 36px; padding-left: 10px; padding-right: 10px; }
+.sum-res-all { margin: -2px 0 10px; text-align: right; }
