@@ -7,9 +7,11 @@
 //  - liens : « lien vers splunk.com » au lieu de l'adresse complète ;
 //  - abréviations (e.g., i.e., vs., cf., &) en toutes lettres ;
 //  - deux-points suivis d'une espace changés en point : la voix marque une pause au lieu d'enchaîner.
+//  - voix française : termes anglais (snapshot, bucket, subnet…) réécrits pour être prononcés à l'anglaise (speech-en-fr.js).
 // Utilisé par le lecteur des livres, les boutons « Écouter » du QCM et les livres envoyés dans Android Auto.
 
-export const SPEECH_V = "a10";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
+export const SPEECH_V = "a11";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
+import { englishForFrench } from "./speech-en-fr.js";
 
 const W = {
   fr: { link: "lien vers", or: "ou", and: "et", then: "puis", eq: "égal", ne: "différent de", ge: "supérieur ou égal à", le: "inférieur ou égal à",
@@ -60,6 +62,9 @@ export function forEar(text, lang = "en") {
        .replace(/\bp\.\s?ex\.,?/g, "par exemple").replace(/\bvs\.?(?=\s)/gi, w.vs)
        .replace(/\bcf\.\s?/gi, w.cf + " ").replace(/\bN\.\s?B\.\s?:?/g, w.nb + ", ")
        .replace(/§\s*/g, w.sect + " ");
+
+  // voix française : termes techniques anglais écrits pour être prononcés à l'anglaise (« snapshot » → « snapchotte »)
+  if (lang === "fr") s = englishForFrench(s);
 
   // initiale suivie d'un point (« M. », « J. ») : la voix française lit « M. » « monsieur » ; on garde la lettre seule
   s = s.replace(/(^|[\s(,;:«"“])([A-Z])\.(?=\s|$|[,;:)])/g, (m, a, L) => `${a}${L},`);
