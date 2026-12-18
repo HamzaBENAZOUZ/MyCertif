@@ -1688,8 +1688,12 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
   /* ---------------- questions du texte : réponse masquée, bouton « Afficher la réponse » ---------------- */
   // Le texte du chapitre ne change pas (le bouton n'a pas de texte, son libellé vient du CSS) : surlignages, signets,
   // position et phrases lues gardent les mêmes repères. Désactivable dans « Aa Affichage ».
-  const QA_HEAD = /^\s*(R[ée]ponse(\s+correcte)?|Bonne r[ée]ponse|(Correct\s+)?Answer)\s*(:|\s[A-F]\b)/i;
-  const QA_IN = /(^|[.?!…»)]\s+)(La réponse, c'est|La bonne réponse(, c'est| est)|Réponse\s*:|(Correct )?Answer\s*:|The answer is)/;
+  // début de paragraphe : « Réponse : B. », « Réponse</strong> : », « La réponse est A. », « Les réponses sont A et B. », « Correct Answer: 3 »
+  const QA_HEAD = /^\s*(?:(?:R[ée]ponses?(?:\s+correctes?)?|Bonnes? r[ée]ponses?|(?:Correct\s+)?Answers?)\s*(?::|\s[A-F]\b)|(?:La|Les) (?:bonnes? )?r[ée]ponses? (?:correctes? )?(?:est|sont) [A-F]\b|The (?:correct )?answers? (?:is|are) [A-F]\b)/i;
+  // au milieu d'une ligne qui commence en gras (« Question deux. », titre de scénario)
+  const QA_IN = /(^|[.?!…»)]\s+)(La réponse, c'est|La bonne réponse(, c'est| est)|La réponse est [A-F]\b|Les réponses sont [A-F]\b|Réponse\s*:|(Correct )?Answer\s*:|The answer is)/;
+  // « <strong>Q1.</strong> énoncé → réponse » (compléments Bonso)
+  const QA_ARROW = /^\s*(Q\d+|Question\b)/i;
   const QA_STOP = /^(H[1-6]|HR|DIV|SECTION|ASIDE|TABLE|PRE|FIGURE)$/;
   const qaStarts = el => { const f = el.firstChild && (el.firstChild.nodeType === 3 && !el.firstChild.nodeValue.trim() ? el.firstChild.nextSibling : el.firstChild); return !!f && f.nodeType === 1 && /^(STRONG|B)$/.test(f.tagName); };
   const qaBtn = () => { const x = document.createElement("button"); x.type = "button"; x.className = "qa-btn mono"; x.dataset.on = "👁 " + t("qaShow"); x.dataset.off = "✕ " + t("qaHideOne");
@@ -1717,8 +1721,9 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     art.querySelectorAll("p, li").forEach(el => {
       if (el.closest(".qa-ans") || el.querySelector("ul, ol, .qa-ans") || !qaStarts(el)) return;
       const txt = el.textContent || "", m = QA_IN.exec(txt);
-      if (!m || m.index + m[1].length < 2) return;
-      const at = m.index + m[1].length;
+      let at = m && m.index + m[1].length >= 2 ? m.index + m[1].length : -1;
+      if (at < 0 && QA_ARROW.test(txt)) { const ar = txt.search(/\s(→|=>)\s/); if (ar > 2) at = ar + 1; }
+      if (at < 0) return;
       let pos = 0, nd = null, off = 0;
       for (const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); (nd = w.nextNode());) { const L2 = nd.nodeValue.length; if (at < pos + L2) { off = at - pos; break; } pos += L2; }
       if (!nd) return;
