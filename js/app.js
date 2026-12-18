@@ -99,7 +99,111 @@ const qSource = q => (getLang() === "fr" ? q.source_fr || q.source : q.source ||
 const nativeTTS = window.AndroidTTS || null;
 const canSpeak = !!nativeTTS || ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window);
 let speakingId = null;
-function stopSpeak() { if (nativeTTS) nativeTTS.stop(); else if (canSpeak) speechSynthesis.cancel(); speakingId = null; document.querySelectorAll(".btn-speak.on").forEach(b => b.classList.remove("on")); }
+function stopSpeak() { qReadTok++; if (nativeTTS) nativeTTS.stop(); else if (canSpeak) speechSynthesis.cancel(); speakingId = null; qHL(null); document.querySelectorAll(".btn-speak.on").forEach(b => b.classList.remove("on")); }
+/* ---------- Phrase lue surlignée (« Lire tout », « Lire la réponse », mode express) ----------
+ * La question est lue phrase par phrase ; la phrase en cours est surlignée à l'écran (Custom Highlight API,
+ * le texte n'est pas modifié) et son bloc (énoncé, proposition, explication) est marqué et gardé visible.
+ * Une phrase garde le sélecteur de son bloc (pas l'élément) : l'écran peut être redessiné pendant la lecture. */
+let qReadTok = 0;
+const canHLq = () => !!(window.CSS && CSS.highlights && window.Highlight);
+/** Découpe un texte en phrases (les très courtes collées à leur voisine). */
+function sentSplit(s, lang) {
+  s = String(s || "").replace(/\s+/g, " ").trim(); if (!s) return [];
+  let out = [];
+  if (window.Intl && Intl.Segmenter) for (const x of new Intl.Segmenter(lang, { granularity: "sentence" }).segment(s)) out.push(x.segment);
+  else out = s.match(/[^.!?…]+(?:[.!?…]+["»”)\]]*\s*|$)/g) || [s];
+  const res = [];
+  for (const x of out.map(y => y.trim()).filter(Boolean)) {
+    const k = res.length - 1;
+    if (k >= 0 && (x.length < 14 || res[k].length < 14)) res[k] += " " + x; else res.push(x);
+  }
+  return res;
+}
+/** Position [a, z[ d'une phrase dans le texte d'un élément (espaces ignorés), à partir de from ; null si introuvable. */
+function sentFind(el, sent, from = 0) {
+  const raw = el.textContent || "", map = []; let norm = "";
+  for (let i = 0; i < raw.length; i++) {
+    const c = /\s/.test(raw[i]) ? " " : raw[i];
+    if (c === " " && (!norm || norm.endsWith(" "))) continue;
+    norm += c; map.push(i);
+  }
+  const key = sent.replace(/\s+/g, " ").trim();
+  let f = map.findIndex(i => i >= from); if (f < 0) f = norm.length;
+  for (const k of [key, key.slice(0, 40), key.slice(0, 18)]) {
+    if (k.length < 6) continue;
+    const i = norm.indexOf(k, f);
+    if (i >= 0) { const e = Math.min(norm.length, i + key.length) - 1; return [map[i], map[e] + 1]; }
+  }
+  return null;
+}
+/** Plage DOM couvrant les caractères [a, b[ du texte d'un élément. */
+function textRangeQ(el, a, b) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const r = document.createRange(); let pos = 0, n, okA = false;
+  while ((n = w.nextNode())) {
+    const L = n.nodeValue.length;
+    if (!okA && a < pos + L) { r.setStart(n, Math.max(0, a - pos)); okA = true; }
+    if (okA && b <= pos + L) { r.setEnd(n, Math.max(0, b - pos)); return r; }
+    pos += L;
+  }
+  return okA ? (r.setEndAfter(el.lastChild || el), r) : null;
+}
+/** Où se trouvent l'énoncé, les propositions et l'explication : écran de question ou correction (résultats). */
+const Q_SEL = {
+  quiz: { scen: ".scenario p:last-child", q: ".q-text", opt: ".opts .opt", exp: ".explain > :not(.verdict-row)" },
+  review: { scen: "p.muted.small", q: ".q-text-sm", opt: ".opts > li", exp: ".rich.muted, p.muted:not(.small)" },
+};
+/**
+ * Morceaux lus pour une question : [{ txt, sel, idx, a, z }] (sel/idx = bloc à surligner dans root, a/z = phrase dans ce bloc).
+ * parts : "intro:…" (texte seul), "scen", "q", "opts", "head", "correct", "exp".
+ */
+function qSayItems(root, q, lang, parts, kind = "quiz") {
+  const x = qText(q, lang, true), fr = lang === "fr", S = Q_SEL[kind] || Q_SEL.quiz, out = [];
+  const block = (txt, sel, idx = 0, prefix = "") => {
+    const el = root && sel ? root.querySelectorAll(sel)[idx] : null;
+    let from = 0;
+    sentSplit(txt, lang).forEach((sn, k) => {
+      const at = el ? sentFind(el, sn, from) : null;
+      if (at) from = at[1];
+      out.push({ txt: (k ? "" : prefix) + sn, root, sel: el ? sel : null, idx, a: at ? at[0] : null, z: at ? at[1] : null });
+    });
+  };
+  const opt = k => block(x.options[k] || "", S.opt, k, `${letter(k)}${fr ? " :" : ":"} `);
+  for (const p of parts) {
+    if (p.startsWith("intro:")) { if (p.length > 6) out.push({ txt: p.slice(6) }); }
+    else if (p === "scen") { if (x.scenario) block(x.scenario, S.scen); }
+    else if (p === "q") block(x.question, S.q);
+    else if (p === "opts") x.options.forEach((_, k) => opt(k));
+    else if (p === "head") out.push({ txt: fr ? (q.correct.length > 1 ? "Bonnes réponses." : "Bonne réponse.") : `Correct answer${q.correct.length > 1 ? "s" : ""}.` });
+    else if (p === "correct") q.correct.forEach(L => opt(L.charCodeAt(0) - 65));
+    else if (p === "exp") { if (x.explanation) block(x.explanation, S.exp); }
+  }
+  return out;
+}
+/** Surligne la phrase lue (it = morceau de qSayItems, null = rien). */
+function qHL(it) {
+  document.querySelectorAll(".q-say").forEach(e => e.classList.remove("q-say"));
+  if (canHLq()) CSS.highlights.delete("q-sent");
+  if (!it || !it.sel || !it.root) return;
+  let root = it.root;
+  if (!root.isConnected) root = document.getElementById("app") || document.body;   // écran redessiné : même place
+  const el = root.querySelectorAll(it.sel)[it.idx]; if (!el) return;
+  el.classList.add("q-say");
+  if (canHLq() && it.a != null) { const r = textRangeQ(el, it.a, it.z); if (r) CSS.highlights.set("q-sent", new Highlight(r)); }
+  const rc = el.getBoundingClientRect();
+  if (rc.top < 70 || rc.bottom > innerHeight - 20) el.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+/** Lit les morceaux un par un en surlignant chacun ; say(texte, fin) parle, done() à la fin (pas après un arrêt). */
+function qRead(items, say, done) {
+  const tok = ++qReadTok; let k = 0;
+  const next = () => {
+    if (tok !== qReadTok) return;
+    if (k >= items.length) { qHL(null); return done(); }
+    const it = items[k++]; qHL(it);
+    say(it.txt, () => { if (tok === qReadTok) setTimeout(next, 250); });
+  };
+  next();
+}
 /**
  * Texte lu à voix haute.
  *  - mode "answer"   : la bonne réponse puis l'explication ;
@@ -147,20 +251,24 @@ function speakAnswer(q, btn, lang = "en", mode = "all") {
   const key = q.id + ":" + lang + ":" + mode;
   if (speakingId === key) { stopSpeak(); return; }
   stopSpeak();
-  const text = forEar(answerSpeech(q, lang, mode), lang);
   const done = () => { if (speakingId === key) { speakingId = null; btn.classList.remove("on"); } };
   speakingId = key; btn.classList.add("on");
-  if (nativeTTS) {
-    window.__ttsDone = done;
-    if (lang === "fr") nativeTTS.speakLang(text, "fr-FR"); else nativeTTS.speak(text);
-    return;
-  }
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === "fr" ? "fr-FR" : "en-US"; u.rate = 1;
-  const v = lang === "fr" ? pickVoiceFr() : pickVoice();
-  if (v) u.voice = v;
-  u.onend = u.onerror = done;
-  speechSynthesis.speak(u);
+  const review = btn.closest("details.review"), root = review || btn.closest(".question-panel") || app;
+  const parts = mode === "question" ? ["intro:Question.", "scen", "q", "opts"] : mode === "answer" ? ["head", "correct", "exp"]
+    : ["intro:Question.", "scen", "q", "opts", "head", "correct", "exp"];
+  const say = (txt, fin) => {
+    const text = forEar(txt, lang);
+    if (!text) return fin();
+    if (nativeTTS) { window.__ttsDone = fin; if (lang === "fr") nativeTTS.speakLang(text, "fr-FR"); else nativeTTS.speak(text); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "fr" ? "fr-FR" : "en-US"; u.rate = 1;
+    const v = lang === "fr" ? pickVoiceFr() : pickVoice();
+    if (v) u.voice = v;
+    u.onend = () => fin();
+    u.onerror = e => { if (e.error !== "interrupted" && e.error !== "canceled") fin(); };
+    speechSynthesis.speak(u);
+  };
+  qRead(qSayItems(root, q, lang, parts, review ? "review" : "quiz"), say, done);
 }
 /**
  * Voix disponibles pour une langue (onglet Books) : [{ id, label }].
@@ -1512,7 +1620,7 @@ async function saveQuiz(silent = false) {
   if (!z.saveId) z.saveId = "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const entry = {
     id: z.saveId, savedAt: Date.now(), mode: z.mode, chapter_id: z.chapter_id, lab: z.lab, feedback: !!z.feedback,
-    timed: z.timed || 0, elapsed: Math.floor((Date.now() - z.startedAt) / 1000), i: z.i,
+    timed: z.timed || 0, elapsed: quizElapsed(z), i: z.i,
     qids: z.questions.map(q => q.id), picks: z.picks, checked: z.checked,
     section: secOf(z.questions[0].chapter_id),
   };
@@ -1547,7 +1655,8 @@ function startQuiz(opts, resume = null) {
   stopTimer();
   state.timer = setInterval(() => {
     const q = state.quiz; if (!q) return stopTimer();
-    q.elapsed = Math.floor((Date.now() - q.startedAt) / 1000);
+    if (q.pausedAt) return;                       // chrono en pause : le temps ne passe plus
+    q.elapsed = quizElapsed(q);
     const el = document.getElementById("timer");
     if (!el) return;
     if (q.timed) {
@@ -1558,6 +1667,22 @@ function startQuiz(opts, resume = null) {
     } else el.textContent = fmtTime(q.elapsed);
   }, 1000);
   go("quiz");
+}
+
+/** Temps passé sur la série, sans les pauses. */
+const quizElapsed = z => Math.floor(((z.pausedAt || Date.now()) - z.startedAt) / 1000);
+/** Met le chrono en pause (on = true) ou le relance ; met à jour son affichage. */
+function quizPause(on) {
+  const z = state.quiz; if (!z) return;
+  if (on && !z.pausedAt) z.pausedAt = Date.now();
+  else if (!on && z.pausedAt) { z.startedAt += Date.now() - z.pausedAt; z.pausedAt = null; }
+  z.elapsed = quizElapsed(z);
+  const el = document.getElementById("timer");
+  if (el) {
+    el.classList.toggle("paused", !!z.pausedAt);
+    el.textContent = (z.pausedAt ? "⏸ " : "") + (z.timed ? fmtTime(Math.max(0, z.timed - z.elapsed)) : fmtTime(z.elapsed));
+    el.title = t(z.pausedAt ? "quiz.timerResume" : "quiz.timerPause");
+  }
 }
 
 function renderQuiz() {
@@ -1603,8 +1728,8 @@ function renderQuiz() {
           <span class="muted"> · ${chLabel(q.chapter_id)} #${q.number}</span></p>
       </div>
       <div class="quiz-head-right">
-        <span id="timer" class="timer mono">${z.timed ? fmtTime(Math.max(0, z.timed - z.elapsed)) : fmtTime(z.elapsed)}</span>
-        ${z.feedback && canSpeak ? `<button class="btn btn-ghost btn-sm btn-express ${z.express ? "on" : ""}" id="btn-express" title="${esc(t("xp.onTitle"))}">${esc(z.express ? t("xp.pause") : t("xp.on"))}</button>` : ""}
+        <button type="button" id="timer" class="timer mono ${z.pausedAt ? "paused" : ""}" title="${esc(t(z.pausedAt ? "quiz.timerResume" : "quiz.timerPause"))}">${z.pausedAt ? "⏸ " : ""}${z.timed ? fmtTime(Math.max(0, z.timed - z.elapsed)) : fmtTime(z.elapsed)}</button>
+        ${z.feedback && canSpeak ? `<button class="btn btn-ghost btn-sm btn-express ${z.express ? "on" : ""}" id="btn-express" title="${esc(t("xp.onTitle"))}">${esc(z.express ? t("xp.pause") : z.xpPaused ? t("xp.resume") : t("xp.on"))}</button>` : ""}
         <button class="btn btn-ghost btn-sm" id="btn-save" title="${esc(t("save.title"))}">💾 ${esc(t("save.btn"))}</button>
         <button class="btn btn-ghost btn-sm" id="btn-quit">${esc(t("quiz.quit"))}</button>
       </div>
@@ -1659,6 +1784,7 @@ function renderQuiz() {
   on("btn-finish-early", () => { if (confirm(t("quiz.finishEarly", { n: z.questions.length - answered }))) finishQuiz(); });
   on("btn-save", () => saveQuiz());
   on("btn-express", toggleExpress);
+  on("timer", () => quizPause(!z.pausedAt));
   on("btn-quit", () => go(""));
   app.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { z.i = +b.dataset.goto; z.peek = false; renderQuiz(); });
   if (z.express) xpDrive();
@@ -1718,21 +1844,26 @@ function xpShow(z, msg, frac = null, hurry = false) {
   if (f) f.style.width = (frac == null ? 0 : frac * 100) + "%";
   if (b) b.classList.toggle("hurry", !!hurry);
 }
-/** Lit les morceaux l'un après l'autre (petite pause entre deux), puis appelle then. */
+/** Lit les morceaux l'un après l'autre (petite pause entre deux), phrase lue surlignée, puis appelle then.
+ *  Un morceau est un texte ou une phrase de qSayItems (surlignée à l'écran). */
 function xpSay(z, tok, parts, lang, then) {
   const list = parts.filter(Boolean);
   let k = 0;
   const next = () => {
     if (!xpAlive(z, tok)) return;
-    if (k >= list.length) return then();
-    speakText(list[k++], lang, 1, () => { if (xpAlive(z, tok)) xpTimers.push(setTimeout(next, 300)); });
+    if (k >= list.length) { qHL(null); return then(); }
+    const p = list[k++];
+    qHL(typeof p === "string" ? null : p);
+    speakText(typeof p === "string" ? p : p.txt, lang, 1, () => { if (xpAlive(z, tok)) xpTimers.push(setTimeout(next, 300)); });
   };
   next();
 }
 function toggleExpress() {
   const z = state.quiz; if (!z) return;
   z.express = !z.express;
-  if (!z.express) { xpStop(); stopSpeak(); }
+  // « Pause express » arrête la voix et le chrono ; « Reprendre » relance les deux
+  if (!z.express) { xpStop(); stopSpeak(); z.xpPaused = true; quizPause(true); }
+  else { z.xpPaused = false; quizPause(false); }
   renderQuiz();
 }
 function xpDrive() {
@@ -1748,8 +1879,8 @@ function xpDrive() {
   z.xp = { i: z.i, phase: checked ? "answer" : "ask" };
 
   if (!checked) {
-    const x = qText(q, lang, true);
-    const once = [x.scenario, x.question, q.multi ? S.multi : "", ...x.options.map((o, k) => `${letter(k)}${lang === "fr" ? " :" : ":"} ${o}`)];
+    const root = app.querySelector(".question-panel") || app;
+    const once = [...qSayItems(root, q, lang, ["scen", "q"]), q.multi ? S.multi : "", ...qSayItems(root, q, lang, ["opts"])];
     xpShow(z, t("xp.reading"));
     xpSay(z, tok, [S.q.replace("{n}", z.i + 1), ...once, S.again, ...once, S.go.replace("{s}", xpWait())], lang, () => {
       z.xp.phase = "wait";
@@ -1768,7 +1899,7 @@ function xpDrive() {
   const picks = z.picks[z.i], ok = sameSet(picks, q.correct);
   const verdict = !picks.length ? `${S.timeUp} ${S.none}` : ok ? S.ok : S.ko;
   xpShow(z, t("xp.answer"));
-  xpSay(z, tok, [verdict, answerSpeech(q, lang, "answer")], lang, () => {
+  xpSay(z, tok, [verdict, ...qSayItems(app.querySelector(".question-panel") || app, q, lang, ["head", "correct", "exp"])], lang, () => {
     z.xp.phase = "next";
     const last = z.i === z.questions.length - 1;
     if (last) return xpSay(z, tok, [S.end], lang, () => { xpAwake(false); finishQuiz(); });
@@ -1787,7 +1918,7 @@ async function finishQuiz() {
   stopTimer();
   const details = z.questions.map((q, k) => ({ q, picks: z.picks[k], ok: sameSet(z.picks[k], q.correct) }));
   const correct = details.filter(d => d.ok).length;
-  const duration = Math.floor((Date.now() - z.startedAt) / 1000);
+  const duration = quizElapsed(z);
   state.lastResult = { label: z.label, mode: z.mode, chapter_id: z.chapter_id, details, correct, total: details.length, duration, saved: false, opts: z };
   state.quiz = null;
   clearTimeout(saveTimer); savePending = null;

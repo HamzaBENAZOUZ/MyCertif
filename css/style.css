@@ -1750,3 +1750,10 @@ html.tv .auth .btn-primary { font-size: 1.1rem; padding: 14px 22px; }
 .vd-save[hidden] { display: none; }
 .sum-res-x { min-width: 36px; padding-left: 10px; padding-right: 10px; }
 .sum-res-all { margin: -2px 0 10px; text-align: right; }
+
+/* Chrono de la série : bouton pause / reprise ; phrase lue surlignée dans les questions (Lire tout, mode express) */
+button.timer { font-family: inherit; background: var(--glass, transparent); cursor: pointer; line-height: inherit; }
+.timer.paused { color: var(--muted, #888); border-style: dashed; animation: none; }
+::highlight(q-sent) { background-color: color-mix(in srgb, var(--cyan) 38%, transparent); color: inherit; }
+.q-say { background: color-mix(in srgb, var(--cyan) 12%, transparent); border-radius: 8px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--cyan) 12%, transparent); scroll-margin: 30vh; }
+.opt.q-say { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 45%, transparent); }
