@@ -1,9 +1,9 @@
 {
-  "versionCode": 137,
-  "versionName": "4.16",
+  "versionCode": 138,
+  "versionName": "4.17",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Résumés et livres : quand une question apparaît dans le texte (questions fréquentes, QCM des cours vidéo, scénarios, questions Expert), la réponse est cachée derrière un bouton « 👁 Afficher la réponse ». À l'écoute, la réponse s'affiche quand elle est lue. Option dans Aa Affichage pour tout afficher.",
-    "en": "Summaries and books: when a question appears in the text (FAQ, video-course quizzes, scenarios, Expert questions), the answer is hidden behind a “👁 Show the answer” button. When listening, the answer appears as it is read. Option in Aa Display to show everything."
+    "fr": "Résumés : les réponses du type « La réponse est A. » et « Les réponses sont A et B. » (cours vidéo SAA-C03) et « Q1. … → réponse » sont maintenant cachées elles aussi derrière « 👁 Afficher la réponse ».",
+    "en": "Summaries: answers like “La réponse est A.”, “Les réponses sont A et B.” (SAA-C03 video course) and “Q1. … → answer” are now hidden too behind “👁 Show the answer”."
   }
 }
