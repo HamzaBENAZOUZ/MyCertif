@@ -44,7 +44,14 @@ const TX = {
     phoneVoice: "Voix du téléphone utilisée", auto: "Automatique (la meilleure)", noApp: "Les voix naturelles hors ligne sont disponibles dans l'application Android MyCertif.",
     oldApp: "Mets à jour l'application pour utiliser les voix naturelles.", noAbi: "Ce téléphone n'est pas compatible avec les voix naturelles (processeur).",
     err: "Échec du téléchargement : {e}. Vérifie la connexion puis réessaie.", errLoad: "La voix naturelle n'a pas pu démarrer ({e}) : la voix du téléphone est utilisée.",
-    lic: "Voix libres Piper : Siwis (CC BY 4.0), Kristin (domaine public). Moteur sherpa-onnx (Apache 2.0) et espeak-ng (GPL 3.0).",
+    lic: "Voix libres : Supertonic 3 (code MIT, modèle OpenRAIL), Piper Siwis (CC BY 4.0), Tom (AGPL 3.0), Jessica et Pierre (CC BY-SA 4.0), Kristin, John et Cori (domaine public), Joe (CC0), Northern (CC BY-SA 4.0). Moteur sherpa-onnx (Apache 2.0) et espeak-ng (GPL 3.0).",
+    stTitle: "Supertonic 3", stDesc: "10 voix très naturelles, en français et en anglais. Un seul téléchargement pour les 10.", piTitle: "Voix Piper", piDesc: "Une voix par téléchargement.",
+    female: "femme", male: "homme", accFR: "France", accUS: "États-Unis", accGB: "Royaume-Uni", hear: "▶ Extrait", hearStop: "■ Stop", hearTip: "Écouter un extrait (sans rien télécharger)",
+    use: "Utiliser", chosen: "✓ Choisie", tryInst: "🔊", tryInstTip: "Essayer avec le moteur du téléphone", dlV: "📥 {mb} Mo", withPair: "téléchargée avec {n}",
+    rmModel: "Supprimer {n} du téléphone ? Les voix de ce téléchargement disparaissent ; elles pourront être téléchargées de nouveau.",
+    busyDl: "Téléchargement de {n}… {p} %", stepEngine: "moteur", stepData: "prononciation", engineNew: "Les voix naturelles passent à un nouveau moteur (sherpa-onnx 1.13, nécessaire pour Supertonic). Télécharge-le une fois ({mb} Mo) pour retrouver ta voix naturelle ; en attendant, la voix du téléphone lit.", engineBtn: "📥 Nouveau moteur ({mb} Mo)",
+    engineFirst: "Le premier téléchargement ajoute le moteur ({mb} Mo).", steps: "Qualité Supertonic", stepsDesc: "Plus de calcul = prononciation plus sûre, mais démarrage de chaque phrase plus lent sur un vieux téléphone.", st5: "Rapide", st8: "Équilibrée", st12: "Maximale",
+    chosenV: "Voix naturelle : {n}",
     sample: "Bonjour ! Voici la voix qui lira tes livres et tes questions. Le D N S de Route 53 traduit les noms de domaine.",
     sampleEn: "Hello! This is the voice that will read your books and questions. Amazon Route 53 is a highly available DNS service.",
     read: "// LECTURE À VOIX HAUTE", speed: "Vitesse de la voix", gap: "Pause entre les phrases", none: "aucune",
@@ -68,7 +75,14 @@ const TX = {
     phoneVoice: "Phone voice used", auto: "Automatic (best one)", noApp: "Offline natural voices are available in the MyCertif Android app.",
     oldApp: "Update the app to use natural voices.", noAbi: "This phone is not compatible with natural voices (processor).",
     err: "Download failed: {e}. Check the connection and try again.", errLoad: "The natural voice could not start ({e}): the phone's voice is used.",
-    lic: "Free Piper voices: Siwis (CC BY 4.0), Kristin (public domain). sherpa-onnx engine (Apache 2.0) and espeak-ng (GPL 3.0).",
+    lic: "Free voices: Supertonic 3 (MIT code, OpenRAIL model), Piper Siwis (CC BY 4.0), Tom (AGPL 3.0), Jessica and Pierre (CC BY-SA 4.0), Kristin, John and Cori (public domain), Joe (CC0), Northern (CC BY-SA 4.0). sherpa-onnx engine (Apache 2.0) and espeak-ng (GPL 3.0).",
+    stTitle: "Supertonic 3", stDesc: "10 very natural voices, in French and English. One download for all 10.", piTitle: "Piper voices", piDesc: "One voice per download.",
+    female: "female", male: "male", accFR: "France", accUS: "United States", accGB: "United Kingdom", hear: "▶ Sample", hearStop: "■ Stop", hearTip: "Listen to a sample (nothing is downloaded)",
+    use: "Use", chosen: "✓ Chosen", tryInst: "🔊", tryInstTip: "Try it with the phone's engine", dlV: "📥 {mb} MB", withPair: "downloaded with {n}",
+    rmModel: "Delete {n} from the phone? The voices of this download are removed; you can download them again later.",
+    busyDl: "Downloading {n}… {p}%", stepEngine: "engine", stepData: "pronunciation", engineNew: "Natural voices move to a new engine (sherpa-onnx 1.13, needed for Supertonic). Download it once ({mb} MB) to get your natural voice back; until then the phone's voice reads.", engineBtn: "📥 New engine ({mb} MB)",
+    engineFirst: "The first download adds the engine ({mb} MB).", steps: "Supertonic quality", stepsDesc: "More computing = safer pronunciation, but each sentence starts more slowly on an old phone.", st5: "Fast", st8: "Balanced", st12: "Best",
+    chosenV: "Natural voice: {n}",
     sample: "Bonjour ! Voici la voix qui lira tes livres et tes questions. Le D N S de Route 53 traduit les noms de domaine.",
     sampleEn: "Hello! This is the voice that will read your books and questions. Amazon Route 53 is a highly available DNS service.",
     read: "// READING ALOUD", speed: "Voice speed", gap: "Pause between sentences", none: "none",
@@ -252,11 +266,18 @@ export function renderSettings(ctx) {
   const readSt = () => { try { st = AV ? JSON.parse(AV.status() || "{}") : {}; } catch { st = {}; } };
   readSt();
 
-  const voiceCard = lang => {
-    const v = st[lang] || {}, busy = st.busy === lang, other = st.busy && st.busy !== lang;
-    const name = lang === "fr" ? T("nameFr") : T("nameEn");
+  const voiceCard = lang => (st.v === 2 ? voiceCard2(lang) : voiceCard1(lang));
+  const phoneSel = (lang, withTry) => {
     const phoneVs = (ctx.tts.voices ? ctx.tts.voices(lang) : []);
     const curPhone = (P.vname || {})[lang] || "";
+    return phoneVs.length ? `<label class="set-row"><span class="muted small">${esc(T("phoneVoice"))}</span>
+        <select data-pvoice="${lang}"><option value="">${esc(T("auto"))}</option>${phoneVs.map(x => `<option value="${esc(x.id)}" ${x.id === curPhone ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select>
+        ${withTry ? `<button class="btn btn-ghost btn-sm" data-vtry="${lang}">${esc(T("tryV"))}</button>` : ""}</label>` : "";
+  };
+  /** Ancienne appli (une voix par langue). */
+  const voiceCard1 = lang => {
+    const v = st[lang] || {}, busy = st.busy === lang, other = st.busy && st.busy !== lang;
+    const name = lang === "fr" ? T("nameFr") : T("nameEn");
     return `<div class="set-voice" data-vl="${lang}">
       <h4 class="mono">${esc(T(lang))}</h4>
       ${AV ? `<div class="set-row">${seg("eng-" + lang, [["native", T("native")], ["neural", T("neural") + " · " + name]], v.installed && v.use === "neural" ? "neural" : "native")}</div>
@@ -267,9 +288,56 @@ export function renderSettings(ctx) {
           : v.installed ? `<button class="btn btn-ghost btn-sm" data-vtry="${lang}">${esc(T("tryV"))}</button><button class="btn btn-ghost btn-sm" data-vrm="${lang}">🗑 ${esc(T("rm"))}</button>`
           : `<button class="btn btn-primary btn-sm" data-vdl="${lang}" ${other || !st.abi ? "disabled" : ""}>📥 ${esc(T("dl", { mb: st.engine ? DL_MB : DL_MB + 8 }))}</button>`}
       </div>` : ""}
-      ${phoneVs.length ? `<label class="set-row"><span class="muted small">${esc(T("phoneVoice"))}</span>
-        <select data-pvoice="${lang}"><option value="">${esc(T("auto"))}</option>${phoneVs.map(x => `<option value="${esc(x.id)}" ${x.id === curPhone ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select>
-        ${AV ? "" : `<button class="btn btn-ghost btn-sm" data-vtry="${lang}">${esc(T("tryV"))}</button>`}</label>` : ""}
+      ${phoneSel(lang, !AV)}
+    </div>`;
+  };
+  /** Nom affiché d'une voix du catalogue (Supertonic : prénom selon la langue). */
+  const vName = (x, lang) => (lang === "fr" ? x.fr : x.en) || x.id;
+  const vInfo = x => [x.g === "f" ? T("female") : T("male"), x.acc ? T("acc" + x.acc) : ""].filter(Boolean).join(" · ");
+  const modelName = (m, lang) => {
+    if (m === "supertonic") return T("stTitle");
+    const vs = (st.voices || []).filter(x => x.model === m);
+    return vs.map(x => vName(x, lang)).join(" + ");
+  };
+  /** Plusieurs voix par langue : Supertonic 3 (10 voix, un téléchargement) et voix Piper. */
+  const voiceCard2 = lang => {
+    const v = st[lang] || {}, ms = st.models || {}, all = (st.voices || []).filter(x => x.lang === lang || x.lang === "*");
+    const sel = all.find(x => x.id === v.voice) || all[0] || {};
+    const busyAny = !!st.busy, eng = st.engine ? 0 : (st.engineMb || 44);
+    const row = x => {
+      const m = ms[x.model] || {}, inst = !!m.installed && (st.engine || false) && (m.kind !== "piper" || st.data);
+      const me = st.busyVoice === x.id || (st.busy === x.model && !st.busyVoice);
+      const isSel = x.id === sel.id && v.use === "neural" && v.installed;
+      const pair = x.model !== "supertonic" && (st.voices || []).filter(y => y.model === x.model && y.id !== x.id);
+      let act;
+      if (inst) act = (isSel ? `<button class="btn btn-primary btn-xs" disabled>${esc(T("chosen"))}</button>` : `<button class="btn btn-ghost btn-xs" data-vuse="${x.id}" data-vlang="${lang}">${esc(T("use"))}</button>`)
+        + `<button class="btn btn-ghost btn-xs" data-vtryv="${x.id}" data-vlang="${lang}" title="${esc(T("tryInstTip"))}">${esc(T("tryInst"))}</button>`;
+      else if (m.installed && !st.engine) act = "";
+      else act = x.model === "supertonic" ? `<button class="btn btn-ghost btn-xs" data-vget="${x.id}" data-vlang="${lang}" ${busyAny || !st.abi ? "disabled" : ""}>📥</button>`
+        : `<button class="btn btn-ghost btn-xs" data-vget="${x.id}" data-vlang="${lang}" ${busyAny || !st.abi ? "disabled" : ""}>${esc(T("dlV", { mb: (m.mb || 64) + eng }))}</button>`;
+      return `<li class="set-vrow${isSel ? " sel" : ""}${me ? " busy" : ""}" data-vid="${x.id}">
+        <span class="set-vname"><strong>${esc(vName(x, lang))}</strong> <span class="muted small">${esc(vInfo(x))}${pair && pair.length ? " · " + esc(T("withPair", { n: pair.map(y => vName(y, lang)).join(", ") })) : ""}</span></span>
+        <span class="row set-vact"><button class="btn btn-ghost btn-xs" data-vhear="${x.id}" data-vlang="${lang}" title="${esc(T("hearTip"))}">${esc(T("hear"))}</button>${act}
+        ${inst && x.model !== "supertonic" ? `<button class="btn btn-ghost btn-xs" data-vrmm="${x.model}" data-vlang="${lang}" title="${esc(T("rm"))}">🗑</button>` : ""}</span>
+      </li>`;
+    };
+    const stv = all.filter(x => x.model === "supertonic"), piv = all.filter(x => x.model !== "supertonic"), sm = ms.supertonic || {};
+    const stInst = !!sm.installed;
+    return `<div class="set-voice" data-vl="${lang}">
+      <h4 class="mono">${esc(T(lang))}</h4>
+      <div class="set-row">${seg("eng-" + lang, [["native", T("native")], ["neural", T("neural") + (sel.id ? " · " + vName(sel, lang) : "")]], v.installed && v.use === "neural" ? "neural" : "native")}</div>
+      <p class="muted small mono">${esc(v.installed && v.use === "neural" ? T("chosenV", { n: vName(sel, lang) }) : T("native"))}</p>
+      <div class="set-vgroup">
+        <div class="set-vhead"><span><strong>${esc(T("stTitle"))}</strong> <span class="muted small">${esc(T("stDesc"))}</span></span>
+          ${stInst ? `<span class="row"><span class="muted small mono">${sm.mb} ${fr() ? "Mo" : "MB"}</span><button class="btn btn-ghost btn-xs" data-vrmm="supertonic" title="${esc(T("rm"))}">🗑</button></span>`
+            : `<button class="btn btn-primary btn-xs" data-vget="${(stv.find(x => x.id === sel.id) || stv[0] || {}).id || ""}" data-vlang="${lang}" ${busyAny || !st.abi ? "disabled" : ""}>${esc(T("dlV", { mb: (sm.mb || 123) + eng }))}</button>`}</div>
+        <ul class="set-vlist">${stv.map(row).join("")}</ul>
+      </div>
+      <div class="set-vgroup">
+        <div class="set-vhead"><span><strong>${esc(T("piTitle"))}</strong> <span class="muted small">${esc(T("piDesc"))}</span></span></div>
+        <ul class="set-vlist">${piv.map(row).join("")}</ul>
+      </div>
+      ${phoneSel(lang, false)}
     </div>`;
   };
 
@@ -303,7 +371,12 @@ export function renderSettings(ctx) {
         <p class="muted">${esc(T("voiceDesc"))}</p>
         ${!AV ? `<p class="hint mono">${esc(inApp ? T("oldApp") : T("noApp"))}</p>` : !st.abi ? `<p class="hint mono">${esc(T("noAbi"))}</p>` : ""}
         ${st.error && st.error !== "cancel" ? `<p class="hint mono set-err">${esc((st.busy ? T("err") : (st.fr && st.fr.installed) || (st.en && st.en.installed) ? T("errLoad") : T("err")).replace("{e}", st.error))}</p>` : ""}
+        ${AV && st.v === 2 && st.oldEngine && !st.busy ? `<div class="hint set-eng"><p>${esc(T("engineNew", { mb: st.engineMb || 44 }))}</p><button class="btn btn-primary btn-sm" data-vengine>${esc(T("engineBtn", { mb: st.engineMb || 44 }))}</button></div>` : ""}
+        ${AV && st.v === 2 && st.busy ? `<div class="set-busy"><p class="muted small mono">${esc(T("busyDl", { n: st.busy === "engine2" ? T("stepEngine") : modelName(st.busy, L), p: st.pct || 0 }))}${st.step && st.step !== st.busy ? " · " + esc(st.step === "engine2" ? T("stepEngine") : st.step === "data" ? T("stepData") : "") : ""}</p>
+          <div class="set-bar"><span style="width:${st.pct || 0}%"></span></div><button class="btn btn-ghost btn-sm" data-vcancel>${esc(T("cancel"))}</button></div>` : ""}
+        ${AV && st.v === 2 && !st.engine && !st.oldEngine && !st.busy ? `<p class="muted small">${esc(T("engineFirst", { mb: st.engineMb || 44 }))}</p>` : ""}
         <div class="set-voices">${voiceCard("fr")}${voiceCard("en")}</div>
+        ${AV && st.v === 2 && st.models && st.models.supertonic && st.models.supertonic.installed ? `<div class="set-row"><span>${esc(T("steps"))}</span>${seg("vsteps", [[5, T("st5")], [8, T("st8")], [12, T("st12")]], st.steps || 8)}</div><p class="muted small">${esc(T("stepsDesc"))}</p>` : ""}
         ${AV ? `<p class="muted small">${esc(T("lic"))}</p>` : ""}
       </section>
 
@@ -490,9 +563,40 @@ export function renderSettings(ctx) {
     });
     for (const l of ["fr", "en"]) app.querySelectorAll(`[data-eng-${l}]`).forEach(b => b.onclick = () => {
       const want = b.getAttribute(`data-eng-${l}`);
-      if (want === "neural" && !(st[l] && st[l].installed)) { if (st.abi && !st.busy) AV.download(l); return; }
+      if (want === "neural" && !(st[l] && st[l].installed)) {
+        if (st.v === 2) { if (st.oldEngine && st.abi && !st.busy) AV.dlVoice("", l); else { const c = app.querySelector(`.set-voice[data-vl="${l}"] .set-vgroup`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); } }
+        else if (st.abi && !st.busy) AV.download(l);
+        return;
+      }
       AV.setEngine(l, want); paint();
     });
+    // plusieurs voix par langue (appli 4.14 et plus)
+    const hearStop = () => { const h = renderSettings.hear; if (h) { h.a.pause(); h.b.textContent = T("hear"); renderSettings.hear = null; } };
+    app.querySelectorAll("[data-vhear]").forEach(b => b.onclick = () => {
+      const prev = renderSettings.hear && renderSettings.hear.b;
+      hearStop(); ctx.tts.stop(); if (AV && AV.stopTry) AV.stopTry();
+      if (prev === b) return;
+      const id = b.dataset.vhear, lang = b.dataset.vlang;
+      const a = new Audio(`assets/voices/${id.startsWith("st-") ? id + "-" + lang : id}.mp3`);
+      renderSettings.hear = { a, b, id, lang }; b.textContent = T("hearStop");
+      a.onended = a.onerror = () => { if (renderSettings.hear && renderSettings.hear.a === a) hearStop(); };
+      a.play().catch(() => hearStop());
+    });
+    if (renderSettings.hear) {          // extrait en cours pendant un nouvel affichage (progression du téléchargement)
+      const h = renderSettings.hear, nb = app.querySelector(`[data-vhear="${h.id}"][data-vlang="${h.lang}"]`);
+      if (nb) { h.b = nb; nb.textContent = T("hearStop"); }
+    }
+    app.querySelectorAll("[data-vget]").forEach(b => b.onclick = () => { if (b.dataset.vget) { hearStop(); AV.dlVoice(b.dataset.vget, b.dataset.vlang || "fr"); } });
+    app.querySelectorAll("[data-vengine]").forEach(b => b.onclick = () => AV.dlVoice("", "fr"));
+    app.querySelectorAll("[data-vuse]").forEach(b => b.onclick = () => { AV.select(b.dataset.vlang, b.dataset.vuse); paint(); });
+    app.querySelectorAll("[data-vtryv]").forEach(b => b.onclick = () => {
+      hearStop(); ctx.tts.stop();
+      AV.tryVoice(b.dataset.vtryv, b.dataset.vlang, sample(b.dataset.vlang));
+    });
+    app.querySelectorAll("[data-vrmm]").forEach(b => b.onclick = () => {
+      if (confirm(T("rmModel", { n: modelName(b.dataset.vrmm, b.dataset.vlang || L) }))) AV.removeModel(b.dataset.vrmm);
+    });
+    app.querySelectorAll("[data-vsteps]").forEach(b => b.onclick = () => { AV.setSteps(+b.dataset.vsteps); paint(); });
     app.querySelectorAll("[data-pvoice]").forEach(s => s.onchange = () => { B.setVoice(s.dataset.pvoice, s.value); });
     app.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => { B.setPref("rate", +b.dataset.rate); paint(); });
     app.querySelectorAll("[data-gap]").forEach(b => b.onclick = () => { B.setPref("gap", +b.dataset.gap); paint(); });

@@ -54,6 +54,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
+    // archives .tar.bz2 officielles de sherpa-onnx (moteur et voix naturelles)
+    implementation("org.apache.commons:commons-compress:1.28.0")
 
     // lecteur (mêmes versions que LibreTube)
     implementation("androidx.media3:media3-exoplayer:1.9.2")

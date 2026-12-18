@@ -15,6 +15,8 @@ publié (`app/MyCertif.apk`) est ce dépôt, à la version du même numéro.
 - NewPipeExtractor, version de LibreTube (`com.github.libre-tube:NewPipeExtractor`), GPL-3.0
 - AndroidX Media3 / ExoPlayer, AndroidX Core, Apache-2.0
 - OkHttp, Apache-2.0 ; Protocol Buffers, BSD-3-Clause ; kotlinx.coroutines / kotlinx.serialization, Apache-2.0
+- Apache Commons Compress, Apache-2.0 (lecture des archives .tar.bz2 de sherpa-onnx)
+- Voix naturelles (téléchargées à la demande, hors APK) : moteur sherpa-onnx 1.13.8 (Apache-2.0, ONNX Runtime MIT), Supertonic 3 (code MIT, modèle OpenRAIL), voix Piper (licences dans le MODEL_CARD de chaque voix) ; extraits audio `assets/voices/*.mp3` générés avec ces voix
 - supabase-js (MIT, `android/vendor/supabase-LICENSE`), pdf.js (Apache-2.0), JSZip (MIT), Bergamot (MPL-2.0)
 
 ## Construction
