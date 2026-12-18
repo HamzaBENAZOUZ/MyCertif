@@ -1679,8 +1679,8 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
 
   /* ---------------- liseuse : affichage, position exacte, progression, signets, surlignages, pages ---------------- */
   const THEMES = ["auto", "light", "sepia", "night"], LHS = { s: 1.5, m: 1.72, l: 2 }, MWS = { f: "100%", s: "920px", m: "760px", l: "620px" };
-  // tablette (écran tactile) en paysage : le texte prend toute la largeur tant qu'aucune marge n'a été choisie
-  const wideTouch = () => !isTv() && matchMedia("(orientation: landscape) and (pointer: coarse) and (min-width: 800px)").matches;
+  // grand écran (ordinateur, tablette en paysage) : le texte prend toute la largeur tant qu'aucune marge n'a été choisie
+  const wideTouch = () => !isTv() && matchMedia("(orientation: landscape) and (min-width: 800px)").matches;
   const mwKey = () => prefs.mw || (wideTouch() ? "f" : "m");
   const HLC = ["y", "g", "b", "p"];                       // couleurs de surlignage : jaune, vert, bleu, rose
   const BSEL = "p, li, h1, h2, h3, h4, h5, h6, pre, table, figure, blockquote, img, dt, dd";
