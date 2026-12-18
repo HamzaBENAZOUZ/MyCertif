@@ -1,6 +1,6 @@
 {
-  "versionCode": 138,
-  "versionName": "4.17",
+  "versionCode": 139,
+  "versionName": "4.18",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
     "fr": "Résumés : les réponses du type « La réponse est A. » et « Les réponses sont A et B. » (cours vidéo SAA-C03) et « Q1. … → réponse » sont maintenant cachées elles aussi derrière « 👁 Afficher la réponse ».",
