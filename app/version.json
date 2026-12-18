@@ -1,9 +1,9 @@
 {
-  "versionCode": 137,
-  "versionName": "4.16",
+  "versionCode": 138,
+  "versionName": "4.17",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Résumés et livres : quand une question apparaît dans le texte (questions fréquentes, QCM des cours vidéo, scénarios, questions Expert), la réponse est cachée derrière un bouton « 👁 Afficher la réponse ». À l'écoute, la réponse s'affiche quand elle est lue. Option dans Aa Affichage pour tout afficher.",
-    "en": "Summaries and books: when a question appears in the text (FAQ, video-course quizzes, scenarios, Expert questions), the answer is hidden behind a “👁 Show the answer” button. When listening, the answer appears as it is read. Option in Aa Display to show everything."
+    "fr": "Voix française : les termes anglais des cours (snapshot, bucket, subnet, endpoint, policy, gateway…) sont prononcés à l'anglaise, le T final de snapshot compris. Environ 400 termes AWS et Splunk. Le texte affiché ne change pas. Les livres déjà dans la voiture sont proposés à la mise à jour.",
+    "en": "French voice: English terms in the courses (snapshot, bucket, subnet, endpoint, policy, gateway…) are now pronounced the English way. About 400 AWS and Splunk terms. Displayed text is unchanged. Books already in the car are offered an update."
   }
 }
