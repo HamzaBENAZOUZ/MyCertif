@@ -101,7 +101,7 @@ const L = {
     allBooks: "dans tout le livre", thisCh: "ce chapitre", other: "autre langue / traduction",
     look: "Affichage", theme: "Thème", th_auto: "Appli", th_light: "Clair", th_sepia: "Sépia", th_night: "Nuit",
     face: "Police", f_sans: "Sans", f_serif: "Serif", lh: "Interligne", lh_s: "Serré", lh_m: "Normal", lh_l: "Aéré",
-    mw: "Marges", mw_f: "Aucune", mw_s: "Étroites", mw_m: "Normales", mw_l: "Larges", justify: "Texte justifié",
+    mw: "Marges", mw_f: "Aucune", mw_s: "Étroites", mw_m: "Normales", mw_l: "Larges", justify: "Texte justifié", qaHide: "Masquer les réponses des questions", qaShow: "Afficher la réponse", qaHideOne: "Masquer la réponse",
     turn: "Tourner les pages", turn_scroll: "Défilement", turn_pages: "Pages", turnHint: "Mode Pages : touche le bord droit ou gauche, ou glisse le doigt, pour tourner une page (télécommande : flèches gauche / droite ou Chaîne +/−).",
     bfT: "Taille du texte du livre", bfHint: "Seul le texte du livre change : l'appli garde sa taille. Astuce : pince l'écran avec deux doigts pour zoomer le texte.", bfSmall: "Texte plus petit", bfBig: "Texte plus grand",
     resumed: "Repris là où tu t'étais arrêté ({p} %)", toStart: "Revenir au début", nextPage: "Page suivante", prevPage: "Page précédente",
@@ -182,7 +182,7 @@ const L = {
     allBooks: "in the whole book", thisCh: "this chapter", other: "other language / translation",
     look: "Display", theme: "Theme", th_auto: "App", th_light: "Light", th_sepia: "Sepia", th_night: "Night",
     face: "Font", f_sans: "Sans", f_serif: "Serif", lh: "Line spacing", lh_s: "Tight", lh_m: "Normal", lh_l: "Airy",
-    mw: "Margins", mw_f: "None", mw_s: "Narrow", mw_m: "Normal", mw_l: "Wide", justify: "Justified text",
+    mw: "Margins", mw_f: "None", mw_s: "Narrow", mw_m: "Normal", mw_l: "Wide", justify: "Justified text", qaHide: "Hide the answers to questions", qaShow: "Show the answer", qaHideOne: "Hide the answer",
     turn: "Page turning", turn_scroll: "Scroll", turn_pages: "Pages", turnHint: "Pages mode: tap the right or left edge, or swipe, to turn a page (remote: left / right arrows or Channel +/−).",
     bfT: "Book text size", bfHint: "Only the book's text changes: the app keeps its size. Tip: pinch the screen with two fingers to zoom the text.", bfSmall: "Smaller text", bfBig: "Bigger text",
     resumed: "Picked up where you left off ({p}%)", toStart: "Back to the start", nextPage: "Next page", prevPage: "Previous page",
@@ -1650,7 +1650,9 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
       (prefs.voice ||= {})[b.id] = btn.dataset.voice; savePrefs(); renderChapter(b, ch);
     });
     const mark = () => { if (!rec(b.id, n).r) { rec(b.id, n).r = Date.now(); saveP(b.id, n); } };
+    maskAnswers(root.querySelector(".bk-content"));
     root.querySelector(".bk-content").addEventListener("click", e => {
+      const qb = e.target.closest(".qa-btn"); if (qb) { e.preventDefault(); return qaToggle(qb); }
       const im = e.target.closest("img"); if (im && im.src) zoomImg(im.src, im.alt);
     });
     if (canCast()) setCastAction({ label: t("tvCh", { n }), run: btn => toTv(b, n, btn) });
@@ -1682,6 +1684,66 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
   // grand écran (ordinateur, tablette en paysage) : le texte prend toute la largeur tant qu'aucune marge n'a été choisie
   const wideTouch = () => !isTv() && matchMedia("(orientation: landscape) and (min-width: 800px)").matches;
   const mwKey = () => prefs.mw || (wideTouch() ? "f" : "m");
+
+  /* ---------------- questions du texte : réponse masquée, bouton « Afficher la réponse » ---------------- */
+  // Le texte du chapitre ne change pas (le bouton n'a pas de texte, son libellé vient du CSS) : surlignages, signets,
+  // position et phrases lues gardent les mêmes repères. Désactivable dans « Aa Affichage ».
+  const QA_HEAD = /^\s*(R[ée]ponse(\s+correcte)?|Bonne r[ée]ponse|(Correct\s+)?Answer)\s*(:|\s[A-F]\b)/i;
+  const QA_IN = /(^|[.?!…»)]\s+)(La réponse, c'est|La bonne réponse(, c'est| est)|Réponse\s*:|(Correct )?Answer\s*:|The answer is)/;
+  const QA_STOP = /^(H[1-6]|HR|DIV|SECTION|ASIDE|TABLE|PRE|FIGURE)$/;
+  const qaStarts = el => { const f = el.firstChild && (el.firstChild.nodeType === 3 && !el.firstChild.nodeValue.trim() ? el.firstChild.nextSibling : el.firstChild); return !!f && f.nodeType === 1 && /^(STRONG|B)$/.test(f.tagName); };
+  const qaBtn = () => { const x = document.createElement("button"); x.type = "button"; x.className = "qa-btn mono"; x.dataset.on = "👁 " + t("qaShow"); x.dataset.off = "✕ " + t("qaHideOne");
+    x.setAttribute("aria-expanded", "false"); x.setAttribute("aria-label", t("qaShow")); return x; };
+  function maskAnswers(art) {
+    if (!art || prefs.qa === false) return 0;
+    let k = 0;
+    const box = (els, tag) => {           // range les éléments de la réponse dans une boîte cachée, précédée du bouton
+      const w = document.createElement(tag); w.className = "qa-ans qa-off";
+      els[0].before(w); w.before(qaBtn()); els.forEach(e => w.appendChild(e)); k++;
+    };
+    // 1. Questions fréquentes : <p class="faq-q"> puis <p class="faq-a">
+    art.querySelectorAll("p.faq-a").forEach(a => { if (!a.closest(".qa-ans")) box([a], "div"); });
+    // 2. Paragraphe qui commence par « Réponse : B. » (QCM des cours vidéo, scénarios) : lui et son explication, jusqu'au titre suivant
+    art.querySelectorAll("p").forEach(p => {
+      if (p.closest(".qa-ans") || !QA_HEAD.test(p.textContent || "")) return;
+      const els = [p];
+      if (qaStarts(p)) for (let x = p.nextElementSibling; x && !QA_STOP.test(x.tagName) && !x.classList.contains("qa-btn"); x = x.nextElementSibling) {
+        if (x.tagName === "P" && (/^\s*(Question|Scénario|Scenario)\b/i.test(x.textContent || "") || QA_HEAD.test(x.textContent || ""))) break;
+        els.push(x);
+      }
+      box(els, "div");
+    });
+    // 3. Réponse dans la même phrase : « <strong>Question deux.</strong> … La réponse, c'est … » ou « <strong>Scénario</strong> … Réponse : … »
+    art.querySelectorAll("p, li").forEach(el => {
+      if (el.closest(".qa-ans") || el.querySelector("ul, ol, .qa-ans") || !qaStarts(el)) return;
+      const txt = el.textContent || "", m = QA_IN.exec(txt);
+      if (!m || m.index + m[1].length < 2) return;
+      const at = m.index + m[1].length;
+      let pos = 0, nd = null, off = 0;
+      for (const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); (nd = w.nextNode());) { const L2 = nd.nodeValue.length; if (at < pos + L2) { off = at - pos; break; } pos += L2; }
+      if (!nd) return;
+      const rg = document.createRange(); rg.setStart(nd, off); rg.setEnd(el, el.childNodes.length);
+      const sp = document.createElement("span"); sp.className = "qa-ans qa-off";
+      sp.appendChild(rg.extractContents()); el.appendChild(sp); sp.before(qaBtn()); k++;
+    });
+    return k;
+  }
+  function qaToggle(btn, open) {
+    const a = btn && btn.nextElementSibling; if (!a || !a.classList.contains("qa-ans")) return;
+    if (open == null) open = a.classList.contains("qa-off");
+    a.classList.toggle("qa-off", !open);
+    btn.setAttribute("aria-expanded", String(open)); btn.setAttribute("aria-label", t(open ? "qaHideOne" : "qaShow"));
+  }
+  /** Lecture à voix haute : la réponse lue s'affiche (le surlignage et le défilement la suivent). */
+  function qaReveal(el, a) {
+    if (!el) return;
+    const h = el.closest(".qa-ans.qa-off"); if (h) return qaToggle(h.previousElementSibling, true);
+    el.querySelectorAll(".qa-ans.qa-off").forEach(sp => {
+      if (a == null) return qaToggle(sp.previousElementSibling, true);
+      const rg = document.createRange(); rg.selectNodeContents(el); rg.setEndBefore(sp);
+      if (a >= rg.toString().length - 1) qaToggle(sp.previousElementSibling, true);
+    });
+  }
   const HLC = ["y", "g", "b", "p"];                       // couleurs de surlignage : jaune, vert, bleu, rose
   const BSEL = "p, li, h1, h2, h3, h4, h5, h6, pre, table, figure, blockquote, img, dt, dd";
   let uxAbort = null, readerTop = null;
@@ -2039,6 +2101,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
         <div class="bk-look-f"><span class="mono muted">${esc(t("lh"))}</span>${segs("lh", [["s", t("lh_s")], ["m", t("lh_m")], ["l", t("lh_l")]], prefs.lh || "m")}</div>
         <div class="bk-look-f"><span class="mono muted">${esc(t("mw"))}</span>${segs("mw", [["f", t("mw_f")], ["s", t("mw_s")], ["m", t("mw_m")], ["l", t("mw_l")]], mwKey())}</div>
         <label class="bk-set-chain"><input type="checkbox" id="bk-just" ${prefs.justify ? "checked" : ""}> <span>${esc(t("justify"))}</span></label>
+        <label class="bk-set-chain"><input type="checkbox" id="bk-qa" ${prefs.qa === false ? "" : "checked"}> <span>${esc(t("qaHide"))}</span></label>
         <div class="bk-look-f"><span class="mono muted">${esc(t("turn"))}</span>${segs("turn", [["scroll", t("turn_scroll")], ["pages", t("turn_pages")]], prefs.turn || "scroll")}
           <p class="muted bk-look-hint">${esc(t("turnHint"))}</p></div>`, t("look"));
       const ov = sh.ov;
@@ -2051,6 +2114,13 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
         savePrefs(); applyLook(reader); blocks = null; scrollToBlock(keep.i, keep.o); onScroll();
       });
       ov.querySelector("#bk-just").onchange = e => { prefs.justify = e.target.checked; savePrefs(); applyLook(reader); };
+      ov.querySelector("#bk-qa").onchange = e => {
+        prefs.qa = e.target.checked; savePrefs();
+        art.classList.toggle("qa-none", !prefs.qa);                       // décoché : tout est affiché, sans bouton
+        art.querySelectorAll(".qa-btn").forEach(x => qaToggle(x, !prefs.qa));
+        if (prefs.qa) maskAnswers(art);
+        blocks = null; onScroll();
+      };
       const f0 = ov.querySelector('[data-look="theme"][aria-pressed="true"]'); if (f0) f0.focus({ preventScroll: true });
     };
     const lk = root.querySelector("#bk-look");
@@ -2375,6 +2445,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
       return h ? `${h}:${String(m).padStart(2, "0")}:${sc}` : `${m}:${sc}`; };
     const paint = () => {
       const cur = segs[player.i], on = !bar.hidden;
+      if (on) qaReveal(cur.el, cur.a);
       segs.forEach(s => s.el.classList.toggle("bk-say", on && s.el === cur.el));
       clearHL();
       if (on && canHL() && cur.a != null) { const r = textRange(cur.el, cur.a, cur.z); if (r) CSS.highlights.set("bk-sent", new Highlight(r)); }
