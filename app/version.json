@@ -1,9 +1,9 @@
 {
-  "versionCode": 136,
-  "versionName": "4.15",
+  "versionCode": 137,
+  "versionName": "4.16",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Résumé > Reprendre : bouton ✕ pour retirer un cours de la liste (et « Tout retirer »). Rien n'est supprimé : le cours revient dès que tu le relis ou le réécoutes. Synchronisé sur tous tes appareils.",
-    "en": "Summaries > Continue: ✕ button to remove a course from the list (and “Remove all”). Nothing is deleted: the course comes back as soon as you read or listen to it again. Synced across your devices."
+    "fr": "Résumés et livres : quand une question apparaît dans le texte (questions fréquentes, QCM des cours vidéo, scénarios, questions Expert), la réponse est cachée derrière un bouton « 👁 Afficher la réponse ». À l'écoute, la réponse s'affiche quand elle est lue. Option dans Aa Affichage pour tout afficher.",
+    "en": "Summaries and books: when a question appears in the text (FAQ, video-course quizzes, scenarios, Expert questions), the answer is hidden behind a “👁 Show the answer” button. When listening, the answer appears as it is read. Option in Aa Display to show everything."
   }
 }
