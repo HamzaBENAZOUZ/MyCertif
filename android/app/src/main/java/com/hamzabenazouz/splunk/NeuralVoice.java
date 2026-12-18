@@ -456,12 +456,6 @@ final class NeuralVoice {
         return x;
     }
 
-    /** Texte entier en échantillons, sans le lire (tests) ; out[0] reçoit la fréquence d'échantillonnage. */
-    static float[] render(Context c, String voiceId, String lang, String text, int[] out) {
-        Voice v = voice(voiceId);
-        synchronized (GEN) { OfflineTts t = tts(c, v); out[0] = t.sampleRate(); return synth(t, v, lang, text, 1f, steps(c)); }
-    }
-
     /** Petite phrase lue tout de suite (bouton « Essayer » d'une voix installée, même non choisie). */
     static void trySpeak(final Context c, final String voiceId, final String lang, final String text, final float rate) {
         final Voice v = voice(voiceId);
