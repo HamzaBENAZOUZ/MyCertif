@@ -352,7 +352,7 @@ function posPush(now = false) {
 /** Une entrée de cet appareil manque au compte ou y est plus ancienne : il faut renvoyer. */
 function posAhead(l, r) {
   r = r || {};
-  for (const sec of ["pos", "spot", "last", "open"]) {
+  for (const sec of ["pos", "spot", "last", "open", "hide"]) {
     const a = l[sec] || {}, b = r[sec] || {};
     for (const k in a) { const x = a[k], y = b[k]; const ax = +(x && x.at != null ? x.at : x) || 0, ay = +(y && y.at != null ? y.at : y) || 0; if (ax > ay) return true; }
   }
