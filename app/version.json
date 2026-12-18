@@ -1,9 +1,9 @@
 {
-  "versionCode": 139,
-  "versionName": "4.18",
+  "versionCode": 140,
+  "versionName": "4.19",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Résumés : les réponses du type « La réponse est A. » et « Les réponses sont A et B. » (cours vidéo SAA-C03) et « Q1. … → réponse » sont maintenant cachées elles aussi derrière « 👁 Afficher la réponse ».",
-    "en": "Summaries: answers like “La réponse est A.”, “Les réponses sont A et B.” (SAA-C03 video course) and “Q1. … → answer” are now hidden too behind “👁 Show the answer”."
+    "fr": "Examens blancs et entraînement : la phrase lue à voix haute est surlignée (Lire tout, Lire la réponse, mode express, correction). « ⏸ Pause express » arrête aussi le chrono, et un appui sur le chrono le met en pause ou le relance.",
+    "en": "Practice exams and quizzes: the sentence being read aloud is highlighted (Listen all, Listen to answer, express mode, review). “⏸ Pause express” now also stops the timer, and tapping the timer pauses or resumes it."
   }
 }
