@@ -1,0 +1,41 @@
+abi x86_64
+status before {"v":2,"abi":"x86_64","engine":false,"oldEngine":true,"engineMb":44,"data":false,"steps":8,"fr":{"installed":false,"use":"native","voice":"fr-siwis","mb":0},"en":{"installed":false,"use":"native","voice":"en-kristin","mb":0},"models":{"fr":{"installed":false,"kind":"piper","mb":56},"en":{"installed":false,"kind":"piper","mb":56},"supertonic":{"installed":false,"kind":"supertonic","mb":123},"fr-tom":{"installed":false,"kind":"piper","mb":64},"fr-upmc":{"installed":false,"kind":"piper","mb":77},"en-john":{"installed":false,"kind":"piper","mb":64},"en-joe":{"installed":false,"kind":"piper","mb":64},"en-cori":{"installed":false,"kind":"piper","mb":64},"en-north":{"installed":false,"kind":"piper","mb":64}}
+download engine 30 s error=null
+old engine dir after engine2: false
+download engine 44 s error=null
+old engine dir after engine2: false
+download fr-siwis 13 s error=null
+download fr-siwis 34 s error=null
+download en-kristin 34 s error=null
+download fr-tom 16 s error=null
+download fr-jessica 21 s error=null
+download en-kristin 67 s error=null
+download st-f1 29 s error=null
+en after select st-f3: use=true voice=st-f3
+status {"v":2,"abi":"x86_64","engine":true,"oldEngine":false,"engineMb":44,"data":true,"steps":8,"fr":{"installed":true,"use":"neural","voice":"fr-tom","mb":60},"en":{"installed":true,"use":"neural","voice":"st-f3","mb":139},"models":{"fr":{"installed":true,"kind":"piper","mb":60},"en":{"installed":true,"kind":"piper","mb":61},"supertonic":{"installed":true,"kind":"supertonic","mb":139},"fr-tom":{"installed":true,"kind":"piper","mb":60},"fr-upmc":{"installed":true,"kind":"piper","mb":73},"en-john":{"installed":false,"kind":"piper","mb":64},"en-joe":{"installed":false,"kind":"piper","mb":64},"en-cori":{"installed":false,"kind":"piper","mb":64},"en-north":{"installed":false,"kind":"piper","mb":64}},"voices":[{"id":"st-f1","lang":"*","model":"supertonic","g":"f","fr":"Camille","en":"Emma","acc":""},{"id":"st-f2","lang":"*","model":"supertonic","g":"f","fr":"Léa","en":"Olivia","acc":""},{"id":"st-f3","lang":"*","model":"supertonic","g":"f","fr":"Claire","en":"Grace","acc":""},{"id":"st-f4","lang":"*","model":"supertonic","g":"f","fr":"Manon","en":"Lily","acc":""},{"id":"st-f5","lang":"*","model":"supertonic","g":"f","fr":"Sophie","en":"Sarah","acc":""},{"id":"st-m1","lang":"*","model":"supertonic","g":"m","fr":"Hugo","en":"Jack","acc":""},{"id":"st-m2","lang":"*","model":"supertonic","g":"m","fr":"Louis","en":"Oliver","acc":""},{"id":"st-m3","lang":"*","model":"supertonic","g":"m","fr":"Paul","en":"Henry","acc":""},{"id":"st-m4","lang":"*","model":"supertonic","g":"m","fr":"Antoine","en":"James","acc":""},{"id":"st-m5","lang":"*","model":"supertonic","g":"m","fr":"Marc","en":"Daniel","acc":""},{"id":"fr-siwis","lang":"fr","model":"fr","g":"f","fr":"Siwis","en":"Siwis","acc":"FR"},{"id":"fr-tom","lang":"fr","model":"fr-tom","g":"m","fr":"Tom","en":"Tom","acc":"FR"},{"id":"fr-jessica","lang":"fr","model":"fr-upmc","g":"f","fr":"Jessica","en":"Jessica","acc":"FR"},{"id":"fr-pierre","lang":"fr","model":"fr-upmc","g":"m","fr":"Pierre","en":"Pierre","acc":"FR"},{"id":"en-kristin","lang":"en","model":"en","g":"f","fr":"Kristin","en":"Kristin","acc":"US"},{"id":"en-john","lang":"en","model":"en-john","g":"m","fr":"John","en":"John","acc":"US"},{"id":"en-joe","lang":"en","model":"en-joe","g":"m","fr":"Joe","en":"Joe","acc":"US"},{"id":"en-cori","lang":"en","model":"en-cori","g":"f","fr":"Cori","en":"Cori","acc":"GB"},{"id":"en-north","lang":"en","model":"en-north","g":"m","fr":"Northern","en":"Northern","acc":"GB"}],"busy":"","busyVoice":"","step":"","pct":0,"error":""}
+download fr-tom 0 s error=null
+download fr-jessica 0 s error=null
+download st-f1 0 s error=null
+en after select st-f3: use=true voice=st-f3
+status {"v":2,"abi":"x86_64","engine":true,"oldEngine":false,"engineMb":44,"data":true,"steps":8,"fr":{"installed":true,"use":"neural","voice":"st-f1","mb":139},"en":{"installed":true,"use":"neural","voice":"st-f3","mb":139},"models":{"fr":{"installed":true,"kind":"piper","mb":60},"en":{"installed":true,"kind":"piper","mb":61},"supertonic":{"installed":true,"kind":"supertonic","mb":139},"fr-tom":{"installed":true,"kind":"piper","mb":60},"fr-upmc":{"installed":true,"kind":"piper","mb":73},"en-john":{"installed":false,"kind":"piper","mb":64},"en-joe":{"installed":false,"kind":"piper","mb":64},"en-cori":{"installed":false,"kind":"piper","mb":64},"en-north":{"installed":false,"kind":"piper","mb":64}},"voices":[{"id":"st-f1","lang":"*","model":"supertonic","g":"f","fr":"Camille","en":"Emma","acc":""},{"id":"st-f2","lang":"*","model":"supertonic","g":"f","fr":"Léa","en":"Olivia","acc":""},{"id":"st-f3","lang":"*","model":"supertonic","g":"f","fr":"Claire","en":"Grace","acc":""},{"id":"st-f4","lang":"*","model":"supertonic","g":"f","fr":"Manon","en":"Lily","acc":""},{"id":"st-f5","lang":"*","model":"supertonic","g":"f","fr":"Sophie","en":"Sarah","acc":""},{"id":"st-m1","lang":"*","model":"supertonic","g":"m","fr":"Hugo","en":"Jack","acc":""},{"id":"st-m2","lang":"*","model":"supertonic","g":"m","fr":"Louis","en":"Oliver","acc":""},{"id":"st-m3","lang":"*","model":"supertonic","g":"m","fr":"Paul","en":"Henry","acc":""},{"id":"st-m4","lang":"*","model":"supertonic","g":"m","fr":"Antoine","en":"James","acc":""},{"id":"st-m5","lang":"*","model":"supertonic","g":"m","fr":"Marc","en":"Daniel","acc":""},{"id":"fr-siwis","lang":"fr","model":"fr","g":"f","fr":"Siwis","en":"Siwis","acc":"FR"},{"id":"fr-tom","lang":"fr","model":"fr-tom","g":"m","fr":"Tom","en":"Tom","acc":"FR"},{"id":"fr-jessica","lang":"fr","model":"fr-upmc","g":"f","fr":"Jessica","en":"Jessica","acc":"FR"},{"id":"fr-pierre","lang":"fr","model":"fr-upmc","g":"m","fr":"Pierre","en":"Pierre","acc":"FR"},{"id":"en-kristin","lang":"en","model":"en","g":"f","fr":"Kristin","en":"Kristin","acc":"US"},{"id":"en-john","lang":"en","model":"en-john","g":"m","fr":"John","en":"John","acc":"US"},{"id":"en-joe","lang":"en","model":"en-joe","g":"m","fr":"Joe","en":"Joe","acc":"US"},{"id":"en-cori","lang":"en","model":"en-cori","g":"f","fr":"Cori","en":"Cori","acc":"GB"},{"id":"en-north","lang":"en","model":"en-north","g":"m","fr":"Northern","en":"Northern","acc":"GB"}],"busy":"","busyVoice":"","step":"","pct":0,"error":""}
+render fr-siwis fr sr=22050 audio=7.0 s compute=1449 ms rtf=0.21
+render fr-siwis fr sr=22050 audio=7.0 s compute=1402 ms rtf=0.20
+render en-kristin en sr=22050 audio=7.0 s compute=1693 ms rtf=0.24
+render en-kristin en sr=22050 audio=6.7 s compute=1971 ms rtf=0.29
+render fr-tom fr sr=44100 audio=7.4 s compute=1956 ms rtf=0.27
+render fr-tom fr sr=44100 audio=7.0 s compute=2628 ms rtf=0.38
+render fr-jessica fr sr=22050 audio=6.6 s compute=1327 ms rtf=0.20
+render fr-jessica fr sr=22050 audio=6.9 s compute=794 ms rtf=0.11
+render fr-pierre fr sr=22050 audio=6.9 s compute=758 ms rtf=0.11
+render fr-pierre fr sr=22050 audio=6.7 s compute=679 ms rtf=0.10
+render st-f1 fr sr=44100 audio=9.9 s compute=4917 ms rtf=0.50
+render st-f1 fr sr=44100 audio=9.9 s compute=8417 ms rtf=0.85
+render st-m2 fr sr=44100 audio=9.7 s compute=7053 ms rtf=0.73
+render st-m2 fr sr=44100 audio=9.7 s compute=6833 ms rtf=0.71
+render st-f3 en sr=44100 audio=10.1 s compute=7002 ms rtf=0.69
+render st-f3 en sr=44100 audio=10.1 s compute=7312 ms rtf=0.72
+render st-f1 fr sr=44100 audio=9.9 s compute=7061 ms rtf=0.72
+render st-f1 fr sr=44100 audio=9.9 s compute=6805 ms rtf=0.69
+speak st-f1 done=true failed=false after 10409 ms loadError=null
+after remove tom: false
+DONE
