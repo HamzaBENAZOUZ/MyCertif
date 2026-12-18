@@ -1,9 +1,9 @@
 {
-  "versionCode": 134,
-  "versionName": "4.13",
+  "versionCode": 135,
+  "versionName": "4.14",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Écoute : les sigles qui finissent par M (IAM, KMS, MFA…) ne sont plus lus « monsieur ».",
-    "en": "Listening: acronyms ending in M (IAM, KMS, MFA…) are no longer read as « monsieur » by the French voice."
+    "fr": "Voix : 10 nouvelles voix très naturelles (Supertonic 3) et les voix Piper Tom, Jessica, Pierre, John, Joe, Cori et Northern, avec un extrait à écouter avant de télécharger (Paramètres > Voix). Nouveau moteur de voix à télécharger une fois.",
+    "en": "Voices: 10 new very natural voices (Supertonic 3) plus Piper Tom, Jessica, Pierre, John, Joe, Cori and Northern, with a sample to hear before downloading (Settings > Voices). New voice engine to download once."
   }
 }

@@ -631,6 +631,22 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void cancel() { NeuralVoice.cancel(); }
         @JavascriptInterface public void remove(String lang) { NeuralVoice.remove(MainActivity.this, "fr".equals(lang) ? "fr" : "en"); voiceState(); }
+        /** Télécharge une voix (id du catalogue) pour une langue ; id vide = seulement le moteur. */
+        @JavascriptInterface public void dlVoice(String id, String lang) {
+            NeuralVoice.download(MainActivity.this, id == null ? "" : id, "fr".equals(lang) ? "fr" : "en", new NeuralVoice.Progress() { @Override public void changed() { voiceState(); } });
+        }
+        /** Voix naturelle choisie pour une langue (devient la voix utilisée si elle est installée). */
+        @JavascriptInterface public void select(String lang, String id) { NeuralVoice.select(MainActivity.this, "fr".equals(lang) ? "fr" : "en", id); voiceState(); }
+        /** Supprime un modèle téléchargé (toutes ses voix). */
+        @JavascriptInterface public void removeModel(String name) { NeuralVoice.removeModel(MainActivity.this, name); voiceState(); }
+        /** Fait entendre une voix installée, même si elle n'est pas choisie. */
+        @JavascriptInterface public void tryVoice(String id, String lang, String text) {
+            if (tts != null) tts.stop();
+            NeuralVoice.trySpeak(MainActivity.this, id, "fr".equals(lang) ? "fr" : "en", text, speechRate);
+        }
+        @JavascriptInterface public void stopTry() { NeuralVoice.stop(); }
+        /** Supertonic : 5, 8 ou 12 étapes par phrase. */
+        @JavascriptInterface public void setSteps(int n) { NeuralVoice.setSteps(MainActivity.this, n); voiceState(); }
         /** engine : « native » (voix du téléphone) ou « neural » (voix naturelle téléchargée). */
         @JavascriptInterface public void setEngine(String lang, String engine) { NeuralVoice.setEngine(MainActivity.this, "fr".equals(lang) ? "fr" : "en", engine); voiceState(); }
     }

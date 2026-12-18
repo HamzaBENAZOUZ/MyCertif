@@ -1040,6 +1040,16 @@ body.cast-tv-on { overflow: hidden; }
 .set-voice .seg { flex-wrap: wrap; }
 .set-bar { height: 6px; border-radius: 4px; background: var(--line-2); overflow: hidden; margin: .3rem 0 .5rem; }
 .set-bar span { display: block; height: 100%; background: var(--cyan); transition: width .3s; }
+.set-vgroup { margin: .6rem 0; }
+.set-vhead { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-bottom: .3rem; }
+.set-vlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.set-vrow { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; padding: .3rem .4rem; border-radius: 8px; }
+.set-vrow.sel { background: color-mix(in srgb, var(--cyan) 14%, transparent); }
+.set-vrow.busy { outline: 1px dashed var(--cyan); }
+.set-vname { min-width: 0; }
+.set-vact { gap: 4px; flex-wrap: nowrap; }
+.set-eng, .set-busy { margin: .5rem 0; }
+.set-eng p { margin: 0 0 .4rem; }
 .set-err { color: var(--red); }
 
 /* ---------- onglet Examens (fiches officielles) ---------- */
