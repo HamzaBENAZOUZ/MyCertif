@@ -1,0 +1,4 @@
+sha=da7379d9daab0523c1ba0aca1c8f2b023fb4dd30
+ref=claude/project-thread-jfhymm
+version=4.19
+exit=0
