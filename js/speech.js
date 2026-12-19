@@ -10,7 +10,7 @@
 //  - voix française : termes anglais (snapshot, bucket, subnet…) réécrits pour être prononcés à l'anglaise (speech-en-fr.js).
 // Utilisé par le lecteur des livres, les boutons « Écouter » du QCM et les livres envoyés dans Android Auto.
 
-export const SPEECH_V = "a11";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
+export const SPEECH_V = "a12";      // à changer quand les règles changent : les livres déjà dans la voiture sont proposés à la mise à jour
 import { englishForFrench } from "./speech-en-fr.js";
 
 const W = {

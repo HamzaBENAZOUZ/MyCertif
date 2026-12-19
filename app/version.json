@@ -1,9 +1,9 @@
 {
-  "versionCode": 140,
-  "versionName": "4.19",
+  "versionCode": 141,
+  "versionName": "4.20",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Examens blancs et entraînement : la phrase lue à voix haute est surlignée (Lire tout, Lire la réponse, mode express, correction). « ⏸ Pause express » arrête aussi le chrono, et un appui sur le chrono le met en pause ou le relance.",
-    "en": "Practice exams and quizzes: the sentence being read aloud is highlighted (Listen all, Listen to answer, express mode, review). “⏸ Pause express” now also stops the timer, and tapping the timer pauses or resumes it."
+    "fr": "Voix française : « auto scaling » corrigé (auto à la française, scaling à l'anglaise). Les graphies de prononciation n'utilisent plus de lettres accentuées rares (ï, î, ô), que la voix lisait « accent circonflexe ». Les terminaisons en -ing sont lues comme dans « parking ».",
+    "en": "French voice: “auto scaling” fixed. Pronunciation spellings no longer use rare accented letters (ï, î, ô) that the voice read aloud as accent names. -ing endings are read like in “parking”."
   }
 }
