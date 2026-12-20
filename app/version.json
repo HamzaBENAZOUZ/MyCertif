@@ -1,9 +1,9 @@
 {
-  "versionCode": 141,
-  "versionName": "4.20",
+  "versionCode": 142,
+  "versionName": "4.21",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Voix française : « auto scaling » corrigé (auto à la française, scaling à l'anglaise). Les graphies de prononciation n'utilisent plus de lettres accentuées rares (ï, î, ô), que la voix lisait « accent circonflexe ». Les terminaisons en -ing sont lues comme dans « parking ».",
-    "en": "French voice: “auto scaling” fixed. Pronunciation spellings no longer use rare accented letters (ï, î, ô) that the voice read aloud as accent names. -ing endings are read like in “parking”."
+    "fr": "Import des livres : un EPUB ou un PDF choisi avec le bouton « Ajouter un livre (.book.json) » n'affiche plus l'erreur « Unexpected token 'P' » : il part directement dans l'import des cours, avec l'écran de vérification des chapitres.",
+    "en": "Book import: an EPUB or PDF picked with the “Add a book (.book.json)” button no longer shows the “Unexpected token 'P'” error: it goes straight to course import, with the chapter review screen."
   }
 }
