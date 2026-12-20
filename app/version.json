@@ -1,9 +1,9 @@
 {
-  "versionCode": 143,
-  "versionName": "4.22",
+  "versionCode": 144,
+  "versionName": "4.23",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Voix française : « endpoint » et « gateway » mieux prononcés (endpoint avec le son « oy », gateway comme en anglais).",
-    "en": "French voice: better pronunciation of “endpoint” and “gateway”."
+    "fr": "Voix française : la fin de « gateway » ne se prononce plus avec un L (« ouèille » comme dans « abeille »).",
+    "en": "French voice: the end of “gateway” no longer sounds like an L."
   }
 }
