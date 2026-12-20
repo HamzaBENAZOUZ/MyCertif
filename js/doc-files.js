@@ -44,7 +44,11 @@ export async function pickFile(input) {
     input.oncancel = () => ok(null);
     input.click();
   });
-  if (!file) return null;
+  return file ? wrap(file) : null;
+}
+
+/** Fichier déjà choisi (par un autre bouton) → { file, copy, keep } comme pickFile. */
+export function wrap(file) {
   if (app()) {
     let saved = "";
     try { saved = app().lastImport() || ""; } catch { /* */ }

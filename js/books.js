@@ -519,9 +519,17 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     });
   }
 
+  /** Vrai si le fichier est un PDF (« %PDF ») ou une archive ZIP / EPUB (« PK »), d'après ses premiers octets. */
+  async function isDoc(f) {
+    try {
+      const h = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+      return (h[0] === 0x25 && h[1] === 0x50 && h[2] === 0x44 && h[3] === 0x46) || (h[0] === 0x50 && h[1] === 0x4b);
+    } catch { return /\.(pdf|epub)$/i.test(f.name || ""); }
+  }
   /** Ajoute (ou met à jour) un livre dans le compte à partir d'un fichier .book.json préparé par tools/book_build.py. */
   async function importBook(file, onStep) {
-    const b = JSON.parse(await file.text());
+    let b = null;
+    try { b = JSON.parse(await file.text()); } catch { throw new Error(t("badFile")); }
     if (!b || typeof b.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,80}$/.test(b.id) || !Array.isArray(b.chapters) || !b.chapters.length || !b.title)
       throw new Error(t("badFile"));
     for (const c of b.chapters) if (!Number.isInteger(c.n) || !c.title || !c.html_en) throw new Error(t("badFile"));
@@ -1054,7 +1062,7 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
         <button class="btn btn-primary" id="bk-up">${esc(t("up"))}</button>
         <input type="file" id="bk-up-inp" accept="${src.ACCEPT}" hidden></section>` : ""}
       ${store.kind === "supabase" && !store.offline ? `<p class="bk-imp"><label class="btn btn-ghost btn-sm">📚 ${esc(t("imp"))}
-        <input type="file" id="bk-imp" accept=".json,application/json" hidden></label></p>` : ""}
+        <input type="file" id="bk-imp" accept=".json,application/json,${src.ACCEPT}" hidden></label></p>` : ""}
     </div>`;
     const grid = root.querySelector("#bk-grid");
     const card = b => {
@@ -1115,6 +1123,9 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     const inp = root.querySelector("#bk-imp");
     if (inp) inp.onchange = async () => {
       const f = inp.files && inp.files[0]; if (!f) return;
+      // cours PDF / EPUB choisi avec ce bouton (le sélecteur de fichiers montre tous les fichiers) :
+      // il part dans l'import des cours au lieu d'être lu comme un .book.json (« Unexpected token 'P', "PK…" »)
+      if (await isDoc(f)) return startUpload(null, null, src.wrap(f)).catch(e => { console.error(e); toast(e.message || String(e), "err"); });
       const lab = inp.parentElement; lab.classList.add("disabled");
       try {
         const b = await importBook(f, (i, n) => { lab.firstChild.textContent = "⏳ " + t("impBusy", { i, n }) + " "; });
