@@ -1,9 +1,9 @@
 {
-  "versionCode": 142,
-  "versionName": "4.21",
+  "versionCode": 143,
+  "versionName": "4.22",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Import des livres : un EPUB ou un PDF choisi avec le bouton « Ajouter un livre (.book.json) » n'affiche plus l'erreur « Unexpected token 'P' » : il part directement dans l'import des cours, avec l'écran de vérification des chapitres.",
-    "en": "Book import: an EPUB or PDF picked with the “Add a book (.book.json)” button no longer shows the “Unexpected token 'P'” error: it goes straight to course import, with the chapter review screen."
+    "fr": "Voix française : « endpoint » et « gateway » mieux prononcés (endpoint avec le son « oy », gateway comme en anglais).",
+    "en": "French voice: better pronunciation of “endpoint” and “gateway”."
   }
 }
