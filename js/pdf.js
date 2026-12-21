@@ -409,7 +409,7 @@ export function buildPdfDoc(o) {
 
   const hl = cssStr(o.course), hr = cssStr(one ? `${t.chapter} ${one.n} · ${one.title}` : (o.group || t.course));
   const css = CSS.replace("content: var(--hl);", `content: ${hl}; font: 600 7.5pt/1 var(--sans); color: #8a8f98;`).replace("content: var(--hr);", `content: ${hr}; font: 600 7.5pt/1 var(--sans); color: #8a8f98;`);
-  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(fileTitle(o))}</title><meta name="viewport" content="width=device-width">
+  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(fileTitle(o))}</title><meta name="viewport" content="width=840">
 <style>${css}</style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="pdf-g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ed0080"/><stop offset="1" stop-color="#f99d1c"/></linearGradient></defs></svg>
 ${cover}${toc}${body}</body></html>`;
@@ -429,7 +429,21 @@ export function fileTitle(o) {
  */
 export async function printDoc(html, title) {
   const A = window.AndroidPdf;
-  if (A && typeof A.print === "function") { A.print(html, title); return "android"; }
+  if (A && typeof A.print === "function") {
+    let v = 1; try { v = typeof A.v === "function" ? A.v() : 1; } catch { /* */ }
+    if (v < 2) { A.print(html, title); return "android-v1"; }
+    // appli 4.25 et plus : aperçu plein écran puis service d'impression ; l'appli dit où elle en est
+    return await new Promise((res, rej) => {
+      const end = (f, x) => { clearTimeout(tm); window.__pdfState = null; f(x); };
+      const tm = setTimeout(() => end(rej, new Error("pas de réponse de l'appli")), 60000);
+      window.__pdfState = (st, msg) => {
+        if (st === "open") end(res, "android");
+        else if (st === "closed") end(res, "closed");
+        else if (st === "err") end(rej, new Error(msg || "erreur"));
+      };
+      A.print(html, title);
+    });
+  }
   if (window.AndroidUpdate || /SplunkApp\//.test(navigator.userAgent)) return "old-app";
   document.querySelectorAll("iframe.pdf-print").forEach(f => f.remove());
   const fr = document.createElement("iframe");
