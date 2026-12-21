@@ -1073,6 +1073,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean ok() { return true; }
         /** Version du pont : 2 = aperçu plein écran + état renvoyé au site. */
         @JavascriptInterface public int v() { return 2; }
+        /** Enregistre un texte (cours en .md) dans Téléchargements/MyCertif : « ok:chemin » ou « err:message ». */
+        @JavascriptInterface public String saveText(String name, String mime, String text) {
+            try { return "ok:" + FullExport.INSTANCE.saveText(MainActivity.this, name == null ? "MyCertif.md" : name, mime == null ? "text/markdown" : mime, text == null ? "" : text); }
+            catch (Throwable e) { return "err:" + e.getMessage(); }
+        }
         @JavascriptInterface public void print(final String html, final String title) {
             final byte[] bytes = html == null ? new byte[0] : html.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             runOnUiThread(new Runnable() { @Override public void run() { printHtml(bytes, title); } });

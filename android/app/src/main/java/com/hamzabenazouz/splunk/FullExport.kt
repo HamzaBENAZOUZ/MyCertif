@@ -130,6 +130,13 @@ object FullExport {
         } finally { ex.forEach { it.first.release() } }
     }
 
+    /** Petit fichier texte (cours exporté en .md) dans Téléchargements/MyCertif ; renvoie son chemin affichable. */
+    fun saveText(ctx: Context, name: String, mime: String, text: String): String {
+        val safe = name.replace(Regex("[\\\\/:*?\"<>|]+"), " ").trim().ifEmpty { "MyCertif.md" }.take(180)
+        Out(ctx, safe, mime).useOut { it.write(text.toByteArray(Charsets.UTF_8)) }
+        return "Download/$FOLDER/$safe"
+    }
+
     /** Fichier de Téléchargements/MyCertif : MediaStore (Android 10+), sinon le dossier public directement. Remplace un ancien du même nom. */
     private class Out(ctx: Context, name: String, mime: String) : AutoCloseable {
         private val resolver = ctx.contentResolver

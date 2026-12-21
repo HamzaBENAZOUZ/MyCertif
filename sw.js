@@ -4,7 +4,7 @@
 const CACHE = "splunk-site-v134";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css", "js/app.js", "js/store.js", "js/i18n.js", "js/offline.js", "js/matrix.js",
-  "js/config.js", "js/suivi.js", "js/suivi-data.js", "js/aws-plan.js", "js/dbx-plan.js", "js/books.js", "js/doc-files.js", "js/doc-import.js", "js/tv.js", "js/speech.js", "js/speech-en-fr.js", "js/cast.js", "js/settings.js", "js/exams.js", "js/cert-logos.js", "js/pdf.js", "js/cyber.js", "js/cyber-data.js", "js/videos.js", "js/exam-content.js", "assets/favicon.svg", "assets/certs/aws-saa.png", "assets/certs/aws-scs.png", "assets/certs/databricks.png", "assets/certs/aws-sap.png", "assets/gh/mycertif-video.yml",
+  "js/config.js", "js/suivi.js", "js/suivi-data.js", "js/aws-plan.js", "js/dbx-plan.js", "js/books.js", "js/doc-files.js", "js/doc-import.js", "js/tv.js", "js/speech.js", "js/speech-en-fr.js", "js/cast.js", "js/settings.js", "js/exams.js", "js/cert-logos.js", "js/pdf.js", "js/md.js", "js/cyber.js", "js/cyber-data.js", "js/videos.js", "js/exam-content.js", "assets/favicon.svg", "assets/certs/aws-saa.png", "assets/certs/aws-scs.png", "assets/certs/databricks.png", "assets/certs/aws-sap.png", "assets/gh/mycertif-video.yml",
   "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs", "vendor/jszip/jszip.min.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js",
   "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;500;600&display=swap",
