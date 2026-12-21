@@ -1058,39 +1058,132 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ PDF imprimable des résumés (js/pdf.js)
-    /** Garde la page en cours d'impression : le service d'impression la lit après le retour de print(). */
+    // Le document s'affiche dans un aperçu plein écran (WebView visible, attachée à la fenêtre : une WebView hors écran
+    // ne donnait rien sur certains téléphones), puis le service d'impression d'Android s'ouvre (« Enregistrer en PDF »).
+    // Le bouton « Enregistrer en PDF » de l'aperçu le relance. La page est servie par interception d'une adresse du site
+    // (pas d'URL data:, limitée en taille). L'état est renvoyé au site : window.__pdfState(état, détail).
+    static final String PDF_URL = SITE + "__print__.html";
     private WebView pdfView;
+    private View pdfPane;
+    private byte[] pdfHtml;
+    private String pdfJob = "MyCertif";
+    private boolean pdfLoaded = false;
+    private final android.os.Handler pdfH = new android.os.Handler(android.os.Looper.getMainLooper());
     class PdfBridge {
         @JavascriptInterface public boolean ok() { return true; }
-        /** Met la page HTML (autonome) en page puis ouvre le service d'impression d'Android (« Enregistrer en PDF »). */
+        /** Version du pont : 2 = aperçu plein écran + état renvoyé au site. */
+        @JavascriptInterface public int v() { return 2; }
         @JavascriptInterface public void print(final String html, final String title) {
-            runOnUiThread(new Runnable() { @Override public void run() { printHtml(html, title); } });
+            final byte[] bytes = html == null ? new byte[0] : html.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            runOnUiThread(new Runnable() { @Override public void run() { printHtml(bytes, title); } });
         }
     }
-    void printHtml(String html, String title) {
-        final String job = (title == null || title.trim().isEmpty()) ? "MyCertif" : title.trim();
-        final WebView v = new WebView(this);
-        v.getSettings().setJavaScriptEnabled(false);
-        v.setWebViewClient(new WebViewClient() {
-            boolean done = false;
-            @Override public void onPageFinished(final WebView view, String url) {
-                if (done) return;
-                done = true;
-                view.postDelayed(new Runnable() { @Override public void run() {
-                    try {
-                        android.print.PrintManager pm = (android.print.PrintManager) getSystemService(PRINT_SERVICE);
-                        android.print.PrintAttributes attrs = new android.print.PrintAttributes.Builder()
-                            .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
-                            .setColorMode(android.print.PrintAttributes.COLOR_MODE_COLOR).build();
-                        pm.print(job, view.createPrintDocumentAdapter(job), attrs);
-                    } catch (Exception e) {
-                        android.widget.Toast.makeText(MainActivity.this, "PDF : " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
-                    }
-                } }, 600);
-            }
-        });
-        pdfView = v;
-        v.loadDataWithBaseURL(SITE, html, "text/html", "UTF-8", null);
+    void pdfState(String st, String msg) {
+        final String js = "window.__pdfState&&window.__pdfState(" + org.json.JSONObject.quote(st) + "," + org.json.JSONObject.quote(msg == null ? "" : msg) + ")";
+        runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript(js, null); } });
+    }
+    int dp(int x) { return Math.round(x * getResources().getDisplayMetrics().density); }
+    void closePdf() {
+        pdfH.removeCallbacksAndMessages(null);
+        if (pdfPane != null) { android.view.ViewParent pr = pdfPane.getParent(); if (pr instanceof android.view.ViewGroup) ((android.view.ViewGroup) pr).removeView(pdfPane); }
+        if (pdfView != null) { try { pdfView.destroy(); } catch (Throwable ignored) { } }
+        pdfPane = null; pdfView = null; pdfHtml = null; pdfLoaded = false;
+        if (web != null) web.requestFocus();
+    }
+    android.widget.Button pdfBtn(String label, boolean main, View.OnClickListener on) {
+        android.widget.Button b = new android.widget.Button(this);
+        b.setText(label); b.setAllCaps(false); b.setTextSize(14);
+        b.setTextColor(main ? Color.WHITE : Color.parseColor("#f4f5f7"));
+        android.graphics.drawable.GradientDrawable bg = main
+            ? new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{ Color.parseColor("#ed0080"), Color.parseColor("#f99d1c") })
+            : new android.graphics.drawable.GradientDrawable();
+        if (!main) { bg.setColor(Color.parseColor("#262a31")); }
+        bg.setCornerRadius(dp(20));
+        b.setBackground(bg);
+        b.setPadding(dp(16), 0, dp(16), 0);
+        b.setMinHeight(dp(40)); b.setMinimumHeight(dp(40));
+        b.setOnClickListener(on);
+        return b;
+    }
+    void printHtml(byte[] html, String title) {
+        closePdf();
+        pdfJob = (title == null || title.trim().isEmpty()) ? "MyCertif" : title.trim();
+        pdfHtml = html;
+        try {
+            android.widget.LinearLayout pane = new android.widget.LinearLayout(this);
+            pane.setOrientation(android.widget.LinearLayout.VERTICAL);
+            pane.setBackgroundColor(Color.parseColor("#0b0c0e"));
+            pane.setClickable(true);
+            android.widget.LinearLayout bar = new android.widget.LinearLayout(this);
+            bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            bar.setPadding(dp(10), dp(8), dp(10), dp(8));
+            android.widget.TextView tt = new android.widget.TextView(this);
+            tt.setText("Aperçu du PDF");
+            tt.setTextColor(Color.WHITE); tt.setTextSize(15);
+            tt.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            bar.addView(pdfBtn("✕", false, new View.OnClickListener() { @Override public void onClick(View x) { closePdf(); pdfState("closed", ""); } }),
+                new android.widget.LinearLayout.LayoutParams(dp(48), dp(40)));
+            android.widget.LinearLayout.LayoutParams tl = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tl.setMargins(dp(12), 0, dp(8), 0);
+            bar.addView(tt, tl);
+            bar.addView(pdfBtn("⬇ Enregistrer en PDF", true, new View.OnClickListener() { @Override public void onClick(View x) { startPrint(); } }),
+                new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
+            pane.addView(bar, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            final WebView v = new WebView(this);
+            WebSettings ps = v.getSettings();
+            ps.setJavaScriptEnabled(false);
+            ps.setUseWideViewPort(true); ps.setLoadWithOverviewMode(true);
+            ps.setSupportZoom(true); ps.setBuiltInZoomControls(true); ps.setDisplayZoomControls(false);
+            v.setBackgroundColor(Color.parseColor("#8b8f98"));
+            v.setWebViewClient(new WebViewClient() {
+                @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                    String u = req.getUrl().toString();
+                    if (u.startsWith(PDF_URL) && pdfHtml != null) return new WebResourceResponse("text/html", "UTF-8", new ByteArrayInputStream(pdfHtml));
+                    return u.startsWith("data:") ? null : new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
+                }
+                @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) { return !req.getUrl().toString().startsWith(PDF_URL); }
+                @Override public void onPageFinished(WebView view, String url) {
+                    if (pdfLoaded || url == null || !url.startsWith(PDF_URL) || view != pdfView) return;
+                    pdfLoaded = true;
+                    pdfState("ready", "");
+                    pdfH.postDelayed(new Runnable() { @Override public void run() { startPrint(); } }, 700);
+                }
+                @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail d) {
+                    if (view == pdfView) { pdfView = null; closePdf(); pdfState("err", "mémoire insuffisante pour ce document"); }
+                    return true;
+                }
+            });
+            pane.addView(v, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            ((android.view.ViewGroup) findViewById(android.R.id.content)).addView(pane,
+                new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            pdfPane = pane; pdfView = v;
+            v.loadUrl(PDF_URL);
+            pdfState("loading", "");
+            pdfH.postDelayed(new Runnable() { @Override public void run() {
+                if (!pdfLoaded && pdfView != null) pdfState("err", "la page n'a pas fini de se charger");
+            } }, 45000);
+        } catch (Throwable e) {
+            closePdf();
+            pdfState("err", String.valueOf(e.getMessage()));
+        }
+    }
+    void startPrint() {
+        if (pdfView == null || !pdfLoaded) return;
+        try {
+            android.print.PrintManager pm = (android.print.PrintManager) getSystemService(PRINT_SERVICE);
+            if (pm == null) { pdfState("err", "service d'impression absent du téléphone"); return; }
+            android.print.PrintAttributes attrs = new android.print.PrintAttributes.Builder()
+                .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
+                .setColorMode(android.print.PrintAttributes.COLOR_MODE_COLOR).build();
+            final android.print.PrintJob job = pm.print(pdfJob, pdfView.createPrintDocumentAdapter(pdfJob), attrs);
+            pdfState("open", "");
+            pdfH.postDelayed(new Runnable() { @Override public void run() {
+                try { if (job != null && job.isFailed()) pdfState("err", "le service d'impression a échoué"); } catch (Throwable ignored) { }
+            } }, 3000);
+        } catch (Throwable e) {
+            pdfState("err", "impression : " + e.getMessage());
+        }
     }
 
     // ------------------------------------------------------------------ vidéos référencées (js/videos.js)
@@ -1362,6 +1455,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (fullView != null) { exitFull(); return; }
+        if (pdfPane != null) { closePdf(); pdfState("closed", ""); return; }
         if (castOpen) { web.evaluateJavascript("window.__castBack && window.__castBack()", null); return; }
         if (playingNow) moveTaskToBack(true);        // « quitter » pendant l'écoute : l'appli passe derrière, la lecture continue
         else if (web.canGoBack()) web.goBack();

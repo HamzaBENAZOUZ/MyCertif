@@ -1,9 +1,9 @@
 {
-  "versionCode": 145,
-  "versionName": "4.24",
+  "versionCode": 146,
+  "versionName": "4.25",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Voix française : nouvelles prononciations de « endpoint » et « auto scaling », testées avec deux voix (Tom et Supertonic Hugo).",
-    "en": "French voice: new pronunciations for “endpoint” and “auto scaling”, tested with two voices."
+    "fr": "PDF des résumés : sur certains téléphones l'écran d'impression ne s'ouvrait pas. L'appli affiche maintenant un aperçu du PDF en plein écran, ouvre l'écran d'impression (« Enregistrer en PDF »), et le bouton « ⬇ Enregistrer en PDF » de l'aperçu le relance. En cas d'échec, un message dit pourquoi.",
+    "en": "Summary PDFs: on some phones the print screen never opened. The app now shows a full-screen PDF preview, opens the print screen (“Save as PDF”), and the preview's “⬇ Enregistrer en PDF” button opens it again. If something fails, a message says why."
   }
 }
