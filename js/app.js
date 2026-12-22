@@ -478,7 +478,8 @@ function posApply() {
 function rerenderArch() { if (state.view === "suivi") renderSuiviView(); else if (state.view === "exams") renderExamsView(); else rerender(); }
 /** Étiquette courte : MOD_07 (module Packt), PLUS_T3 (questions originales SPLK-1001, thème 3), T03 (SPLK-1002, thème 3). */
 /** Examens blancs complets regroupés par source (une ligne par auteur pour AWS SAA-C03). */
-const TEST_SRC = [[251, 259, "Stéphane Maarek"], [261, 269, "Jon Bonso (Tutorials Dojo)"], [271, 279, "Neal Davis (Digital Cloud Training)"]];
+const TEST_SRC = [[251, 259, "Stéphane Maarek"], [261, 269, "Jon Bonso (Tutorials Dojo)"], [271, 279, "Neal Davis (Digital Cloud Training)"],
+  [501, 509, "STHITHAPRAGNA"], [551, 559, "Stéphane Maarek & Neal Singh"], [561, 569, "Neal Davis (Digital Cloud Training)"]];  // 55x / 56x : examens blancs AWS SCS-C03 traduits
 function testGroups(tests) {
   const out = TEST_SRC.map(([a, b, name]) => ({ name, list: tests.filter(c => c.id >= a && c.id <= b) })).filter(g => g.list.length);
   const rest = tests.filter(c => !TEST_SRC.some(([a, b]) => c.id >= a && c.id <= b));
@@ -487,7 +488,10 @@ function testGroups(tests) {
 }
 function chLabel(id) {
   if (id >= 10000) { const c = customCert(secOf(id)); return `${String((c && (c.code || c.name)) || "CERT").replace(/[^\w-]+/g, "_").toUpperCase()}_T${pad((id - 10000) % 100)}`; }
-  if (id > 510 && id < 600) return `STH_M${pad(id - 510)}`;
+  if (id > 550 && id < 554) return `SCS_MAAREK_PT${id - 550}`;   // examens blancs SCS-C03 Maarek & Singh, traduits
+  if (id === 554) return "SCS_MAAREK_MINI";
+  if (id > 560 && id < 570) return `SCS_NEAL_PT${id - 560}`;    // Practice Tests SCS-C03 Neal Davis, traduits
+  if (id > 510 && id < 550) return `STH_M${pad(id - 510)}`;
   if (id > 500 && id < 510) return `STH_EB${id - 500}`;
   if (id === 400) return "DBX_TEST";
   if (id > 400) return `DBX_CH${pad(id - 400)}`;
@@ -684,7 +688,14 @@ const CAR_PAUSE = "@pause:5000";        // temps pour réfléchir avant la répo
 /** Nom parlé d'un chapitre : « Chapitre 3 », « Module 7 », « Thème 2 », « Examen blanc ». */
 function carChLabel(id, fr) {
   if (id >= 10000) return (fr ? "Thème " : "Topic ") + ((id - 10000) % 100);
-  if (id > 510 && id < 600) return "STHITHAPRAGNA, module " + (id - 510);
+  const eb = fr ? "examen blanc " : "practice exam ";
+  if (id > 550 && id < 554) return "Maarek, " + eb + (id - 550);
+  if (id === 554) return "Maarek, " + (fr ? "mini examen blanc" : "mini practice exam");
+  if (id > 560 && id < 570) return "Neal Davis, " + eb + (id - 560);
+  if (id > 250 && id < 260) return "Maarek, " + eb + (id - 250);
+  if (id > 260 && id < 270) return "Bonso, " + eb + (id - 260);
+  if (id > 270 && id < 280) return "Neal Davis, " + eb + (id - 270);
+  if (id > 510 && id < 550) return "STHITHAPRAGNA, module " + (id - 510);
   if (id > 500 && id < 510) return "STHITHAPRAGNA, " + (fr ? "examen blanc " : "practice exam ") + (id - 500);
   if (id === 400 || id === 300 || id === 200) return fr ? "Examen blanc" : "Practice exam";
   if (id > 400) return (fr ? "Chapitre " : "Chapter ") + (id - 400);

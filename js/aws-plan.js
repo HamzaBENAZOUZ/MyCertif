@@ -226,14 +226,14 @@ function buildTasks() {
     "Bridge check: redo the mistakes of the security quizzes, list the services still unclear (they become the thread of the SCS course)", "MyCertif · Mes erreurs", { flex: true });
 
   /* ===== SCS-C03 ===== */
-  add({ id: "scs-mini", cert: "scs", ph: 10, type: "blanc", min: 70, pt: "mini",
+  add({ id: "scs-mini", cert: "scs", ph: 10, type: "blanc", min: 70, pt: "mini", ch: 554,
     fr: "Diagnostic : Mini Practice Test SCS-C03 (35 Q, ~70 min) pour voir ce que la SAA t'a déjà apporté", en: "Diagnostic: SCS-C03 Mini Practice Test (35 Q, ~70 min) to see what the SAA already gave you",
     src: "Practice Exams SCS-C03 (Maarek & Singh)" });
   course("scs", SCS, SCS_PLAN, "Ultimate AWS SCS-C03 (Maarek)");
   add({ id: "scs-s10", cert: "scs", ph: 13, type: "cours", min: 30, fr: "Vidéos : 10. Exam Preparation + 11. Congratulations", en: "Videos: 10. Exam Preparation + 11. Congratulations", src: "Ultimate AWS SCS-C03 (Maarek) · 7 sessions · 21 min" });
   for (let k = 1; k <= 3; k++) {
     flexTrio("scs", 13, k);
-    blanc("scs", 13, "pt" + k, `Main Practice Test #${k}`, `Main Practice Test #${k}`, 65, 170, "Practice Exams SCS-C03 (Maarek & Singh)");
+    blanc("scs", 13, "pt" + k, `Main Practice Test #${k}`, `Main Practice Test #${k}`, 65, 170, "Practice Exams SCS-C03 (Maarek & Singh)", 550 + k);
   }
   add({ id: "scs-final", cert: "scs", ph: 14, type: "revision", min: 60,
     fr: "Révision finale : tes notes de correction + les tableaux KMS / IAM / logs du cours", en: "Final review: your review notes + the KMS / IAM / logging tables of the course", src: "Ultimate AWS SCS-C03 (Maarek)" });
