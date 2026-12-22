@@ -11,3 +11,4 @@ __pycache__/
 # MyCertif pour Windows (desktop/)
 desktop/node_modules/
 desktop/dist/
+*.idsig

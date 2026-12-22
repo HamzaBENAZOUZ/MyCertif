@@ -1,9 +1,9 @@
 {
-  "versionCode": 149,
-  "versionName": "4.28",
+  "versionCode": 150,
+  "versionName": "4.29",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Paramètres plus clairs : chaque section se replie et se déplie en touchant son titre (bouton « Tout déplier / Tout replier », état gardé). Archives refaites : une liste compacte avec le badge, le nom et un interrupteur Visible / Archivé, sans gros boutons. Touche le numéro de version en haut pour chercher une nouvelle version de l'appli.",
-    "en": "Clearer Settings: each section folds and unfolds when you tap its title (« Expand all / Collapse all » button, state kept). Archives redone: a compact list with the badge, the name and a Visible / Archived switch, no big buttons. Tap the version number at the top to look for a new app version."
+    "fr": "La carte « Hors ligne » quitte l'onglet Entraînement : tout est maintenant dans Paramètres, première section en haut (état de la copie, mode hors ligne complet, mettre à jour, supprimer de l'appareil).",
+    "en": "The « Offline » card leaves the Practice tab: everything is now in Settings, first section at the top (copy status, full offline mode, update, remove from this device)."
   }
 }
