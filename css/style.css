@@ -1757,3 +1757,32 @@ button.timer { font-family: inherit; background: var(--glass, transparent); curs
 ::highlight(q-sent) { background-color: color-mix(in srgb, var(--cyan) 38%, transparent); color: inherit; }
 .q-say { background: color-mix(in srgb, var(--cyan) 12%, transparent); border-radius: 8px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--cyan) 12%, transparent); scroll-margin: 30vh; }
 .opt.q-say { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 45%, transparent); }
+
+/* 4.28 : Paramètres > Archives en liste compacte (logo, nom, état, interrupteur) */
+.arch-grp { margin-top: 1rem; }
+.arch-h { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin: 0 0 .4rem; font-size: .85rem; }
+.arch-cnt { font-weight: 400; font-size: .78rem; color: var(--muted); }
+#set-arch .arch-list { gap: 0; margin: 0; border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; }
+#set-arch .arch-list li.arch-row { display: flex; align-items: center; flex-wrap: nowrap; gap: .7rem; padding: .6rem .75rem; border: 0; border-radius: 0; }
+#set-arch .arch-list li.arch-row + li.arch-row { border-top: 1px solid var(--line-2); }
+.arch-ic { flex: none; width: 34px; display: flex; justify-content: center; font-size: 1.3rem; }
+#set-arch .arch-ic .cert-logo { margin: 0; max-width: 34px; }
+.arch-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.arch-txt strong { font-weight: 600; overflow-wrap: anywhere; }
+.arch-txt small { font-size: .78rem; }
+.arch-row.is-arch .arch-ic, .arch-row.is-arch .arch-txt strong { opacity: .55; }
+.arch-sw { flex: none; font-size: .72rem; }
+.arch-sw:not(.on) { color: var(--muted); }
+
+/* 4.28 : sections des Paramètres pliables (toucher le titre) */
+.settings .bk-head { display: flex; align-items: flex-end; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.set-foldall { flex: none; }
+.set-fold-h { display: flex; align-items: center; gap: .5rem; cursor: pointer; user-select: none; margin: 0 !important; padding: .1rem 0; }
+.set-fold-h::after { content: ""; margin-left: auto; flex: none; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg); transition: transform .2s; opacity: .7; }
+.set-sec.folded .set-fold-h::after { transform: rotate(-45deg); }
+.set-sec:not(.folded) > .set-fold-h { margin-bottom: .5rem !important; }
+.set-sec.folded > :not(.set-fold-h) { display: none !important; }
+.set-sec.folded { padding-top: .85rem; padding-bottom: .85rem; }
+@media (prefers-reduced-motion: reduce) { .set-fold-h::after { transition: none; } }
+.arch-sw { min-width: 7.4rem; justify-content: space-between; }

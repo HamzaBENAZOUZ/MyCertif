@@ -967,20 +967,41 @@ function updText(s, fr) {
   return m[s.step] || s.step;
 }
 async function checkUpdate() {
-  if (!APP_VC || navigator.onLine === false) return;
+  if (!APP_VC || navigator.onLine === false) return null;
   try {
     let r = null;
     for (const u of VERSION_URLS) {
       try { r = await fetch(u + "?t=" + Date.now(), { cache: "no-store" }); } catch { r = null; }
       if (r && r.ok) break;
     }
-    if (!r || !r.ok) return;
+    if (!r || !r.ok) return null;
     const j = await r.json();
     if (j && Number.isInteger(j.versionCode) && typeof j.apk === "string") {
       updInfo = { ...j, apk: new URL(j.apk, location.href).href, versionName: String(j.versionName || j.versionCode) };
       renderUpdate();
+      return true;
     }
   } catch {}
+  return null;
+}
+/** Appli Android : un appui sur le numéro de version cherche une nouvelle version et propose de l'installer. */
+let checkingApp = false;
+async function checkAppNow() {
+  if (checkingApp) return;
+  const fr = getLang() === "fr";
+  if (navigator.onLine === false) return toast(fr ? "Hors ligne : impossible de chercher une nouvelle version." : "Offline: can't look for a new version.", "info");
+  checkingApp = true;
+  const el = document.getElementById("app-ver"), before = el ? el.textContent : "";
+  if (el) { el.textContent = "↻ …"; el.setAttribute("aria-busy", "true"); }
+  try { localStorage.removeItem(UPD_KEY); } catch {}   // le bandeau « Plus tard » réapparaît
+  const ok = await checkUpdate();
+  if (el) { el.textContent = before; el.removeAttribute("aria-busy"); }
+  checkingApp = false;
+  if (!ok) return toast(fr ? "Impossible de vérifier la version : réessaie plus tard." : "Can't check the version: try again later.", "err");
+  if (updInfo.versionCode > APP_VC) {
+    toast(fr ? `Nouvelle version ${updInfo.versionName} disponible.` : `New version ${updInfo.versionName} available.`, "ok");
+    const b = document.getElementById("upd-banner"); if (b) { const go = b.querySelector("#upd-go, a.btn-primary"); if (go) go.focus({ preventScroll: true }); }
+  } else toast(fr ? `L'appli est à jour (${APP_VN}).` : `The app is up to date (${APP_VN}).`, "ok");
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 
@@ -989,11 +1010,12 @@ async function showVersion() {
   const el = document.getElementById("app-ver"); if (!el) return;
   const put = (vn, app) => {
     el.textContent = "v" + vn; el.hidden = false;
-    el.title = getLang() === "fr" ? (app ? `Version de l'appli : ${vn}` : `Version du site : ${vn}`) : (app ? `App version: ${vn}` : `Site version: ${vn}`);
+    el.title = getLang() === "fr" ? (app ? `Version de l'appli : ${vn}. Touche pour chercher une nouvelle version.` : `Version du site : ${vn}`) : (app ? `App version: ${vn}. Tap to look for a new version.` : `Site version: ${vn}`);
   };
-  if (APP_VC) return put(APP_VN, true);
+  el.classList.add("brand-ver-btn"); el.setAttribute("role", "button"); el.tabIndex = 0;
+  el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } };
+  if (APP_VC) { el.onclick = e => { e.preventDefault(); e.stopPropagation(); checkAppNow(); }; return put(APP_VN, true); }   // appli : cherche une nouvelle version
   el.onclick = e => { e.preventDefault(); e.stopPropagation(); refreshSite(); };   // site : un clic revérifie la version publiée et recharge le site à jour
-  el.classList.add("brand-ver-btn"); el.setAttribute("role", "button");
   try { const last = localStorage.getItem("mycertif-site-ver"); if (last) put(last, false); } catch {}
   try {
     let r = null;
