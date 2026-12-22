@@ -359,10 +359,11 @@ export function renderSettings(ctx) {
         </div>
         <div class="row">
           ${ctx.offline.expired && ctx.offline.expired() ? `<button class="btn btn-primary btn-sm" id="set-off-rc">🔑 ${esc(fr() ? "Se reconnecter pour synchroniser" : "Sign in again to sync")}</button>` : ""}
-          <button class="btn btn-ghost btn-sm" id="set-off-dl" ${ctx.offline.offline() ? "disabled" : ""}>📥 ${esc(fr() ? "Mettre à jour la copie" : "Update the copy")}</button>
+          <button class="btn ${ctx.offline.enabled && !ctx.offline.enabled() ? "btn-primary" : "btn-ghost"} btn-sm" id="set-off-dl" ${ctx.offline.offline() ? "disabled" : ""}>📥 ${esc(ctx.offline.enabled && !ctx.offline.enabled() ? (fr() ? "Télécharger pour le hors ligne" : "Download for offline") : (fr() ? "Mettre à jour la copie" : "Update the copy"))}</button>
+          ${ctx.offline.enabled && ctx.offline.enabled() && ctx.offline.remove ? `<button class="btn btn-ghost btn-sm" id="set-off-rm" ${ctx.offline.offline() ? "disabled" : ""}>🗑 ${esc(fr() ? "Supprimer de l'appareil" : "Remove from this device")}</button>` : ""}
         </div>
         <p class="muted small" id="set-off-sto"></p>
-        <p class="muted small">${esc(fr() ? "Vidéos : sur PC, enregistrez-les dans un dossier (bouton 💾 des vidéos) pour les lire sans Internet." : "Videos: on PC, save them to a folder (💾 button on videos) to play them without Internet.")}</p>
+        ${inApp ? "" : `<p class="muted small">${esc(fr() ? "Vidéos : sur PC, enregistrez-les dans un dossier (bouton 💾 des vidéos) pour les lire sans Internet." : "Videos: on PC, save them to a folder (💾 button on videos) to play them without Internet.")}</p>`}
       </section>` : ""}
 
       ${certsHtml()}
@@ -568,7 +569,7 @@ export function renderSettings(ctx) {
       if (ob) ob.onclick = () => ctx.offline.run(ob);
       const au = app.querySelector("#set-off-auto");
       if (au) au.onclick = () => ctx.offline.toggleAuto(au);
-      if (ctx.offline.storage) ctx.offline.storage().then(x => {
+      if (ctx.offline.storage && !inApp) ctx.offline.storage().then(x => {
         const el = app.querySelector("#set-off-sto"); if (!el) return;
         const mb = v => Math.round(v / 1048576) + " Mo";
         el.textContent = (x.persisted ? (fr() ? "🔒 Stockage protégé : le navigateur ne l'efface pas pour faire de la place." : "🔒 Protected storage: the browser won't evict it.")
@@ -576,6 +577,8 @@ export function renderSettings(ctx) {
           + (x.usage ? ` ${mb(x.usage)}${fr() ? " utilisés." : " used."}` : "")
           + (fr() ? " Si Edge efface les données à la fermeture, ajoutez ce site à « Ne pas effacer » (edge://settings/clearBrowsingDataOnClose), sinon la session et la copie disparaissent." : " If Edge clears data on close, add this site to \"Don't clear\" (edge://settings/clearBrowsingDataOnClose), or the session and the copy are lost.");
       }).catch(() => {});
+      const rm = app.querySelector("#set-off-rm");
+      if (rm) rm.onclick = () => ctx.offline.remove();
       const rc = app.querySelector("#set-off-rc");
       if (rc) rc.onclick = () => ctx.offline.reconnect();
     }

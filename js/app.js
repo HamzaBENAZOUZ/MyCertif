@@ -761,7 +761,9 @@ function renderSettingsView() {
   renderSettings({ app, esc, getLang, tts: TTS, books, toast, version: APP_VC ? APP_VN : "",
     offline: state.store && state.store.kind === "supabase" ? {
       info: async () => { const on = offlineEnabled(), i = on ? await state.store.offlineInfo() : null, b = on ? books().offlineBooks() : null;
-        return on ? t("off.status", { n: i.n, d: i.at ? fmtDate(i.at) : "?" }) + (b ? " " + t("off.booksSt", { b: b.books, n: b.total }) : " " + t("off.booksNo")) : t("off.desc"); },
+        return on ? t("off.status", { n: i.n, d: i.at ? fmtDate(i.at) : "?" }) + (b ? " " + t("off.booksSt", { b: b.books, n: b.total }) : " " + t("off.booksNo")) + (i.pending ? " " + t("off.pending", { n: i.pending }) : "") : t("off.desc"); },
+      enabled: () => offlineEnabled(),
+      remove: async () => { if (!confirm(t("off.removeConfirm"))) return; await state.store.clearOffline(); books().offlineForget(); await unregisterSW(); toast(t("off.removed"), "info"); renderSettingsView(); },
       offline: () => !!state.store.offline,
       expired: () => !!state.store.expired,
       auto: () => autonomous(),
@@ -1187,7 +1189,6 @@ async function offlineBooks(btn, auto = false) {
   const fr = getLang() === "fr";
   return books().offlineAll((i, n, title) => { if (btn && btn.isConnected) btn.textContent = `${fr ? "Livres" : "Books"} ${i}/${n} : ${title}`; }, auto);
 }
-async function downloadOffline(btn) { await downloadAll(btn); renderHome(); }
 /** Tout télécharger sur l'appareil : questions, progression, résumés et livres (accueil et Paramètres). */
 async function downloadAll(btn) {
   btn.disabled = true; btn.textContent = t("off.downloading");
@@ -1222,26 +1223,6 @@ async function toggleAutonomous(btn) {
   } catch (e) { console.error(e); toast(t("off.fail") + (e.message || e), "err"); btn.disabled = false; }
 }
 
-async function offlinePanel() {
-  if (state.store.kind !== "supabase") return "";
-  const on = offlineEnabled(), info = on ? await state.store.offlineInfo() : null;
-  const bi = on ? books().offlineBooks() : null;
-  const status = !on ? t("off.desc")
-    : t("off.status", { n: info.n, d: info.at ? fmtDate(info.at) : "?" }) + (bi ? " " + t("off.booksSt", { b: bi.books, n: bi.total }) : " " + t("off.booksNo"))
-      + (info.pending ? " " + t("off.pending", { n: info.pending }) : "");
-  const auto = autonomous();
-  return `<section class="panel offline-panel">
-    <div><h3 class="mono">📥 ${esc(t("off.title"))}</h3><p class="muted">${esc(status)}</p>
-      <div class="auto-row">
-        <button class="switch${auto ? " on" : ""}" id="btn-auto" role="switch" aria-checked="${auto}"><span class="knob"></span><span class="mono">${auto ? "ON" : "OFF"}</span></button>
-        <span><strong>✈️ ${esc(t("auto.title"))}</strong> <span class="muted">${esc(auto ? t("auto.onDesc") : t("auto.offDesc"))}</span></span>
-      </div></div>
-    <div class="row">${state.store.expired ? `<button class="btn btn-primary btn-sm" id="btn-reconnect">🔑 ${esc(t("off.reconnect"))}</button>` : ""}${on
-      ? `<button class="btn btn-ghost btn-sm" id="btn-off-dl" ${state.store.offline ? "disabled" : ""}>${esc(t("off.update"))}</button>
-         <button class="btn btn-ghost btn-sm" id="btn-off-rm" ${state.store.offline ? "disabled" : ""}>${esc(t("off.remove"))}</button>`
-      : `<button class="btn btn-primary btn-sm" id="btn-off-dl">${esc(t("off.download"))}</button>`}</div>
-  </section>`;
-}
 
 async function refreshProgress() {
   const [attempts, answers] = await Promise.all([state.store.attempts(), state.store.answers()]);
@@ -1524,7 +1505,6 @@ function renderHome() {
 
   ${examPanel(sec)}
   ${testsBlock}
-  <div id="offline-slot"></div>
   <div id="saved-slot">${savedPanel()}</div>
   ${domainBlocks}
   <section class="panel actions-panel">
@@ -1596,21 +1576,6 @@ function renderHome() {
     startQuiz({ mode: "mistakes", chapter_id: null, lab: { k: "flagged" }, questions: shuffle(flagged(inSec)), feedback: true });
   };
   document.getElementById("btn-history").onclick = () => go("history");
-  offlinePanel().then(html => {
-    const slot = document.getElementById("offline-slot");
-    if (!slot || !html) return;
-    slot.innerHTML = html;
-    const dl = document.getElementById("btn-off-dl"), rm = document.getElementById("btn-off-rm");
-    if (dl) dl.onclick = () => downloadOffline(dl);
-    const rc = document.getElementById("btn-reconnect");
-    if (rc) rc.onclick = () => { state.reconnect = true; renderLogin("login"); };
-    const au = document.getElementById("btn-auto");
-    if (au) au.onclick = () => toggleAutonomous(au);
-    if (rm) rm.onclick = async () => {
-      if (!confirm(t("off.removeConfirm"))) return;
-      await state.store.clearOffline(); books().offlineForget(); await unregisterSW(); toast(t("off.removed"), "info"); renderHome();
-    };
-  });
 }
 
 // ------------------------------------------------------------------ quiz
