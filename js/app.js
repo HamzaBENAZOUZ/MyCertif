@@ -350,6 +350,10 @@ const chById = id => state.chapters.find(c => c.id === id);
 //      « aws » = AWS Certified Solutions Architect – Associate (200 = test d'évaluation, 201-213 = chapitres 1 à 13),
 //      « ceh » = EC-Council Certified Ethical Hacker (300 = examen blanc du guide, 301-314 = chapitres 1 à 14),
 //      « dbx » = Databricks Certified Data Engineer Associate (400 = examen blanc, 401-409 = chapitres du livre d'Alhussein)
+/** Examen blanc chargé dans une certification ajoutée : n = 51-59 Maarek, 61-69 Bonso, 71-79 Neal Davis (même découpage que SAA-C03 251-279). */
+const isCustomTest = id => id >= 10000 && (id - 10000) % 100 > 50;
+const CUSTOM_SRC = [[51, 59, "MAAREK"], [61, 69, "BONSO"], [71, 79, "NEAL"]];
+const customTestSrc = id => { const n = (id - 10000) % 100, s = CUSTOM_SRC.find(([a, b]) => n >= a && n <= b); return s ? { src: s[2], k: n - s[0] + 1 } : null; };
 const secOf = chId => (chId >= 10000 ? "c" + Math.floor((chId - 10000) / 100) : chId >= 500 ? "scs" : chId >= 400 ? "dbx" : chId >= 300 ? "ceh" : chId >= 200 ? "aws" : chId > 100 ? "practice" : "guide");
 /**
  * Certifications ajoutées dans Paramètres : onglet de l'Entraînement, textes, badge, thèmes (domaine 1000 + id).
@@ -371,7 +375,8 @@ function applyCerts(certs, chapters, questions) {
     addTexts("sec." + k, short);
     addTexts("domain." + d, c.name);
     setCustomLogo(k, short, c.name, c.logo);
-    for (const ch of chapters) if (ch.cert_id === c.id || Math.floor((ch.id - 10000) / 100) === c.id) ch.domain = d;
+    // n = 1 à 50 : thèmes saisis dans Paramètres ; n = 51 à 99 : examens blancs chargés (sans domaine, comme les blocs EXAM)
+    for (const ch of chapters) if (ch.cert_id === c.id || Math.floor((ch.id - 10000) / 100) === c.id) ch.domain = isCustomTest(ch.id) ? null : d;
   }
   return { chapters, questions };
 }
@@ -481,13 +486,15 @@ function rerenderArch() { if (state.view === "suivi") renderSuiviView(); else if
 const TEST_SRC = [[251, 259, "Stéphane Maarek"], [261, 269, "Jon Bonso (Tutorials Dojo)"], [271, 279, "Neal Davis (Digital Cloud Training)"],
   [501, 509, "STHITHAPRAGNA"], [551, 559, "Stéphane Maarek & Neal Singh"], [561, 569, "Neal Davis (Digital Cloud Training)"]];  // 55x / 56x : examens blancs AWS SCS-C03 traduits
 function testGroups(tests) {
-  const out = TEST_SRC.map(([a, b, name]) => ({ name, list: tests.filter(c => c.id >= a && c.id <= b) })).filter(g => g.list.length);
-  const rest = tests.filter(c => !TEST_SRC.some(([a, b]) => c.id >= a && c.id <= b));
+  const key = id => (isCustomTest(id) ? 200 + (id - 10000) % 100 : id);   // certification ajoutée : 51-79 rangés comme 251-279
+  const out = TEST_SRC.map(([a, b, name]) => ({ name, list: tests.filter(c => key(c.id) >= a && key(c.id) <= b) })).filter(g => g.list.length);
+  const rest = tests.filter(c => !TEST_SRC.some(([a, b]) => key(c.id) >= a && key(c.id) <= b));
   if (rest.length) out.unshift({ name: out.length ? (getLang() === "fr" ? "Autres examens" : "Other exams") : "", list: rest });
   return out;
 }
 function chLabel(id) {
-  if (id >= 10000) { const c = customCert(secOf(id)); return `${String((c && (c.code || c.name)) || "CERT").replace(/[^\w-]+/g, "_").toUpperCase()}_T${pad((id - 10000) % 100)}`; }
+  if (id >= 10000) { const c = customCert(secOf(id)), x = customTestSrc(id);
+    if (x) return `${String((c && c.code) || "CERT").replace(/-C\d+$/i, "").replace(/[^\w-]+/g, "_").toUpperCase()}_${x.src}_PT${x.k}`; return `${String((c && (c.code || c.name)) || "CERT").replace(/[^\w-]+/g, "_").toUpperCase()}_T${pad((id - 10000) % 100)}`; }
   if (id > 550 && id < 554) return `SCS_MAAREK_PT${id - 550}`;   // examens blancs SCS-C03 Maarek & Singh, traduits
   if (id === 554) return "SCS_MAAREK_MINI";
   if (id > 560 && id < 570) return `SCS_NEAL_PT${id - 560}`;    // Practice Tests SCS-C03 Neal Davis, traduits
@@ -687,7 +694,7 @@ const CAR_CERT = {
 const CAR_PAUSE = "@pause:5000";        // temps pour réfléchir avant la réponse (lu par AutoService)
 /** Nom parlé d'un chapitre : « Chapitre 3 », « Module 7 », « Thème 2 », « Examen blanc ». */
 function carChLabel(id, fr) {
-  if (id >= 10000) return (fr ? "Thème " : "Topic ") + ((id - 10000) % 100);
+  if (id >= 10000) { const x = customTestSrc(id); if (x) return (x.src === "NEAL" ? "Neal Davis" : x.src === "BONSO" ? "Bonso" : "Maarek") + ", " + (fr ? "examen blanc " : "practice exam ") + x.k; return (fr ? "Thème " : "Topic ") + ((id - 10000) % 100); }
   const eb = fr ? "examen blanc " : "practice exam ";
   if (id > 550 && id < 554) return "Maarek, " + eb + (id - 550);
   if (id === 554) return "Maarek, " + (fr ? "mini examen blanc" : "mini practice exam");
@@ -779,7 +786,7 @@ function certsApi() {
   const reload = (certs, chapters, questions) => { setContent(certs, chapters, questions); if (window.AndroidCar) setTimeout(carCourses, 500); };
   return {
     list: () => state.certs.map(c => ({ ...c, k: "c" + c.id, archived: isArchived("c" + c.id),
-      themes: chOf(c.id).map(ch => ({ id: ch.id, title: ch.title, n: state.questions.filter(q => q.chapter_id === ch.id).length })) })),
+      themes: chOf(c.id).filter(ch => !isCustomTest(ch.id)).map(ch => ({ id: ch.id, title: ch.title, n: state.questions.filter(q => q.chapter_id === ch.id).length })) })),
     questions: chId => state.questions.filter(q => q.chapter_id === chId).sort((a, b) => a.number - b.number),
     async create(c, themes) {
       const r = await st.createCert(c, themes);
@@ -792,8 +799,8 @@ function certsApi() {
     },
     async addTheme(id, title) {
       const used = new Set(chOf(id).map(c => (c.id - 10000) % 100));
-      let n = 1; while (used.has(n) && n < 100) n++;
-      if (n > 99) throw new Error(getLang() === "fr" ? "99 thèmes au maximum." : "99 topics at most.");
+      let n = 1; while (used.has(n) && n <= 50) n++;
+      if (n > 50) throw new Error(getLang() === "fr" ? "50 thèmes au maximum." : "50 topics at most.");
       const ch = await st.addCertChapter(id, n, title);
       reload(state.certs, [...state.chapters, ch], state.questions);
     },
@@ -1465,7 +1472,7 @@ function renderHome() {
   const testsBlock = tests.length ? `
     <section class="domain">
       <div class="domain-head"><h2><span class="mono accent">EXAM</span> ${esc(t("home.tests"))}</h2></div>
-      <p class="muted small">${esc(t(sec === "scs" ? "home.testsDescScs" : sec === "dbx" ? "home.testsDescDbx" : sec === "ceh" ? "home.testsDescCeh" : sec === "aws" ? "home.testsDescAws" : "home.testsDesc"))}</p>
+      <p class="muted small">${esc(t(sec === "scs" ? "home.testsDescScs" : sec === "dbx" ? "home.testsDescDbx" : sec === "ceh" ? "home.testsDescCeh" : sec === "aws" ? "home.testsDescAws" : customCert(sec) ? "home.testsDescCustom" : "home.testsDesc", customCert(sec) ? { q: customCert(sec).exam_q, m: customCert(sec).exam_min } : undefined))}</p>
       ${testGroups(tests).map(g => `${g.name ? `<h3 class="mono tests-src">${esc(g.name)}</h3>` : ""}<div class="chapter-grid">${g.list.map(card).join("")}</div>`).join("")}
     </section>` : "";
   const secs = visibleSecs();
