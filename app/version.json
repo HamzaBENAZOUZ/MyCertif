@@ -1,9 +1,9 @@
 {
-  "versionCode": 147,
-  "versionName": "4.26",
+  "versionCode": 148,
+  "versionName": "4.27",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "AWS Security (SCS-C03) : 380 questions d'examens blancs traduites en français, dans Entraînement, groupées par source. MAAREK (Maarek & Singh) : 3 examens blancs de 65 questions et un mini examen de 35 questions. NEAL DAVIS : 6 examens blancs de 25 questions. Termes techniques AWS gardés en anglais, images et code inclus. Les tâches du planning SCS ouvrent directement ces examens.",
-    "en": "AWS Security (SCS-C03): 380 practice exam questions translated into French, in Practice, grouped by source. MAAREK (Maarek & Singh): 3 practice exams of 65 questions and a 35-question mini exam. NEAL DAVIS: 6 practice exams of 25 questions. AWS terms kept in English, images and code included. SCS plan tasks now open these exams directly."
+    "fr": "AWS Solutions Architect Professional (SAP-C03) : premier examen blanc BONSO (Tutorials Dojo) de 75 questions traduit en français, dans Entraînement de ta certification SAP-C03, avec images et source de chaque question. Termes techniques AWS gardés en anglais. Les autres examens (BONSO 2 à 4, MAAREK 1 à 4, Neal Davis 1 à 6) arrivent au fil de la traduction.",
+    "en": "AWS Solutions Architect Professional (SAP-C03): first BONSO (Tutorials Dojo) 75-question practice exam translated into French, in your SAP-C03 certification's Practice tab, with images and the source of each question. AWS terms kept in English. The other exams (BONSO 2–4, MAAREK 1–4, Neal Davis 1–6) follow as translation progresses."
   }
 }
