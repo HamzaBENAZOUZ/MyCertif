@@ -1,9 +1,9 @@
 {
-  "versionCode": 146,
-  "versionName": "4.25",
+  "versionCode": 147,
+  "versionName": "4.26",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "PDF des résumés : sur certains téléphones l'écran d'impression ne s'ouvrait pas. L'appli affiche maintenant un aperçu du PDF en plein écran, ouvre l'écran d'impression (« Enregistrer en PDF »), et le bouton « ⬇ Enregistrer en PDF » de l'aperçu le relance. En cas d'échec, un message dit pourquoi. Nouveau : bouton « ⬇ .md » pour télécharger un chapitre ou le cours entier en Markdown (Téléchargements/MyCertif).",
-    "en": "Summary PDFs: on some phones the print screen never opened. The app now shows a full-screen PDF preview, opens the print screen (“Save as PDF”), and the preview's “⬇ Enregistrer en PDF” button opens it again. If something fails, a message says why. New: a « ⬇ .md » button downloads a chapter or the whole course as Markdown (Downloads/MyCertif)."
+    "fr": "AWS Security (SCS-C03) : 380 questions d'examens blancs traduites en français, dans Entraînement, groupées par source. MAAREK (Maarek & Singh) : 3 examens blancs de 65 questions et un mini examen de 35 questions. NEAL DAVIS : 6 examens blancs de 25 questions. Termes techniques AWS gardés en anglais, images et code inclus. Les tâches du planning SCS ouvrent directement ces examens.",
+    "en": "AWS Security (SCS-C03): 380 practice exam questions translated into French, in Practice, grouped by source. MAAREK (Maarek & Singh): 3 practice exams of 65 questions and a 35-question mini exam. NEAL DAVIS: 6 practice exams of 25 questions. AWS terms kept in English, images and code included. SCS plan tasks now open these exams directly."
   }
 }
