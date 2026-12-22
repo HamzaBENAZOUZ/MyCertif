@@ -1399,7 +1399,7 @@ function onClick(e) {
   const d = b.dataset;
   if (d.vdTv) { const r = findV(d.vdTv); if (r.v) toTv(r.v); return; }
   if (d.vdOffsync) { setNativeLang(); try { if (d.vdOffsync !== "1") window.AndroidVideo.dlSyncVoices2(dlLangs().join(","), d.vdOffsync); else window.AndroidVideo.dlSyncVoices(dlLangs().join(",")); } catch { try { window.AndroidVideo.dlSyncVoices(dlLangs().join(",")); } catch { return; } } return ctx.toast(t("offSyncGo"), "ok"); }
-  if (d.vdGhsetup) { ctx.toast(t("ghSetup"), "err"); location.hash = "#/settings"; setTimeout(() => { const r = document.getElementById("vd-gh-repo"); if (r) { r.scrollIntoView({ block: "center", behavior: "smooth" }); r.focus(); } }, 400); return; }
+  if (d.vdGhsetup) { ctx.toast(t("ghSetup"), "err"); location.hash = "#/settings"; setTimeout(() => { const r = document.getElementById("vd-gh-repo"); if (r) { const sec = r.closest(".set-sec.folded"); if (sec) sec.querySelector(".set-fold-h").click(); r.scrollIntoView({ block: "center", behavior: "smooth" }); r.focus(); } }, 400); return; }
   if (d.vdGh) return ghSend(d.vdGh, d.t || "");
   if (d.vdLocpath) return locCopyPath();
   if (d.vdSave) return saveTap(d.vdSave);

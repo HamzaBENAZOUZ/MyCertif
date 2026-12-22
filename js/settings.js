@@ -63,7 +63,7 @@ const TX = {
     font: "Taille du texte", fontDesc: "Agrandit ou réduit tout le texte de l'application (sur ce téléphone, cette tablette ou cette télé).",
     fonts: ["Petite", "Normale", "Grande", "Très grande", "Énorme"], fontPrev: "Aperçu : voici la taille des questions et des livres.",
     bfont: "Taille du texte des livres", bfontDesc: "Agrandit seulement le texte des livres, pas l'appli. Aussi réglable dans le livre (A− / A+, ⚙ ou Aa) ou en pinçant l'écran.",
-    sumArch: "Résumés archivés", sumArchDesc: "Les cours archivés depuis l'onglet Résumé sont masqués de cet onglet (rien n'est supprimé, la progression est gardée).", sumRestore: "Désarchiver", archT: "Archives", archDesc: "Archiver masque une certification de l'Entraînement, un parcours du Suivi ou un cours du Résumé. Rien n'est supprimé : la progression est gardée et tu peux désarchiver à tout moment.", archCerts: "Certifications (Entraînement)", archCursus: "Parcours (Suivi)", archSum: "Cours (Résumé)", archBtn: "Archiver", archLast: "Garde au moins une certification visible.", archOk: "« {c} » archivé.", archBack: "« {c} » est désarchivé.", sumNone: "Aucun cours archivé.", sumRestored: "« {c} » est de retour dans l'onglet Résumé.",
+    sumArch: "Résumés archivés", sumArchDesc: "Les cours archivés depuis l'onglet Résumé sont masqués de cet onglet (rien n'est supprimé, la progression est gardée).", sumRestore: "Désarchiver", archT: "Archives", archDesc: "Archiver masque une certification de l'Entraînement, un parcours du Suivi ou un cours du Résumé. Rien n'est supprimé : la progression est gardée et tu peux désarchiver à tout moment.", archCerts: "Certifications (Entraînement)", archCursus: "Parcours (Suivi)", archSum: "Cours (Résumé)", archBtn: "Archiver", archLast: "Garde au moins une certification visible.", archOk: "« {c} » archivé.", archCnt: "{v} visible(s) · {a} archivé(s)", archStC: "Masquée de l'Entraînement", archStP: "Masqué du Suivi", archStS: "Masqué du Résumé", archOnS: "VISIBLE", archOffS: "ARCHIVÉ", archSwLbl: "Afficher « {c} »", foldAll: "Tout replier", unfoldAll: "Tout déplier", archBack: "« {c} » est désarchivé.", sumNone: "Aucun cours archivé.", sumRestored: "« {c} » est de retour dans l'onglet Résumé.",
     app: "// APPLICATION", ver: "Version", check: "Vérifier les mises à jour", upToDate: "L'application est à jour.", site: "site web",
   },
   en: {
@@ -94,7 +94,7 @@ const TX = {
     font: "Text size", fontDesc: "Makes all the text in the app bigger or smaller (on this phone, tablet or TV).",
     fonts: ["Small", "Normal", "Large", "Extra large", "Huge"], fontPrev: "Preview: this is the size of questions and books.",
     bfont: "Book text size", bfontDesc: "Makes only the books' text bigger, not the app. Also adjustable inside a book (A− / A+, ⚙ or Aa) or by pinching the screen.",
-    sumArch: "Archived summaries", sumArchDesc: "Courses archived from the Summaries tab are hidden there (nothing is deleted, progress is kept).", sumRestore: "Unarchive", archT: "Archives", archDesc: "Archiving hides a certification from Practice, a path from the Tracker or a course from Summaries. Nothing is deleted: progress is kept and you can unarchive at any time.", archCerts: "Certifications (Practice)", archCursus: "Paths (Tracker)", archSum: "Courses (Summaries)", archBtn: "Archive", archLast: "Keep at least one certification visible.", archOk: "“{c}” archived.", archBack: "“{c}” unarchived.", sumNone: "No archived course.", sumRestored: "“{c}” is back in the Summaries tab.",
+    sumArch: "Archived summaries", sumArchDesc: "Courses archived from the Summaries tab are hidden there (nothing is deleted, progress is kept).", sumRestore: "Unarchive", archT: "Archives", archDesc: "Archiving hides a certification from Practice, a path from the Tracker or a course from Summaries. Nothing is deleted: progress is kept and you can unarchive at any time.", archCerts: "Certifications (Practice)", archCursus: "Paths (Tracker)", archSum: "Courses (Summaries)", archBtn: "Archive", archLast: "Keep at least one certification visible.", archOk: "“{c}” archived.", archCnt: "{v} visible · {a} archived", archStC: "Hidden from Practice", archStP: "Hidden from the Tracker", archStS: "Hidden from Summaries", archOnS: "VISIBLE", archOffS: "ARCHIVED", archSwLbl: "Show “{c}”", foldAll: "Collapse all", unfoldAll: "Expand all", archBack: "“{c}” unarchived.", sumNone: "No archived course.", sumRestored: "“{c}” is back in the Summaries tab.",
     app: "// APPLICATION", ver: "Version", check: "Check for updates", upToDate: "The app is up to date.", site: "website",
   },
 };
@@ -345,7 +345,8 @@ export function renderSettings(ctx) {
     readSt();
     const xp = xpSettings();
     app.innerHTML = `<section class="settings">
-      <header class="bk-head"><div><p class="kicker mono">// settings</p><h1>${esc(T("title"))}</h1><p class="muted">${esc(T("sub"))}</p></div></header>
+      <header class="bk-head"><div><p class="kicker mono">// settings</p><h1>${esc(T("title"))}</h1><p class="muted">${esc(T("sub"))}</p></div>
+        <button class="btn btn-ghost btn-sm set-foldall" id="set-foldall"></button></header>
 
       ${ctx.offline ? `<section class="panel set-sec" id="set-off">
         <h3 class="mono">✈️ ${esc(fr() ? "// HORS LIGNE" : "// OFFLINE")}</h3>
@@ -366,7 +367,7 @@ export function renderSettings(ctx) {
 
       ${certsHtml()}
 
-      <section class="panel set-sec">
+      <section class="panel set-sec" id="set-voice">
         <h3 class="mono">${esc(T("voice"))}</h3>
         <p class="muted">${esc(T("voiceDesc"))}</p>
         ${!AV ? `<p class="hint mono">${esc(inApp ? T("oldApp") : T("noApp"))}</p>` : !st.abi ? `<p class="hint mono">${esc(T("noAbi"))}</p>` : ""}
@@ -380,7 +381,7 @@ export function renderSettings(ctx) {
         ${AV ? `<p class="muted small">${esc(T("lic"))}</p>` : ""}
       </section>
 
-      <section class="panel set-sec">
+      <section class="panel set-sec" id="set-read">
         <h3 class="mono">${esc(T("read"))}</h3>
         <div class="set-row"><span>${esc(T("speed"))}</span>${seg("rate", B.RATES.map(x => [x, x + "×"]), P.rate)}</div>
         <div class="set-row"><span>${esc(T("gap"))}</span>${seg("gap", B.GAPS.map(x => [x, x ? String(x).replace(".", L === "fr" ? "," : ".") + " s" : T("none")]), P.gap)}</div>
@@ -392,13 +393,13 @@ export function renderSettings(ctx) {
         <p class="muted">${esc(T("carFrDesc"))}</p>` : ""}
       </section>
 
-      <section class="panel set-sec">
+      <section class="panel set-sec" id="set-xp">
         <h3 class="mono">${esc(T("xp"))}</h3>
         <div class="set-row"><span>${esc(T("xpWait"))}</span>${seg("xpwait", [15, 30, 45, 60].map(x => [x, x + " s"]), xp.wait)}</div>
         <div class="set-row"><span>${esc(T("xpNext"))}</span>${seg("xpnext", [2, 4, 6, 8].map(x => [x, x + " s"]), xp.next)}</div>
       </section>
 
-      <section class="panel set-sec">
+      <section class="panel set-sec" id="set-disp">
         <h3 class="mono">${esc(T("disp"))}</h3>
         <div class="set-row"><span>${esc(T("lang"))}</span>${seg("ulang", [["fr", "Français"], ["en", "English"]], L)}</div>
         <div class="set-row"><span>${esc(T("theme"))}</span>${seg("theme", [["dark", T("dark")], ["light", T("light")]], ctx.theme())}</div>
@@ -409,7 +410,7 @@ export function renderSettings(ctx) {
         <p class="muted small">${esc(T("bfontDesc"))}</p>
       </section>
 
-      <section class="panel set-sec">
+      <section class="panel set-sec" id="set-vid">
         <h3 class="mono">🎬 ${esc(fr() ? "VIDÉOS" : "VIDEOS")}</h3>
         <p class="muted">${esc(fr() ? "Les vidéos YouTube que tu as référencées dans les résumés, le Suivi et les projets (bouton 🎬)." : "The YouTube videos you referenced in summaries, Suivi and projects (🎬 button).")}</p>
         <a class="btn btn-ghost btn-sm" href="#/videos">🎬 ${esc(fr() ? "Mes vidéos" : "My videos")}</a>
@@ -433,11 +434,15 @@ export function renderSettings(ctx) {
         <h3 class="mono">🗄️ ${esc(T("archT"))}</h3>
         <p class="muted">${esc(T("archDesc"))}</p>
         ${[["certs", T("archCerts"), ctx.arch && ctx.arch.certs()], ["cursus", T("archCursus"), ctx.arch && ctx.arch.cursus()], ["sum", T("archSum"), B.sumAll && B.sumAll()]]
-          .filter(g => g[2] && g[2].length).map(([g, title, list]) => `<h4 class="mono arch-h">${esc(title)}</h4><ul class="arch-list">${list.map(x => `<li><span class="mono">${x.on ? "🗄️ " : ""}${esc(x.name)}</span>
-          <button class="btn ${x.on ? "btn-primary" : "btn-ghost"} btn-sm" data-arch-g="${g}" data-arch-k="${esc(x.k)}" data-arch-on="${x.on ? 0 : 1}">${x.on ? "↩️ " + esc(T("sumRestore")) : "🗄️ " + esc(T("archBtn"))}</button></li>`).join("")}</ul>`).join("")}
+          .filter(g => g[2] && g[2].length).map(([g, title, list]) => { const nOff = list.filter(x => x.on).length; return `<div class="arch-grp">
+          <h4 class="mono arch-h"><span>${esc(title)}</span><span class="arch-cnt">${esc(T("archCnt", { v: list.length - nOff, a: nOff }))}</span></h4>
+          <ul class="arch-list">${list.map(x => { const lg = certLogoHtml(x.k, 30); return `<li class="arch-row${x.on ? " is-arch" : ""}">
+            <span class="arch-ic">${lg || "🎓"}</span>
+            <span class="arch-txt"><strong>${esc(x.name)}</strong>${x.on ? `<small class="muted">${esc(T(g === "certs" ? "archStC" : g === "cursus" ? "archStP" : "archStS"))}</small>` : ""}</span>
+            <button class="switch arch-sw${x.on ? "" : " on"}" role="switch" aria-checked="${!x.on}" aria-label="${esc(T("archSwLbl", { c: x.name }))}" data-arch-g="${g}" data-arch-k="${esc(x.k)}" data-arch-n="${esc(x.name)}" data-arch-on="${x.on ? 0 : 1}"><span class="knob"></span><span class="mono">${esc(x.on ? T("archOffS") : T("archOnS"))}</span></button></li>`; }).join("")}</ul></div>`; }).join("")}
       </section>
 
-      <section class="panel set-sec">
+      <section class="panel set-sec" id="set-app">
         <h3 class="mono">${esc(T("app"))}</h3>
         <div class="set-row"><span>${esc(T("ver"))}</span><span class="mono">${esc(ctx.version || T("site"))}</span></div>
         ${inApp ? `<button class="btn btn-ghost btn-sm" id="set-upd">🔄 ${esc(T("check"))}</button>` : ""}
@@ -445,7 +450,35 @@ export function renderSettings(ctx) {
     </section>`;
     bind();
     bindCerts();
+    foldify();
   };
+
+  // Sections pliables : chaque section se replie en touchant son titre ; état gardé sur l'appareil (repliées par défaut)
+  const FOLD_KEY = "mycertif-set-open";
+  const openGet = () => { try { const o = JSON.parse(localStorage.getItem(FOLD_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
+  const openSet = (id, on) => { const o = openGet(); if (on) o[id] = 1; else delete o[id]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(o)); } catch { /* */ } };
+  const secs = () => [...app.querySelectorAll(".settings > .set-sec[id]")];
+  const foldAllLbl = () => { const b = app.querySelector("#set-foldall"); if (b) { const any = secs().some(x => !x.classList.contains("folded")); b.textContent = (any ? "⊟ " : "⊞ ") + T(any ? "foldAll" : "unfoldAll"); b.dataset.open = any ? "1" : ""; } };
+  const setOpen = (sec, on, save = true) => {
+    sec.classList.toggle("folded", !on);
+    const h = sec.querySelector(".set-fold-h"); if (h) h.setAttribute("aria-expanded", String(on));
+    if (save) openSet(sec.id, on);
+  };
+  const foldify = () => {
+    const o = openGet();
+    secs().forEach(sec => {
+      const h = sec.querySelector("h3"); if (!h) return;
+      h.classList.add("set-fold-h"); h.setAttribute("role", "button"); h.tabIndex = 0;
+      setOpen(sec, !!o[sec.id], false);
+      const tog = () => { setOpen(sec, sec.classList.contains("folded")); foldAllLbl(); };
+      h.onclick = tog;
+      h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog(); } };
+    });
+    const b = app.querySelector("#set-foldall");
+    if (b) b.onclick = () => { const close = b.dataset.open === "1"; secs().forEach(sec => setOpen(sec, !close)); foldAllLbl(); };
+    foldAllLbl();
+  };
+  renderSettings.openSec = id => { const sec = app.querySelector("#" + id); if (sec) setOpen(sec, true); foldAllLbl(); };
 
   const bindCerts = () => {
     if (!ctx.certs) return;
@@ -550,7 +583,7 @@ export function renderSettings(ctx) {
     app.querySelectorAll("[data-vcancel]").forEach(b => b.onclick = () => AV.cancel());
     app.querySelectorAll("[data-arch-g]").forEach(b => b.onclick = () => {
       const g = b.dataset.archG, k = b.dataset.archK, on = b.dataset.archOn === "1";
-      const name = b.closest("li").querySelector("span").textContent.replace("🗄️ ", "");
+      const name = b.dataset.archN || "";
       const ok = g === "certs" ? ctx.arch.setCert(k, on) : g === "cursus" ? ctx.arch.setCursus(k, on) : (B.sumSet(k, on), true);
       if (!ok) { if (ctx.toast) ctx.toast(T("archLast"), "err"); return; }
       if (ctx.toast) ctx.toast(on ? T("archOk", { c: name }) : T("archBack", { c: name }), "ok"); paint();
@@ -622,5 +655,5 @@ export function renderSettings(ctx) {
   // progression du téléchargement envoyée par l'appli
   window.__voiceState = () => { if (document.querySelector(".settings")) paint(); };
   paint();
-  if (ctx.anchor === "certs") { const el = app.querySelector("#set-certs"); if (el) el.scrollIntoView({ block: "start" }); }
+  if (ctx.anchor) { const el = app.querySelector("#set-" + ctx.anchor); if (el) { renderSettings.openSec(el.id); el.scrollIntoView({ block: "start" }); } }
 }

@@ -1,9 +1,9 @@
 {
-  "versionCode": 148,
-  "versionName": "4.27",
+  "versionCode": 149,
+  "versionName": "4.28",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "AWS Solutions Architect Professional (SAP-C03) : premier examen blanc BONSO (Tutorials Dojo) de 75 questions traduit en français, dans Entraînement de ta certification SAP-C03, avec images et source de chaque question. Termes techniques AWS gardés en anglais. Les autres examens (BONSO 2 à 4, MAAREK 1 à 4, Neal Davis 1 à 6) arrivent au fil de la traduction.",
-    "en": "AWS Solutions Architect Professional (SAP-C03): first BONSO (Tutorials Dojo) 75-question practice exam translated into French, in your SAP-C03 certification's Practice tab, with images and the source of each question. AWS terms kept in English. The other exams (BONSO 2–4, MAAREK 1–4, Neal Davis 1–6) follow as translation progresses."
+    "fr": "Paramètres plus clairs : chaque section se replie et se déplie en touchant son titre (bouton « Tout déplier / Tout replier », état gardé). Archives refaites : une liste compacte avec le badge, le nom et un interrupteur Visible / Archivé, sans gros boutons. Touche le numéro de version en haut pour chercher une nouvelle version de l'appli.",
+    "en": "Clearer Settings: each section folds and unfolds when you tap its title (« Expand all / Collapse all » button, state kept). Archives redone: a compact list with the badge, the name and a Visible / Archived switch, no big buttons. Tap the version number at the top to look for a new app version."
   }
 }
