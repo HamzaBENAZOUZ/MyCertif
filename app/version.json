@@ -1,9 +1,9 @@
 {
-  "versionCode": 150,
-  "versionName": "4.29",
+  "versionCode": 151,
+  "versionName": "4.30",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "La carte « Hors ligne » quitte l'onglet Entraînement : tout est maintenant dans Paramètres, première section en haut (état de la copie, mode hors ligne complet, mettre à jour, supprimer de l'appareil).",
-    "en": "The « Offline » card leaves the Practice tab: everything is now in Settings, first section at the top (copy status, full offline mode, update, remove from this device)."
+    "fr": "Nouveau cours dans l'onglet Résumé : le cours vidéo AWS Solutions Architect Professional (SAP-C03), traduit en français, avec son propre groupe et son badge. 52 modules, 5 examens d'entraînement par domaine et un examen blanc de 75 questions, réponses masquées.",
+    "en": "New course in the Summary tab: the AWS Solutions Architect Professional (SAP-C03) video course, translated into French, with its own group and badge. 52 modules, 5 domain practice exams and a 75-question mock exam, answers hidden."
   }
 }
