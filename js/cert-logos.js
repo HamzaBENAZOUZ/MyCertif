@@ -1,13 +1,14 @@
 // Logos (badges officiels) des certifications, affichés partout où une certification apparaît :
 // onglets de l'Entraînement, fiches d'examen, Résumé, Suivi. Clés : section de l'appli (aws), groupe du
-// Résumé (aws, aws-sec, dbx) ou certification du cursus AWS (saa, scs). Une clé sans logo ne rend rien.
+// Résumé (aws, aws-sec, aws-sap, dbx) ou certification du cursus AWS (saa, scs). Une clé sans logo ne rend rien.
 const SRC = {
   saa: "assets/certs/aws-saa.png",
   scs: "assets/certs/aws-scs.png",
+  sap: "assets/certs/aws-sap.png",
   dbx: "assets/certs/databricks.png",
 };
-const ALIAS = { aws: "saa", "aws-saa": "saa", "aws-sec": "scs", "aws-scs": "scs", databricks: "dbx" };
-const NAME = { saa: "AWS Certified Solutions Architect – Associate", scs: "AWS Certified Security – Specialty", dbx: "Databricks Certified Data Engineer Associate" };
+const ALIAS = { aws: "saa", "aws-saa": "saa", "aws-sec": "scs", "aws-scs": "scs", "aws-sap": "sap", databricks: "dbx" };
+const NAME = { saa: "AWS Certified Solutions Architect – Associate", scs: "AWS Certified Security – Specialty", sap: "AWS Certified Solutions Architect – Professional", dbx: "Databricks Certified Data Engineer Associate" };
 
 // Certifications créées dans Paramètres : médaille dégradée avec les initiales du code (pas d'image).
 const CUSTOM = {};
