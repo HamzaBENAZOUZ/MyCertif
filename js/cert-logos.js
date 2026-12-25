@@ -1,6 +1,6 @@
 // Logos (badges officiels) des certifications, affichés partout où une certification apparaît :
 // onglets de l'Entraînement, fiches d'examen, Résumé, Suivi. Clés : section de l'appli (aws), groupe du
-// Résumé (aws, aws-sec, aws-sap, dbx) ou certification du cursus AWS (saa, scs). Une clé sans logo ne rend rien.
+// Résumé (aws, aws-sec, aws-sap, aws-soa, aws-aip, dbx) ou certification du cursus AWS (saa, scs). Une clé sans logo ne rend rien.
 const SRC = {
   saa: "assets/certs/aws-saa.png",
   scs: "assets/certs/aws-scs.png",
@@ -28,11 +28,20 @@ function customSvg(k, size, cls, deco) {
 <text x="50" y="${48 + fs * 0.36}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="${fs}" fill="#fff">${ini.replace(/[<&]/g, "")}</text></svg>`;
 }
 
+// Groupes du Résumé sans badge officiel : badge de la certification ajoutée dans Paramètres qui porte ce code.
+const BY_CODE = { "aws-soa": "SOA-C03", "aws-aip": "AIP-C01" };
+const norm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const ck = k => {
+  if (CUSTOM[k] || !BY_CODE[k]) return k;
+  const c = norm(BY_CODE[k]), hit = Object.keys(CUSTOM).find(x => norm(CUSTOM[x].label).includes(c) || norm(CUSTOM[x].name).includes(c));
+  return hit || k;
+};
 /** Chemin de l'image du badge, ou "" (PDF des résumés). */
-export const certLogoSrc = k => SRC[ALIAS[k] || k] || (CUSTOM[k] && CUSTOM[k].src) || "";
-export const hasCertLogo = k => !!(SRC[ALIAS[k] || k] || CUSTOM[k]);
+export const certLogoSrc = k => { k = ck(k); return SRC[ALIAS[k] || k] || (CUSTOM[k] && CUSTOM[k].src) || ""; };
+export const hasCertLogo = k => { k = ck(k); return !!(SRC[ALIAS[k] || k] || CUSTOM[k]); };
 /** <img> du badge, ou "" ; size = hauteur en px (largeur proportionnelle) ; deco = image décorative (alt vide). */
 export function certLogo(k, size = 40, cls = "", deco = true) {
+  k = ck(k);
   const id = ALIAS[k] || k, src = SRC[id];
   if (!src && CUSTOM[k] && CUSTOM[k].src) return `<img class="cert-logo${cls ? " " + cls : ""}" src="${CUSTOM[k].src.replace(/"/g, "%22")}" alt="${deco ? "" : CUSTOM[k].name.replace(/"/g, "&quot;")}" height="${size}" style="height:${size}px" loading="lazy" decoding="async">`;
   if (!src) return CUSTOM[k] ? customSvg(k, size, cls, deco) : "";
