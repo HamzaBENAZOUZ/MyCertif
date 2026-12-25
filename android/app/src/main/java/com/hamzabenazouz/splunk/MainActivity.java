@@ -32,16 +32,18 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Application MyCertif : affiche le site https://hamzabenazouz.github.io/MyCertif/ dans une WebView.
+ * Application MyCertif : affiche le site https://mycertif.pages.dev/ dans une WebView.
  * Les questions restent dans Supabase (connexion avec le compte habituel), rien n'est embarqué dans l'APK.
  * Le bouton « Écouter (EN) » du site passe par le pont AndroidTTS (moteur vocal du téléphone, en anglais US).
  */
 public class MainActivity extends Activity {
-    static final String SITE = "https://hamzabenazouz.github.io/MyCertif/";
-    static final String HOST = "hamzabenazouz.github.io";
-    static final String BASE = "/MyCertif/";
-    /** Ancienne adresse du site (dépôt splunk-qcm, jusqu'à la 3.8) : config.js de secours, et pages restaurées. */
-    static final String SITE_OLD = "https://hamzabenazouz.github.io/splunk-qcm/";
+    // Depuis la 4.34 : origine Cloudflare Pages. La navigation sécurisée de la WebView bloquait
+    // hamzabenazouz.github.io (écran rouge « Site dangereux » à l'ouverture de l'appli).
+    static final String SITE = "https://mycertif.pages.dev/";
+    static final String HOST = "mycertif.pages.dev";
+    static final String BASE = "/";
+    /** Adresse GitHub Pages du site : config.js de secours seulement (jamais chargée dans la WebView). */
+    static final String SITE_OLD = "https://hamzabenazouz.github.io/MyCertif/";
     static final String BASE_OLD = "/splunk-qcm/";
 
     /**
@@ -312,7 +314,7 @@ public class MainActivity extends Activity {
     private WebResourceResponse config() {
         java.io.File cache = new java.io.File(getFilesDir(), "config.js");
         try {
-            for (String site : new String[] { SITE, SITE_OLD }) {          // adresse MyCertif, puis l'ancienne (splunk-qcm)
+            for (String site : new String[] { SITE, SITE_OLD }) {          // Cloudflare Pages, puis GitHub Pages
                 HttpURLConnection c = (HttpURLConnection) new URL(site + "js/config.js").openConnection();
                 c.setConnectTimeout(5000); c.setReadTimeout(8000); c.setUseCaches(false);
                 if (c.getResponseCode() != 200) continue;
