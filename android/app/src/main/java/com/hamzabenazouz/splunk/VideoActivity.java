@@ -21,7 +21,7 @@ import android.widget.FrameLayout;
  * l'image du lecteur restait figée alors que le son jouait. Aucun blocage de pub, aucune extraction de flux.
  */
 public class VideoActivity extends Activity {
-    static final String BASE = "https://hamzabenazouz.github.io/MyCertif/video";
+    static final String BASE = "https://mycertif.pages.dev/video";
     private WebView web;
     private FrameLayout root;
     private View fullView;
@@ -85,7 +85,7 @@ public class VideoActivity extends Activity {
             }
         });
 
-        String src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=" + android.net.Uri.encode("https://hamzabenazouz.github.io") + (start > 0 ? "&start=" + start : "");
+        String src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=" + android.net.Uri.encode("https://mycertif.pages.dev") + (start > 0 ? "&start=" + start : "");
         String t = esc(title == null || title.isEmpty() ? "Vidéo" : title);
         String html = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             + "<style>html,body{margin:0;height:100%;background:#000;color:#fff;font:15px system-ui,sans-serif;overflow:hidden}"

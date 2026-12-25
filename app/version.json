@@ -1,9 +1,9 @@
 {
-  "versionCode": 154,
-  "versionName": "4.33",
+  "versionCode": 155,
+  "versionName": "4.34",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Badges officiels AWS CloudOps Engineer Associate (SOA-C03) et Generative AI Developer Professional (AIP-C01) partout dans l'appli, à la place des médailles. Nouvel identifiant d'appli (com.hamzabenazouz.mycertif) et nouvelle signature au nom de MyCertif : l'ancienne version, encore nommée « splunk » en interne, était bloquée par Play Protect. Elle s'installe comme une nouvelle appli : connecte-toi, puis désinstalle l'ancienne MyCertif. Ta progression revient avec ton compte ; les vidéos, livres et voix hors ligne sont à retélécharger.",
-    "en": "Official AWS CloudOps Engineer Associate (SOA-C03) and Generative AI Developer Professional (AIP-C01) badges everywhere in the app instead of medals. New app ID (com.hamzabenazouz.mycertif) and new MyCertif signing key: the old version, still named \"splunk\" internally, was blocked by Play Protect. It installs as a new app: sign in, then uninstall the old MyCertif. Your progress comes back with your account; offline videos, books and voices must be downloaded again."
+    "fr": "L'appli charge maintenant ses pages depuis mycertif.pages.dev : fini l'écran rouge « Site dangereux » à l'ouverture. Badges officiels AWS CloudOps Engineer Associate (SOA-C03) et Generative AI Developer Professional (AIP-C01) partout dans l'appli, à la place des médailles. Nouvel identifiant d'appli (com.hamzabenazouz.mycertif) et nouvelle signature au nom de MyCertif : l'ancienne version, encore nommée « splunk » en interne, était bloquée par Play Protect. Elle s'installe comme une nouvelle appli : connecte-toi, puis désinstalle l'ancienne MyCertif. Ta progression revient avec ton compte ; les vidéos, livres et voix hors ligne sont à retélécharger.",
+    "en": "The app now loads its pages from mycertif.pages.dev: no more red \"Dangerous site\" screen at launch. Official AWS CloudOps Engineer Associate (SOA-C03) and Generative AI Developer Professional (AIP-C01) badges everywhere in the app instead of medals. New app ID (com.hamzabenazouz.mycertif) and new MyCertif signing key: the old version, still named \"splunk\" internally, was blocked by Play Protect. It installs as a new app: sign in, then uninstall the old MyCertif. Your progress comes back with your account; offline videos, books and voices must be downloaded again."
   }
 }
