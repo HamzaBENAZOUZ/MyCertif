@@ -1084,7 +1084,7 @@ async function boot() {
 
   const configured = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   if (configured && !window.supabase) return errorPanel(t("err.title"), t("err.cdn"), t("err.cdnHint"));
-  if (!configured && location.hostname.endsWith("github.io")) return errorPanel(t("err.cfgTitle"), t("err.cfg"), t("err.cfgHint"));
+  if (!configured && /github\.io$|\.pages\.dev$/.test(location.hostname)) return errorPanel(t("err.cfgTitle"), t("err.cfg"), t("err.cfgHint"));
 
   state.store = configured ? new SupabaseStore(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : new LocalStore(CFG.LOCAL_DATA);
   const badge = document.getElementById("mode-badge");

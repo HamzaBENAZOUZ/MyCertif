@@ -12,7 +12,9 @@ let keyP = null, keyRaw = null;
 const imgUrls = new Map();
 
 // Même adresse que le site (web, APK, Windows) ; ailleurs (tests locaux), le site en ligne.
-const base = () => (location.origin + location.pathname).startsWith(SITE) ? new URL("exams-data/", document.baseURI).href : SITE + "exams-data/";
+// Site servi depuis GitHub Pages ou Cloudflare Pages (*.pages.dev) : exams-data/ est à côté
+const sameSite = () => (location.origin + location.pathname).startsWith(SITE) || location.hostname.endsWith(".pages.dev");
+const base = () => sameSite() ? new URL("exams-data/", document.baseURI).href : SITE + "exams-data/";
 
 // Copie de secours : les mêmes fichiers servis directement par GitHub (utile si le site n'est pas encore déployé).
 const RAW = "https://raw.githubusercontent.com/HamzaBENAZOUZ/MyCertif/main/exams-data/";
