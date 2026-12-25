@@ -1,0 +1,4 @@
+sha=4244240d329941a2dcae1f7c8e57dec060b04669
+ref=claude/project-thread-s18yx7
+version=4.34
+exit=0
