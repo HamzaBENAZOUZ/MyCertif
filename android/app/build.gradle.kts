@@ -15,7 +15,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.hamzabenazouz.splunk"
+        applicationId = "com.hamzabenazouz.mycertif"   // depuis 4.32 : nouvel identifiant (Play Protect bloquait « splunk »)
         minSdk = 26
         targetSdk = 33
         versionCode = vCode

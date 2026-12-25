@@ -1,9 +1,9 @@
 {
-  "versionCode": 152,
-  "versionName": "4.31",
+  "versionCode": 153,
+  "versionName": "4.32",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Deux nouveaux cours dans l'onglet Résumé, traduits en français : AWS CloudOps Engineer Associate (SOA-C03, 35 modules et 4 examens d'entraînement) et AWS Generative AI Developer Professional (AIP-C01, 19 modules et 3 examens d'entraînement), chacun avec son groupe et le badge de sa certification. Réponses masquées.",
-    "en": "Two new courses in the Summary tab, translated into French: AWS CloudOps Engineer Associate (SOA-C03, 35 modules and 4 practice exams) and AWS Generative AI Developer Professional (AIP-C01, 19 modules and 3 practice exams), each with its own group and certification badge. Answers hidden."
+    "fr": "Nouvel identifiant d'appli (com.hamzabenazouz.mycertif) et nouvelle signature au nom de MyCertif : l'ancienne version, encore nommée « splunk » en interne, était bloquée par Play Protect. Elle s'installe comme une nouvelle appli : connecte-toi, puis désinstalle l'ancienne MyCertif. Ta progression revient avec ton compte ; les vidéos, livres et voix hors ligne sont à retélécharger.",
+    "en": "New app ID (com.hamzabenazouz.mycertif) and new MyCertif signing key: the old version, still named \"splunk\" internally, was blocked by Play Protect. It installs as a new app: sign in, then uninstall the old MyCertif. Your progress comes back with your account; offline videos, books and voices must be downloaded again."
   }
 }
