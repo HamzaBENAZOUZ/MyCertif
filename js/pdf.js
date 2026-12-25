@@ -387,7 +387,7 @@ export function buildPdfDoc(o) {
         ${stat(tot.tb, t.tables)}${stat(tot.fl, t.flows)}${stat(tot.q, t.qs)}
       </div>
     </div>
-    <div class="cv-foot"><div><div class="bar"></div>${t.made} ${esc(date)}</div><div>hamzabenazouz.github.io/MyCertif</div></div>
+    <div class="cv-foot"><div><div class="bar"></div>${t.made} ${esc(date)}</div><div>${esc(/^https?:$/.test(location.protocol) ? (location.host + location.pathname).replace(/\/[^/]*$/, "") : "hamzabenazouz.github.io/MyCertif")}</div></div>
   </section>`;
 
   const tocOne = c => `<ol>${c.s.toc.map(x => x.d === 0
