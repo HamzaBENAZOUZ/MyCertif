@@ -19,8 +19,7 @@ const DICT = {
     "footer.keys": "Raccourcis : A–K choisir · Entrée valider / suivante · M marquer",
 
     "auth.title": "Connexion à MyCertif",
-    "auth.about": "MyCertif est une application personnelle et gratuite de révision pour des certifications informatiques (QCM, résumés, suivi). Le code source est public sur GitHub.",
-    "auth.pwNote": "Ce mot de passe sert uniquement à votre compte MyCertif. N'utilisez pas ici le mot de passe d'AWS, Splunk, Google ou d'un autre service.",
+    "auth.about": "Appli personnelle de révision. Ce mot de passe sert uniquement à votre compte MyCertif.",
     "footer.indep": "Projet indépendant, non affilié à AWS, Splunk, EC-Council ni Databricks. Code source :",
     "auth.required": "authentification requise",
     "auth.introSignup": "Créez votre compte pour sauvegarder votre progression.",
@@ -272,8 +271,7 @@ const DICT = {
     "footer.keys": "Shortcuts: A–K select · Enter check / next · M mark",
 
     "auth.title": "Sign in to MyCertif",
-    "auth.about": "MyCertif is a free personal study app for IT certifications (quizzes, summaries, progress tracking). Its source code is public on GitHub.",
-    "auth.pwNote": "This password is only for your MyCertif account. It is not your AWS, Splunk, Google or any other service password: never enter one of those here.",
+    "auth.about": "Personal study app. This password is only for your MyCertif account.",
     "footer.indep": "Independent project, not affiliated with AWS, Splunk, EC-Council or Databricks. Source code:",
     "auth.required": "authentication required",
     "auth.introSignup": "Create your account to save your progress.",
