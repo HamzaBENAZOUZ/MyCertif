@@ -6,13 +6,21 @@ const SRC = {
   scs: "assets/certs/aws-scs.png",
   sap: "assets/certs/aws-sap.png",
   dbx: "assets/certs/databricks.png",
+  soa: "assets/certs/aws-soa.png",
+  aip: "assets/certs/aws-aip.png",
 };
-const ALIAS = { aws: "saa", "aws-saa": "saa", "aws-sec": "scs", "aws-scs": "scs", "aws-sap": "sap", databricks: "dbx" };
-const NAME = { saa: "AWS Certified Solutions Architect – Associate", scs: "AWS Certified Security – Specialty", sap: "AWS Certified Solutions Architect – Professional", dbx: "Databricks Certified Data Engineer Associate" };
+const ALIAS = { aws: "saa", "aws-saa": "saa", "aws-sec": "scs", "aws-scs": "scs", "aws-sap": "sap", databricks: "dbx", "aws-soa": "soa", "aws-aip": "aip" };
+const NAME = { saa: "AWS Certified Solutions Architect – Associate", scs: "AWS Certified Security – Specialty", sap: "AWS Certified Solutions Architect – Professional", dbx: "Databricks Certified Data Engineer Associate", soa: "AWS Certified CloudOps Engineer – Associate", aip: "AWS Certified Generative AI Developer – Professional" };
 
 // Certifications créées dans Paramètres : médaille dégradée avec les initiales du code (pas d'image).
 const CUSTOM = {};
-export function setCustomLogo(k, label, name, src) { CUSTOM[k] = { label: String(label || "?"), name: String(name || label || ""), src: /^(data:image\/|assets\/|https:\/\/)/.test(src || "") ? src : "" }; }
+// Certifications créées dans Paramètres qui ont un badge officiel dans l'appli (par code).
+const CODE_SRC = { SOAC03: "soa", AIPC01: "aip" };
+export function setCustomLogo(k, label, name, src) {
+  let ok = /^(data:image\/|assets\/|https:\/\/)/.test(src || "") ? src : "";
+  if (!ok) { const n = String(label || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), hit = Object.keys(CODE_SRC).find(c => n.includes(c)); if (hit) ok = SRC[CODE_SRC[hit]]; }
+  CUSTOM[k] = { label: String(label || "?"), name: String(name || label || ""), src: ok };
+}
 const initials = s => {
   const w = s.replace(/[^\p{L}\p{N}\s-]/gu, " ").trim();
   const code = w.match(/^[A-Z]{2,4}/); if (code) return code[0].slice(0, 3);
