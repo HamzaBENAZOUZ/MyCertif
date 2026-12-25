@@ -1217,6 +1217,8 @@ export function createBooks({ store, getLang, esc, toast, userId, tts, onArch, o
     { k: "aws", fr: "AWS Solutions Architect Associate (SAA-C03)", en: "AWS Solutions Architect Associate (SAA-C03)", ids: ["aws-saa-video-sth", "aws-saa-c03", "aws-neal-davis", "aws-jon-bonso", "aws-saa-express"] },
     { k: "aws-sec", fr: "AWS Security Specialty (SCS-C03)", en: "AWS Security Specialty (SCS-C03)", ids: ["aws-scs-munoz", "aws-scs-express", "aws-scs-video-sth", "aws-scs-video-maruchin", "aws-scs-video-certexpresso"] },
     { k: "aws-sap", fr: "AWS Solutions Architect Professional (SAP-C03)", en: "AWS Solutions Architect Professional (SAP-C03)", ids: ["aws-sap-video"] },
+    { k: "aws-soa", fr: "AWS CloudOps Engineer Associate (SOA-C03)", en: "AWS CloudOps Engineer Associate (SOA-C03)", ids: ["aws-soa-video"] },
+    { k: "aws-aip", fr: "AWS Generative AI Developer Professional (AIP-C01)", en: "AWS Generative AI Developer Professional (AIP-C01)", ids: ["aws-aip-video"] },
     { k: "splunk", fr: "Splunk (SPLK-1001 / SPLK-1002)", en: "Splunk (SPLK-1001 / SPLK-1002)", ids: ["splunk-core-companion", "mastering-splunk"] },
     { k: "ceh", fr: "Certified Ethical Hacker (CEH)", en: "Certified Ethical Hacker (CEH)", ids: ["ceh-walker"] },
     { k: "dbx", fr: "Databricks Data Engineer Associate", en: "Databricks Data Engineer Associate", ids: ["databricks-dea-alhussein"] },

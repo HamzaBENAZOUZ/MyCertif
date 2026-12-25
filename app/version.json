@@ -1,9 +1,9 @@
 {
-  "versionCode": 151,
-  "versionName": "4.30",
+  "versionCode": 152,
+  "versionName": "4.31",
   "apk": "https://github.com/HamzaBENAZOUZ/MyCertif/raw/main/app/MyCertif.apk",
   "notes": {
-    "fr": "Nouveau cours dans l'onglet Résumé : le cours vidéo AWS Solutions Architect Professional (SAP-C03), traduit en français, avec son propre groupe et son badge. 52 modules, 5 examens d'entraînement par domaine et un examen blanc de 75 questions, réponses masquées.",
-    "en": "New course in the Summary tab: the AWS Solutions Architect Professional (SAP-C03) video course, translated into French, with its own group and badge. 52 modules, 5 domain practice exams and a 75-question mock exam, answers hidden."
+    "fr": "Deux nouveaux cours dans l'onglet Résumé, traduits en français : AWS CloudOps Engineer Associate (SOA-C03, 35 modules et 4 examens d'entraînement) et AWS Generative AI Developer Professional (AIP-C01, 19 modules et 3 examens d'entraînement), chacun avec son groupe et le badge de sa certification. Réponses masquées.",
+    "en": "Two new courses in the Summary tab, translated into French: AWS CloudOps Engineer Associate (SOA-C03, 35 modules and 4 practice exams) and AWS Generative AI Developer Professional (AIP-C01, 19 modules and 3 practice exams), each with its own group and certification badge. Answers hidden."
   }
 }
