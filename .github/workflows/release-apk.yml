@@ -1,6 +1,10 @@
 # Publie une GitHub Release « vX.Y » avec l'APK à chaque nouvelle version,
 # pour qu'Obtainium (et tout gestionnaire d'APK) détecte les mises à jour.
-# Le lien stable app/MyCertif.apk sur main reste inchangé.
+# L'APK de chaque release s'appelle toujours MyCertif.apk, ce qui donne un second lien stable,
+# servi par les serveurs de Releases (et non raw.githubusercontent.com) :
+#   https://github.com/HamzaBENAZOUZ/MyCertif/releases/latest/download/MyCertif.apk
+# « latest » reste la release Android : la release « windows » est publiée avec --latest=false.
+# Le lien app/MyCertif.apk sur main reste actif.
 name: Release APK
 
 on:
@@ -49,12 +53,14 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
           NAME: ${{ steps.v.outputs.name }}
         run: |
+          cp app/MyCertif.apk MyCertif.apk
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "La release $TAG existe déjà, rien à faire."
+            # Release déjà publiée : on lui donne l'APK au nom stable, sans doublon.
+            gh release upload "$TAG" MyCertif.apk --clobber
+            gh release delete-asset "$TAG" "MyCertif-$NAME.apk" --yes 2>/dev/null || true
             exit 0
           fi
-          cp app/MyCertif.apk "MyCertif-$NAME.apk"
-          gh release create "$TAG" "MyCertif-$NAME.apk" \
+          gh release create "$TAG" MyCertif.apk \
             --title "MyCertif $NAME" \
             --notes-file notes.md \
             --target "$GITHUB_SHA" \
