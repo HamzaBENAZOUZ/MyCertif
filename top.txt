@@ -1,0 +1,9 @@
+  ACTIVITY com.google.android.apps.nexuslauncher/.NexusLauncherActivity 67236d7 pid=1095 userId=0 uid=10169 displayId=0(type=INTERNAL)
+      mResumed=false mStopped=true mFinished=false
+  ACTIVITY com.hamzabenazouz.mycertif/com.hamzabenazouz.splunk.MainActivity f028315 pid=3403 userId=0 uid=10192 displayId=0(type=INTERNAL)
+  ACTIVITY com.google.android.apps.nexuslauncher/.NexusLauncherActivity 67236d7 pid=1095 userId=0 uid=10169 displayId=0(type=INTERNAL)
+      mResumed=false mStopped=true mFinished=false
+  ACTIVITY com.hamzabenazouz.mycertif/com.hamzabenazouz.splunk.MainActivity f0bbacf pid=5233 userId=0 uid=10192 displayId=0(type=INTERNAL)
+  ACTIVITY com.google.android.apps.nexuslauncher/.NexusLauncherActivity 67236d7 pid=1095 userId=0 uid=10169 displayId=0(type=INTERNAL)
+      mResumed=false mStopped=true mFinished=false
+  ACTIVITY com.hamzabenazouz.mycertif/com.hamzabenazouz.splunk.MainActivity 5658ec5 pid=6137 userId=0 uid=10193 displayId=0(type=INTERNAL)

@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.hamzabenazouz.mycertif/com.hamzabenazouz.splunk.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.hamzabenazouz.mycertif/com.hamzabenazouz.splunk.MainActivity
+TotalTime: 1358
+WaitTime: 1365
+Complete
