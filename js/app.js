@@ -43,6 +43,7 @@ const state = {
 
 // ------------------------------------------------------------------ utils
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const REPO_URL = "https://github.com/HamzaBENAZOUZ/MyCertif";
 const pad = n => String(n).padStart(2, "0");
 const letter = i => String.fromCharCode(65 + i);
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -549,6 +550,8 @@ function applyStaticTexts() {
   document.getElementById("btn-theme").title = t("top.theme");
   document.getElementById("btn-theme").setAttribute("aria-label", t("top.theme"));
   document.getElementById("footer-src").textContent = t("footer.src");
+  const ind = document.getElementById("footer-indep");
+  if (ind) ind.innerHTML = `${esc(t("footer.indep"))} <a href="${REPO_URL}" target="_blank" rel="noopener">github.com/HamzaBENAZOUZ/MyCertif</a>`;
   document.getElementById("footer-keys").textContent = t("footer.keys");
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === getLang()));
   const badge = document.getElementById("mode-badge");
@@ -1276,13 +1279,15 @@ function renderLogin(mode = "login") {
   app.innerHTML = `
   <section class="auth panel">
     <p class="mono kicker">&gt; ${esc(t("auth.required"))}</p>
-    <h1 class="glitch" data-text="ACCESS CONTROL">ACCESS CONTROL</h1>
+    <h1 class="glitch" data-text="${esc(t("auth.title"))}">${esc(t("auth.title"))}</h1>
+    ${onTv ? "" : `<p class="muted small auth-about">${esc(t("auth.about"))} <a href="${REPO_URL}" target="_blank" rel="noopener">github.com/HamzaBENAZOUZ/MyCertif</a></p>`}
     <p class="muted">${esc(signup ? t("auth.introSignup") : onTv ? tvT("loginIntro") : t("auth.introLogin"))}</p>
     <form id="auth-form" class="form">
       <label>${esc(t("auth.email"))}<input type="email" name="email" autocomplete="email" required value="${esc(onTv ? tvMail : "")}"></label>
       <label>${esc(t("auth.password"))}<span class="auth-pw"><input type="password" name="password" minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" required>${onTv ? `<button type="button" class="btn btn-ghost btn-sm" id="auth-eye" aria-pressed="false">👁 ${esc(tvT("show"))}</button>` : ""}</span></label>
       <button class="btn btn-primary" type="submit">${esc(signup ? t("auth.create") : t("auth.login"))}</button>
     </form>
+    ${onTv ? "" : `<p class="muted small auth-pwnote">🔒 ${esc(t("auth.pwNote"))}</p>`}
     ${onTv ? `<p class="muted small auth-tv-keep">🔒 ${esc(tvT("keep"))}</p>` : ""}
     ${onTv && isCastTv() ? `<p class="muted small">📱 ${esc(tvT("phoneAuto"))}</p>` : ""}
     ${onTv && isCastTv() ? `<p class="auth-tv-alt"><button type="button" class="btn btn-ghost btn-sm" id="auth-phone">📱 ${esc(tvT("phone"))}</button></p>` : ""}
