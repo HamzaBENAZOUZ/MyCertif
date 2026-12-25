@@ -1278,16 +1278,13 @@ function renderLogin(mode = "login") {
   const tvMail = (() => { try { return localStorage.getItem(TV_MAIL) || ""; } catch { return ""; } })();
   app.innerHTML = `
   <section class="auth panel">
-    <p class="mono kicker">&gt; ${esc(t("auth.required"))}</p>
-    <h1 class="glitch" data-text="${esc(t("auth.title"))}">${esc(t("auth.title"))}</h1>
-    ${onTv ? "" : `<p class="muted small auth-about">${esc(t("auth.about"))} <a href="${REPO_URL}" target="_blank" rel="noopener">github.com/HamzaBENAZOUZ/MyCertif</a></p>`}
-    <p class="muted">${esc(signup ? t("auth.introSignup") : onTv ? tvT("loginIntro") : t("auth.introLogin"))}</p>
+    <h1 class="auth-title">${esc(t("auth.title"))}</h1>
+    <p class="muted small">${esc(onTv ? tvT("loginIntro") : t("auth.about"))}</p>
     <form id="auth-form" class="form">
       <label>${esc(t("auth.email"))}<input type="email" name="email" autocomplete="email" required value="${esc(onTv ? tvMail : "")}"></label>
       <label>${esc(t("auth.password"))}<span class="auth-pw"><input type="password" name="password" minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" required>${onTv ? `<button type="button" class="btn btn-ghost btn-sm" id="auth-eye" aria-pressed="false">👁 ${esc(tvT("show"))}</button>` : ""}</span></label>
       <button class="btn btn-primary" type="submit">${esc(signup ? t("auth.create") : t("auth.login"))}</button>
     </form>
-    ${onTv ? "" : `<p class="muted small auth-pwnote">🔒 ${esc(t("auth.pwNote"))}</p>`}
     ${onTv ? `<p class="muted small auth-tv-keep">🔒 ${esc(tvT("keep"))}</p>` : ""}
     ${onTv && isCastTv() ? `<p class="muted small">📱 ${esc(tvT("phoneAuto"))}</p>` : ""}
     ${onTv && isCastTv() ? `<p class="auth-tv-alt"><button type="button" class="btn btn-ghost btn-sm" id="auth-phone">📱 ${esc(tvT("phone"))}</button></p>` : ""}

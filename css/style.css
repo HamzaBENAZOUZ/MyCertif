@@ -1786,3 +1786,7 @@ button.timer { font-family: inherit; background: var(--glass, transparent); curs
 .set-sec.folded { padding-top: .85rem; padding-bottom: .85rem; }
 @media (prefers-reduced-motion: reduce) { .set-fold-h::after { transition: none; } }
 .arch-sw { min-width: 7.4rem; justify-content: space-between; }
+
+/* Page de connexion épurée : pas de pied de page */
+body:has(.auth.panel) .footer { display: none; }
+.auth-title { margin: 0 0 6px; }
