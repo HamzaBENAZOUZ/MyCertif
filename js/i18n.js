@@ -18,6 +18,10 @@ const DICT = {
     "footer.src": "MyCertif · Splunk : quiz du cours Packt SPLK-1001 (licence MIT, © 2025 Packt) + questions originales · AWS : questions du guide d'étude SAA-C03 · AWS SCS-C03 : questions du cours vidéo de STHITHAPRAGNA · CEH : examen blanc du guide de Matt Walker · Databricks : questions du guide de Derar Alhussein + questions originales",
     "footer.keys": "Raccourcis : A–K choisir · Entrée valider / suivante · M marquer",
 
+    "auth.title": "Connexion à MyCertif",
+    "auth.about": "MyCertif est une application personnelle et gratuite de révision pour des certifications informatiques (QCM, résumés, suivi). Le code source est public sur GitHub.",
+    "auth.pwNote": "Ce mot de passe sert uniquement à votre compte MyCertif. N'utilisez pas ici le mot de passe d'AWS, Splunk, Google ou d'un autre service.",
+    "footer.indep": "Projet indépendant, non affilié à AWS, Splunk, EC-Council ni Databricks. Code source :",
     "auth.required": "authentification requise",
     "auth.introSignup": "Créez votre compte pour sauvegarder votre progression.",
     "auth.introLogin": "Connectez-vous pour accéder aux questions et à votre progression.",
@@ -267,6 +271,10 @@ const DICT = {
     "footer.src": "MyCertif · Splunk: Packt SPLK-1001 course quizzes (MIT license, © 2025 Packt) + original questions · AWS: SAA-C03 study guide questions · AWS SCS-C03: questions from STHITHAPRAGNA's video course · CEH: Matt Walker study guide practice exam · Databricks: Derar Alhussein study guide questions + original questions",
     "footer.keys": "Shortcuts: A–K select · Enter check / next · M mark",
 
+    "auth.title": "Sign in to MyCertif",
+    "auth.about": "MyCertif is a free personal study app for IT certifications (quizzes, summaries, progress tracking). Its source code is public on GitHub.",
+    "auth.pwNote": "This password is only for your MyCertif account. It is not your AWS, Splunk, Google or any other service password: never enter one of those here.",
+    "footer.indep": "Independent project, not affiliated with AWS, Splunk, EC-Council or Databricks. Source code:",
     "auth.required": "authentication required",
     "auth.introSignup": "Create your account to save your progress.",
     "auth.introLogin": "Sign in to access the questions and your progress.",
